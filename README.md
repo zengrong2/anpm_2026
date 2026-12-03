@@ -134,14 +134,14 @@ c、maven版本建议apache-maven-3.6.1，对应下地址：
     git init
     git add README.md
     git commit -m "first commit"
-    git remote add origin http://10.0.0.27:3000/wangqichao/anpm-plug.git
+    git remote add origin http://10.0.0.27:3000/zengrong/anpm-plug.git
     git push -u origin master
 
 
 
     从命令行推送已经创建的仓库
 
-    git remote add origin http://10.0.0.27:3000/wangqichao/anpm-plug.git
+    git remote add origin http://10.0.0.27:3000/zengrong/anpm-plug.git
     git push -u origin master
 
   b、工具使用
