@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.virt.dao.mysql.VirtHostCollectDataMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.VirtHostCollectDataPO">
+        <id column="id" property="id"/>
+        <result column="ip" property="ip"/>
+        <result column="vir_switch_macs" property="virSwitchMacs"/>
+        <result column="vm_name" property="vmName"/>
+        <result column="task_id" property="taskId"/>
+        <result column="vir_switch_names" property="virSwitchNames"/>
+        <result column="physic_networks" property="physicNetworks"/>
+        <result column="org_id" property="orgId"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+           info.id as id,
+           info.ip as ip,
+           info.vir_switch_macs as virSwitchMacs,
+           info.vm_name as vmName,
+           info.task_id as taskId,
+           info.vir_switch_names as virSwitchNames,
+           info.physic_networks as physicNetworks,
+           info.org_id as orgId
+    </sql>
+    <delete id="deleteDataByTaskIds">
+        delete
+        from virt_host_info
+        where task_id in
+        <foreach collection="taskIds" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="list" resultType="com.wdkj.plugs.model.po.VirtHostCollectDataPO">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        virt_host_info info
+        <where>
+            1=1
+            <if test="ids != null">
+                and task_id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+
+            <if test="record.keyWords != null and record.keyWords != ''">
+                AND (
+                info.ip LIKE concat('%',#{record.keyWords},'%')
+                OR info.vir_switch_names LIKE concat('%',#{record.keyWords},'%')
+                OR info.vir_switch_macs LIKE concat('%',#{record.keyWords},'%')
+                OR info.vm_name LIKE concat('%',#{record.keyWords},'%')
+                OR info.physic_networks LIKE concat('%',#{record.keyWords},'%')
+                )
+            </if>
+        </where>
+        order by id desc
+    </select>
+    <select id="getGetherById" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+            sg.*,
+            sg.org_id as orgId,
+            sg.authorized_org_ids as authorizedOrgIds
+        from sys_gether sg
+        where id = #{getherId}
+    </select>
+</mapper>

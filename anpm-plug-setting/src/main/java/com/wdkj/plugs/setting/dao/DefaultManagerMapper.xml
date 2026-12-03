@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.setting.dao.IDefaultManagerDao">
+    <!-- 数据字典表 - 结果字段定义 -->
+    <resultMap id="DICT_DEFAULT_CONFIG_RESULT" type="com.wdkj.plugs.core.model.po.CodeTable">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="key" jdbcType="VARCHAR" property="key"/>
+        <result column="lable" jdbcType="VARCHAR" property="lable"/>
+        <result column="value" jdbcType="VARCHAR" property="value"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="parent_id" jdbcType="VARCHAR" property="parentId"/>
+        <result column="parent_type" jdbcType="VARCHAR" property="parentType"/>
+        <result column="unit_def" jdbcType="VARCHAR" property="unitDef"/>
+        <result column="unit" jdbcType="VARCHAR" property="unit"/>
+        <result column="description" jdbcType="VARCHAR" property="description"/>
+        <result column="seq_num" jdbcType="INTEGER" property="seqNum"/>
+        <result column="fn_key" jdbcType="VARCHAR" property="fnKey"/>
+    </resultMap>
+
+    <!-- 数据字典表 - 表字段定义 -->
+    <sql id="DICT_DEFAULT_CONFIG_TABLE">
+		SCT.id, SCT.key, SCT.lable, SCT.value, SCT.status, 
+		SCT.parent_type, SCT.unit_def, SCT.unit, SCT.description, SCT.fn_key
+	</sql>
+
+    <!-- 获取定义配置字典数量 -->
+    <select id="getDefDictConfigSize" resultType="java.lang.Integer">
+        SELECT
+        COUNT(SCT.id)
+        FROM sys_code_table SCT
+        <where>
+            <if test="code != null and code !=''">
+                AND SCT.key = #{code}
+            </if>
+            <if test="parentCode != null and parentCode !=''">
+                AND SCT.parent_type = #{parentCode}
+            </if>
+            AND SCT."status" = 1
+        </where>
+    </select>
+
+    <!-- 新增字典定义配置 -->
+    <insert id="insertDefDictConfig" useGeneratedKeys="true" keyProperty="id"
+            parameterType="com.wdkj.plugs.core.model.po.CodeTable">
+		INSERT INTO sys_code_table(
+			"key", "lable", "parent_type", "value",
+			"unit", "unit_def", "description", "status",parent_type_name,seq_num
+		) VALUES (
+			#{key},
+			#{lable},
+			#{parentType},
+			#{value},
+			#{unit},
+			#{unitDef},
+			#{description},
+			#{status},
+			#{seqNum},
+			#{parentTypeName}
+		)
+	</insert>
+    <insert id="insertDefDictConfigBySelective" useGeneratedKeys="true" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.SysCodeTable">
+         INSERT INTO sys_code_table(
+			"key", "lable", "parent_type", "value",
+			"unit", "unit_def", "description", "status",parent_type_name,seq_num,conceal
+		) VALUES (
+			#{key},
+			#{lable},
+			#{parentType},
+			#{value},
+			#{unit},
+			#{unitDef},
+			#{description},
+			#{status},
+			#{seqNum},
+			#{parentTypeName},
+			#{conceal}
+		)
+    </insert>
+
+    <!-- 获取定义配置字典列表 -->
+    <select id="getDefDictConfigList" resultMap="DICT_DEFAULT_CONFIG_RESULT">
+        SELECT
+        <include refid="DICT_DEFAULT_CONFIG_TABLE"/>
+        FROM sys_code_table SCT
+        <where>
+            <if test="id != null and id > 0">
+                AND SCT.id = #{id, jdbcType=INTEGER}
+            </if>
+            <if test="code != null and code != ''">
+                AND SCT.key = #{code}
+            </if>
+            <if test="parentCode != null and parentCode != ''">
+                AND SCT.parent_type = #{parentCode}
+            </if>
+            AND SCT."status" = 1
+        </where>
+    </select>
+
+    <!-- 更新定义配置字典列表 -->
+    <update id="updateDefDictConfig">
+		UPDATE sys_code_table SCT
+		SET 
+		SCT."value" = #{value},
+		SCT.unit = #{unit}
+		WHERE 
+		SCT."key" = #{code}
+		AND SCT.parent_type = #{parentCode}
+		AND SCT."status" = 1
+	</update>
+
+    <!-- 查询子节点数据 -->
+    <select id="getCodeTableChildInfos" resultType="map">
+        SELECT
+        id,
+        "key",
+        lable,
+        "value",
+        status,
+        unit_def AS "unitDef",
+        description,
+        group_name AS "groupName",
+        default_value AS "defaultValue",
+        default_unit AS "defaultUnit",
+        unit,
+        inner_group_rel as "innerGroupRel",
+        verfi,
+        value_type as "valueType",
+        required as "required",
+        conceal as "conceal",
+        "value" as "dateDay",
+        value_def as "valueDef",
+        fn_key as "fnKey",
+        remarks
+        FROM sys_code_table SCT
+        <where>
+            <if test="parentType != null and parentType != ''">
+                AND SCT.parent_type = #{parentType}
+            </if>
+            <if test="parentType == 'DEFAULT_MANAGER'">
+                AND SCT.key != 'SYSTEM_CONFIG'
+            </if>
+            and sct.status = 1
+        </where>
+        order by ds_order
+    </select>
+
+
+    <update id="batchUpadateCode" parameterType="java.util.List">
+        insert into sys_code_table(id,value,conceal,unit) values
+        <foreach collection="list" item="item" index="index" open="" close="" separator=",">
+            (
+            #{item.id},
+            #{item.value},
+            #{item.conceal},
+            #{item.unit}
+            )
+        </foreach>
+    </update>
+
+    <update id="updateByPrimaryKeyBySelective">
+        UPDATE sys_code_table
+        <set>
+            <if test="record.value != null ">
+                "value" = #{record.value} ,
+            </if>
+            <if test="record.conceal != null ">
+                "conceal" = #{record.conceal} ,
+            </if>
+            <if test="record.unit != null ">
+                "unit" = #{record.unit},
+            </if>
+            <!--<if test="record.valueDef != null ">
+                "value_def" = #{record.valueDef}
+            </if>-->
+        </set>
+        WHERE id = #{record.id}
+    </update>
+
+    <!-- 获取定义配置字典列表 -->
+    <select id="getDefDictConfigByKey" resultMap="DICT_DEFAULT_CONFIG_RESULT">
+        SELECT
+        <include refid="DICT_DEFAULT_CONFIG_TABLE"/>
+        FROM sys_code_table SCT
+        WHERE SCT."status" = 1
+        AND SCT.key = #{key}
+        <if test="parentKey != null ">
+            AND SCT.parent_type = #{parentKey}
+        </if>
+    </select>
+    <select id="getDefDictConfigById" resultMap="DICT_DEFAULT_CONFIG_RESULT">
+        SELECT
+        <include refid="DICT_DEFAULT_CONFIG_TABLE"/>
+        FROM sys_code_table SCT
+        WHERE SCT."status" = 1
+        AND SCT.id = #{id}
+    </select>
+
+</mapper>

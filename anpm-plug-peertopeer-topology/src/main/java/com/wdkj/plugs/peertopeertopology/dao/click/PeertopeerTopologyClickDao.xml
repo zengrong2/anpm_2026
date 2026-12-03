@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.peertopeertopology.dao.click.IPeertopeerTopologyClickDao">
+
+
+    <!--工行指标链路图-->
+    <select id="selectIndexLink" resultType="com.wdkj.plugs.model.vo.VData">
+        select route_id as link_id
+        ,pre_ip
+        ,cur_ip
+        ,create_ts
+        ,IF(delay&lt;=0,NULL,ROUND(delay,2)) as delay
+        ,lose_rate
+        from ${gongHangIndexBo.table}
+        <where>
+            route_id = #{gongHangIndexBo.link_id}
+            and cur_ip = #{gongHangIndexBo.cur_ip}
+            <if test="gongHangIndexBo.pre_ip != 0 and gongHangIndexBo.pre_ip != null">
+                and pre_ip = #{gongHangIndexBo.pre_ip}
+            </if>
+            <if test="gongHangIndexBo.start_time != 0 and gongHangIndexBo.start_time != null and gongHangIndexBo.end_time != 0 and gongHangIndexBo.end_time != null">
+                <![CDATA[ and create_ts > #{gongHangIndexBo.start_time} and create_ts <= #{gongHangIndexBo.end_time} ]]>
+            </if>
+        </where>
+        ORDER BY create_ts DESC
+        LIMIT 1
+    </select>
+
+    <!--工行指标链路图-->
+    <select id="selectIndexLinkList" resultType="com.wdkj.plugs.model.vo.VData">
+        SELECT
+        d.route_id as link_id,
+        d.cur_ip,
+        d.create_ts,
+        IF(d.delay&lt;=0,NULL,ROUND(d.delay,2)) as delay,
+        d.lose_rate
+        FROM ${gongHangIndexBo.table} AS d
+        INNER JOIN (
+        SELECT route_id,cur_ip, MAX(create_ts) AS max_create_ts
+        FROM ${gongHangIndexBo.table}
+        WHERE route_id = #{gongHangIndexBo.link_id}
+        <if test="gongHangIndexBo.curIpList != null and gongHangIndexBo.curIpList.size()> 0">
+            AND cur_ip in
+            <foreach close=")" collection="gongHangIndexBo.curIpList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="startTime !=null">
+            <![CDATA[ AND create_ts > #{startTime}]]>
+        </if>
+        <if test="endTime !=null">
+            <![CDATA[ AND create_ts <= #{endTime}]]>
+        </if>
+        GROUP BY route_id,cur_ip
+        ) AS t
+        ON d.route_id = t.route_id AND d.cur_ip = t.cur_ip AND d.create_ts = t.max_create_ts
+        ORDER BY d.create_ts DESC
+        LIMIT ${limitNum}
+    </select>
+
+</mapper>

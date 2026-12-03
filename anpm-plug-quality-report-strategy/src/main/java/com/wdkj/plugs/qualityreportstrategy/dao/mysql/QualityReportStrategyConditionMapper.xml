@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.qualityreportstrategy.dao.mysql.QualityReportStrategyConditionMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.QualityReportStrategyConditionPO">
+        <id column="id" property="id"/>
+        <result column="condition_value" property="conditionValue"/>
+        <result column="condition_type" property="conditionType"/>
+        <result column="strategy_id" property="strategyId"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, condition_value, condition_type, strategy_id, create_time
+    </sql>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.conditionValue != null ">
+                and condition_value = #{record.conditionValue}
+            </if>
+            <if test="record.conditionType != null ">
+                and condition_type = #{record.conditionType}
+            </if>
+            <if test="record.strategyId != null ">
+                and strategy_id = #{record.strategyId}
+            </if>
+            <if test="record.createTime != null ">
+                and create_time = #{record.createTime}
+            </if>
+            <if test="record.strategyIdAll != null and record.strategyIdAll.size() > 0">
+                and strategy_id in
+                <foreach collection="record.strategyIdAll" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </sql>
+
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from quality_report_strategy_condition
+        where id = #{id}
+    </select>
+
+    <delete id="deleteByPrimaryKey">
+        <!--@mbg.generated-->
+        delete
+        from quality_report_strategy_condition
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+    <delete id="deleteBySelective">
+        <!--@mbg.generated-->
+        delete
+        from quality_report_strategy_condition
+        <include refid="Example_Where_Clause"/>
+    </delete>
+
+    <insert id="insert" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.QualityReportStrategyConditionPO"
+            useGeneratedKeys="true">
+        <!--@mbg.generated-->
+        insert into quality_report_strategy_condition (
+        condition_value , condition_type , strategy_id , create_time ) values (
+        #{record.conditionValue} , #{record.conditionType} , #{record.strategyId} , #{record.createTime} )
+
+    </insert>
+
+    <insert id="batchSave">
+        INSERT INTO quality_report_strategy_condition
+        ( condition_value , condition_type , strategy_id , create_time ) values
+        <foreach item="item" index="index" collection="list" separator=",">
+            (#{item.conditionValue} , #{item.conditionType} , #{item.strategyId} , #{item.createTime} )
+        </foreach>
+    </insert>
+
+
+    <update id="updateByPrimaryKeyBySelective" parameterType="com.wdkj.plugs.model.po.QualityReportStrategyConditionPO">
+        <!--@mbg.generated-->
+        update quality_report_strategy_condition
+        <set>
+            <if test="record.conditionValue != null ">
+                condition_value = #{record.conditionValue} ,
+            </if>
+            <if test="record.conditionType != null ">
+                condition_type = #{record.conditionType} ,
+            </if>
+            <if test="record.strategyId != null ">
+                strategy_id = #{record.strategyId} ,
+            </if>
+            <if test="record.createTime != null ">
+                create_time = #{record.createTime}
+            </if>
+        </set>
+        where id = #{record.id}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.QualityReportStrategyConditionPO">
+        <!--@mbg.generated-->
+        update quality_report_strategy_condition
+        set
+        condition_value = #{record.conditionValue}, condition_type = #{record.conditionType}, strategy_id =
+        #{record.strategyId}, create_time = #{record.createTime} where id = #{record.id}
+    </update>
+
+    <select id="countBySelective" parameterType="com.wdkj.plugs.model.bo.QualityReportStrategyConditionQuery"
+            resultType="java.lang.Integer">
+        select count(*) from quality_report_strategy_condition
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+    <select id="selectBySelective" parameterType="com.wdkj.plugs.model.bo.QualityReportStrategyConditionQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from quality_report_strategy_condition
+        <include refid="Example_Where_Clause"/>
+    </select>
+    <select id="list" resultType="com.wdkj.plugs.model.po.QualityReportStrategyConditionPO" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from quality_report_strategy_condition
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+</mapper>

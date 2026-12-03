@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.pathtopo.dao.mysql.PathTopoAlarmMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.vo.VFaultIpVo">
+        <id column="id" property="id"/>
+        <result column="alarm_type" property="state"/>
+        <result column="deal_duration" property="faultTime"/>
+        <result column="alarm_desc" property="faultDesc"/>
+        <result column="link_num" property="faultLink"/>
+        <result column="rel_id" property="linkIds"/>
+        <result column="alarm_ip" property="errorIp"/>
+        <result column="alarm_derive_id" property="alarmDeriveIds"/>
+        <result column="alarm_start_time" property="alarmStartTime"/>
+        <result column="link_count" property="linkCount"/>
+    </resultMap>
+
+
+    <!-- 计算 故障时长-->
+    <sql id="QUERY_DEAL_DURATION_FIELD">
+        ,
+        (
+        CASE WHEN alarm_type != 7 THEN
+        (
+            CASE WHEN ( recovery_time IS NOT NULL )
+            THEN recovery_time - alarm_start_time
+            ELSE  EXTRACT(epoch FROM CAST(NOW() AS TIMESTAMPTZ)) - alarm_start_time
+            END
+        ) ELSE 0
+        END
+	) deal_duration
+    </sql>
+
+    <sql id="BASE_WHERE_SQL">
+        <where>
+            recoveryed = 1
+            and clean_flag = 0
+            AND data_source in ( 0 , 4)
+            AND alarm_type in (1,2,3,4)
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="alarmIdAll != null and alarmIdAll.size() > 0">
+                AND id in
+                <foreach collection="alarmIdAll" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+    </sql>
+
+    <select id="countAlarmList" resultType="java.lang.Integer">
+        SELECT
+        count(1)
+        FROM
+        engine_alarm
+        <include refid="BASE_WHERE_SQL"/>
+    </select>
+
+
+    <select id="queryAlarmList" resultMap="BaseResultMap">
+        SELECT
+        id,alarm_type,alarm_start_time,link_count
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm
+        <include refid="BASE_WHERE_SQL"/>
+    </select>
+
+
+    <!--  这里查询的是 未恢复的 告警 ， 因为 engine_alarm_derive_history 这个表全都是已经恢复的告警，因此这里不查询engine_alarm_derive_history这个表 -->
+    <select id="queryAlarmDeriveList" resultMap="BaseResultMap">
+        SELECT
+        alarm_id as id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        string_agg ( DISTINCT rel_id, ',' ) rel_id,
+        string_agg ( DISTINCT id, ',' ) alarm_derive_id
+        FROM
+        engine_alarm_derive
+        where recoveryed = 1
+        and data_source = 0
+        and alarm_type in (1,2,3,4)
+        <if test="linkIds != null and linkIds.size() > 0">
+            AND rel_id in
+            <foreach collection="linkIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="alarmIds != null and alarmIds.size() > 0">
+            AND alarm_id in
+            <foreach collection="alarmIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        alarm_id
+    </select>
+
+
+    <!--  这里查询的是 未恢复的 告警 ， 因为 engine_alarm_derive_history 这个表全都是已经恢复的告警，因此这里不查询engine_alarm_derive_history这个表 -->
+    <select id="queryFilterAlarmDeriveList" resultType="Integer">
+        SELECT
+        distinct rel_id
+        FROM
+        engine_alarm_derive
+        where recoveryed = 1
+        and alarm_type in (1,2,3,4)
+        and data_source = 0
+        and clean_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        rel_id
+    </select>
+
+
+    <select id="queryAlarmIdByStr" resultType="java.lang.String">
+        SELECT string_agg(alarm_id_str, ',') FROM (
+        SELECT alarm_id_str from (
+
+        (
+        SELECT
+        DISTINCT CONCAT(alarm_id,'_',recoveryed) alarm_id_str,
+        alarm_id t1
+        FROM
+        engine_alarm_derive
+        where recoveryed = 1
+        and alarm_type in (1,2,3,4)
+        and data_source = 0
+        and clean_flag = 0
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )union all(
+        SELECT
+        DISTINCT CONCAT(alarm_id,'_',recoveryed) alarm_id_str,
+        alarm_id t1
+        FROM
+        engine_alarm_derive_history_dial
+        where recoveryed = 0
+        and alarm_type in (1,2,3,4)
+        and data_source = 0
+        and clean_flag = 0
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+
+        ) t ORDER BY t1 asc
+        )
+    </select>
+
+
+    <select id="queryEngineAlarmDeriveIdByStr" resultType="java.lang.String">
+        SELECT
+        DISTINCT CONCAT(alarm_id,'_',recoveryed) alarm_id
+        FROM
+        engine_alarm_derive
+        where recoveryed = 1
+        and alarm_type in (1,2,3,4)
+        and data_source = 0
+        and clean_flag = 0
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ORDER BY alarm_id asc
+    </select>
+
+    <select id="queryEngineAlarmDeriveIdByStrGroupIds" resultType="java.lang.String">
+        SELECT
+        DISTINCT CONCAT(ead.alarm_id,'_',ead.recoveryed) alarmId
+        FROM
+        engine_alarm_derive ead
+        <if test="groupIds != null and groupIds.size() > 0">
+            INNER JOIN (
+            select task_id
+            from probe_task_r_group
+            where 1=1
+            AND group_id IN
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+            ) task on task.task_id = ead.biz_data_id
+        </if>
+        where ead.recoveryed = 1
+        and ead.alarm_type in (1,2,3,4)
+        and ead.data_source = 0
+        and ead.clean_flag = 0
+        ORDER BY alarmId asc
+    </select>
+
+
+    <select id="queryEngineAlarmDeriveHistoryAlarmIdByStr" resultType="java.lang.String">
+        SELECT
+        DISTINCT CONCAT(alarm_id,'_',recoveryed) alarm_id
+        FROM
+        engine_alarm_derive_history_dial
+        where recoveryed = 0
+        and alarm_type in (1,2,3,4)
+        and data_source = 0
+        and clean_flag = 0
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ORDER BY alarm_id asc
+
+    </select>
+
+
+    <select id="queryTaskIdByTaskIds" resultType="java.lang.Integer">
+        SELECT
+        distinct sdc.id
+        FROM
+        sys_dial_config sdc
+        <where>
+            sdc.id = any(string_to_array(#{filterTaskId}, ','))
+            and sdc.start_state = 1
+        </where>
+    </select>
+    <select id="queryTaskIdByGroupIds" resultType="java.lang.Integer">
+   SELECT
+       distinct pr.task_id
+        FROM
+         probe_task_r_group pr
+        where
+		    pr.group_id = any(string_to_array(#{groupIds}, ','))
+    </select>
+    <select id="queryTaskIdByPeerToPeerIds" resultType="java.lang.Integer">
+		SELECT
+        distinct sys_dial_config_id
+        from peer_to_peer_topology_subtask
+        where
+        del_flag = 0
+        AND peer_to_peer_topology_id = any(string_to_array(#{filterTaskId}, ','))
+    </select>
+
+    <select id="queryDedicatedLine" resultType="java.lang.Integer">
+        SELECT
+        id
+        FROM
+        special_data
+        <where>
+            delete_flag = 0
+            <if test="orgIds!=null and orgIds.size()>0">
+                and org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+
+    </select>
+
+    <select id="queryDedicatedLineCount" resultType="java.lang.Integer">
+        SELECT
+        count(id)
+        FROM
+        special_data
+        <where>
+            delete_flag = 0
+            <if test="orgIds!=null and orgIds.size()>0">
+                and org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+
+    </select>
+
+</mapper>

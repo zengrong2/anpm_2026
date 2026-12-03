@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.specialLineReport.dao.click.SpecialLineReportClickDao">
+
+    <select id="findSpecialFlowFirstTimeByTime" resultType="com.wdkj.plugs.model.vo.SpecialFlowFirstTime">
+        SELECT
+        special_id as specialId,
+        min(create_ts) as createTs
+        from special_bandwidth_rate
+        where
+        1=1
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= create_ts ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= create_ts ]]>
+        </if>
+        <if test="specialIds != null and specialIds.size() > 0">
+            and special_id in
+            <foreach collection="specialIds" item="specialId" index="" open="(" separator="," close=")">
+                #{specialId}
+            </foreach>
+        </if>
+        group by special_id
+    </select>
+
+
+    <select id="getMaxBandwidthAndTimeAndFlow" resultType="com.wdkj.plugs.model.po.MaxBandwidthAndTimeAndFlow">
+        SELECT
+        special_id as specialId,
+        max(flow_into_speed>-1) AS maxFlowIntoSpeed,
+        argMax(create_ts, flow_into_speed>-1) AS maxIntoBandwithRateTime,
+        max(flow_out_speed>-1) AS maxFlowOutSpeed,
+        argMax(create_ts, flow_out_speed>-1) AS maxOutBandwithRateTime,
+        max(into_bandwith_rate>-1) AS maxIntoBandwithRate,
+        <!--argMax(create_ts, into_bandwith_rate) AS max_into_bandwith_time,-->
+        max(out_bandwith_rate>-1) AS maxOutBandwithRate
+        <!--argMax(create_ts, out_bandwith_rate) AS max_out_bandwith_time-->
+        FROM special_bandwidth_rate
+        where
+        1=1
+        and special_id =#{specialId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= create_ts ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= create_ts ]]>
+        </if>
+        GROUP BY special_id
+    </select>
+
+    <select id="getNinetyEightMaxBandwith" resultType="com.wdkj.plugs.model.po.LineAssessmentChecklist">
+        SELECT
+        special_id as specialId,
+        quantileExactWeighted(0.98)(into_bandwith_rate>-1,
+        intDiv(rowNumberInAllBlocks(), 1000) + 1) as up, -- 分桶补偿
+        quantileExactWeighted(0.98)(out_bandwith_rate>-1,
+        intDiv(rowNumberInAllBlocks(), 1000) + 1) as down
+        FROM special_bandwidth_rate
+        where
+        1=1
+        and special_id =#{specialId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= create_ts ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= create_ts ]]>
+        </if>
+        GROUP BY special_id
+    </select>
+
+    <select id="getSpecialFlowByLastFiveCycles" resultType="com.wdkj.plugs.model.vo.SpecialFlowFirstTime">
+        SELECT
+        special_id as specialId,
+        create_ts as createTs
+        from special_bandwidth_rate
+        where
+        1=1
+        and special_id = #{specialId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= create_ts ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= create_ts ]]>
+        </if>
+        limit 1
+    </select>
+
+    <select id="getDataPoints" resultType="com.wdkj.plugs.model.vo.SnmpFlowVo">
+        select key as createTsStr,
+        flowIntoSpeed,flowOutSpeed,intoBandwithRate,outBandwithRate
+        from(
+        SELECT
+        <choose>
+            <when test="levelType == 2">
+                toDateTime(toStartOfInterval(toDateTime(flow.create_ts -1),INTERVAL #{levelDuration} minute)+#{levelDuration}*60)
+            </when>
+            <when test="levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(flow.create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+        </choose>
+        as "key",
+        round(AVG(IF(flow_into_speed &lt;0,NULL,flow_into_speed)),2) flowIntoSpeed,
+        round(AVG(IF(flow_out_speed &lt;0,NULL,flow_out_speed)),2) flowOutSpeed,
+        round(AVG(IF(into_bandwith_rate &lt;0,NULL,into_bandwith_rate)),2) intoBandwithRate,
+        round(AVG(IF(out_bandwith_rate &lt;0,NULL,out_bandwith_rate)),2) outBandwithRate
+        FROM
+        ${snmpFlowTableName} flow
+        <where>
+            flow.dev_id = #{devId}
+            and flow.interface_id = #{interfaceId}
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND flow.create_ts > #{startTime} ]]>
+            </if>
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND flow.create_ts <= #{endTime} ]]>
+            </if>
+        </where>
+        GROUP BY "key"
+        ORDER BY "key" ASC
+        )
+    </select>
+</mapper>

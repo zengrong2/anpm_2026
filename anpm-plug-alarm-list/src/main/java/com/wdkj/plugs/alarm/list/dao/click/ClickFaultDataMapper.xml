@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.alarm.list.dao.click.IClickFaultDataDao">
+	<!-- 获取节点拨测数据 -->
+    <select id="getNodeDialData1" parameterType="java.util.Map" resultType="com.wdkj.plugs.model.vo.DialData">
+    	select
+            delay,
+            cast(lose_rate/100 as decimal(5,2)) "loseRate",
+            cast(lose_rate_substract/100 as decimal(5,2)) "loseRateSubstract",
+            create_ts as createTs
+        from ${tableName}
+        where link_id = #{linkId}
+        <if test="curIp != null">
+            and cur_ip = #{curIp}
+        </if>
+        <if test="startTime != null">
+            and create_ts &lt;= (toUnixTimestamp(#{startTime}) + 60)
+        </if>
+        order by create_ts DESC
+        limit 1
+    </select>
+    
+</mapper>

@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.qualityreport.dao.mysql.QualityReportDao">
+
+    <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.QualityReportQuery"
+            resultType="com.wdkj.plugs.model.po.QualityReport">
+        SELECT
+        q.id,
+        q."name",
+        q.type,
+        q.fraction,
+        q.stragety_id "stragetyId",
+        q.evaluate,
+        q.statics_time "staticsTime",
+        q.create_time "createTime",
+        o.org_name "orgName",
+        q.report_code "reportCode",
+        q.org_id "orgId",
+        q.start_time "startTime",
+        q.end_time "endTime"
+        from quality_report q
+        left join sys_org o on o.id = q.org_id
+        <where>
+            <if test="qualityReportQuery.startTime != null and qualityReportQuery.startTime != ''">
+                <!--<![CDATA[ AND #{qualityReportQuery.startTime} <= q.create_time ]]>-->
+                <![CDATA[ AND #{qualityReportQuery.startTime} <= to_char( q.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+            </if>
+            <if test="qualityReportQuery.endTime != null and qualityReportQuery.endTime != ''">
+                <!--<![CDATA[ AND #{qualityReportQuery.endTime} >= q.create_time ]]>-->
+                <![CDATA[ AND #{qualityReportQuery.endTime} >= to_char( q.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+            </if>
+            <if test="qualityReportQuery.type != null and qualityReportQuery.type != ''">
+                AND q.type = #{qualityReportQuery.type}
+            </if>
+            <if test="qualityReportQuery.orgIds != null and qualityReportQuery.orgIds.size()> 0">
+                AND q.org_id in
+                <foreach close=")" collection="qualityReportQuery.orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="qualityReportQuery.orgIdList != null and qualityReportQuery.orgIdList.size()> 0">
+                AND q.org_id in
+                <foreach close=")" collection="qualityReportQuery.orgIdList" index="" item="item" open="("
+                         separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="qualityReportQuery.userId != null">
+                AND q.creator_id = #{qualityReportStrategyQuery.userId}
+            </if>
+            and (q.delete_flag = 0 or q.delete_flag is null )
+        </where>
+        ORDER BY q.create_time desc
+    </select>
+
+
+    <!--<select id="getEntoutReport" resultType="map">
+      select
+          `id` ,
+          `org_id` orgId,
+          `report_code` reportCode,
+          `industry_id` industryId,
+          `experience_level` experienceLevel,
+          `monitor_time` monitorTime,
+          `available_rate` availableRate,
+          `first_screen_avg` firstScreenAvg,
+          `fen` ,
+          `all_max_fen` allMaxFen,
+          `all_avg_fen` allAvgFen,
+          `all_min_fen` allMinFen,
+          `all_rank_range` allRankRange,
+          `industry_max_fen` industryMaxFen,
+          `industry_avg_fen` industryAvgFen,
+          `industry_min_fen` industryMinFen,
+          `industry_rank_range` industryRankRange,
+          `province_map_data` provinceMapData,
+          `indicator_data` indicatorData,
+          `all_map_data` allMapData,
+          `error_ratio` errorRatio,
+          `dest_host_num` destHostNum,
+          `delay_avg` delayAvg,
+          `all_map_delay` allMapDelay,
+          `visit_resource_data` visitResourceData,
+          `quality_list` qualityList,
+          `area_quality_list` areaQualityList,
+          `solution` ,
+          `element_list` elementList,
+          `web_usability_list` webUsabilityList
+      from stats_ent_out_report
+          <where>
+            <if test="qualityReportQuery.reportCode != null and qualityReportQuery.reportCode != ''">
+              AND  report_code = #{qualityReportQuery.reportCode}
+            </if>
+          </where>
+    </select>-->
+    <!--<select id="getEntinReport" resultType="map">
+      select
+        `id` ,
+        `org_id` orgId,
+        `report_code` reportCode,
+        `industry_id` industryId,
+        `experience_level` experienceLevel,
+        `monitor_time` monitorTime,
+        `quality_special_num` qualitySpecialNum,
+        `fen` ,
+        `all_max_fen` allMaxFen,
+        `all_avg_fen` allAvgFen,
+        `all_min_fen` allMinFen,
+        `all_rank_range` allRankRange,
+        `industry_max_fen` industryMaxFen,
+        `industry_avg_fen` industryAvgFen,
+        `industry_min_fen` industryMinFen,
+        `industry_rank_range` industryRankRange,
+        `first_screen_trend` firstScreenTrend,
+        `special_operator_stats` specialOperatorStats,
+        `usable_good_rate_trend` usableGoodRateTrend,
+        `bandwidth_use_rate_trend` bandwidthUseRateTrend,
+        `delay_loss_trend` delayLossTrend,
+        `network_quality_data` networkQualityData,
+        `quality_node_top5` qualityNodeTop5,
+        `dns_ip_error` dnsIpError,
+        `dns_ip_good` dnsIpGood,
+        `quality_dns_top10` qualityDnsTop10,
+        `quality_special_info` qualitySpecialInfo,
+        `first_operator` firstOperator,
+        `advice_type` adviceType,
+        `quality_special_top10` qualitySpecialTop10,
+        `bus_performance_low` busPerformanceLow,
+        `service_performance_trend` servicePerformanceTrend,
+        `different_operator_outernet_analysis` differentOperatorOuternetAnalysis,
+        `special_optimize_suggest` specialOptimizeSuggest,
+        `business_optimize_suggest` businessOptimizeSuggest
+      from stats_ent_in_report
+      <where>
+        <if test="qualityReportQuery.reportCode != null and qualityReportQuery.reportCode != ''">
+          AND  report_code = #{qualityReportQuery.reportCode}
+        </if>
+      </where>
+    </select>-->
+
+    <select id="getIntranetReportContent" resultType="map">
+        select
+            org_id "orgId",
+            report_code "reportCode",
+            industry_id "industryId",
+            user_experience "userExperience",
+            task_num "taskNum",
+            quality_task_num "qualityTaskNum",
+            quality_node_num "qualityNodeNum",
+            fen,
+            all_max_fen "allMaxFen",
+            all_avg_fen "allAvgFen",
+            all_min_fen "allMinFen",
+            all_rank_range "allRankRange",
+            industry_max_fen "industryMaxFen",
+            industry_avg_fen "industryAvgFen",
+            industry_min_fen "industryMinFen",
+            industry_rank_range "industryRankRange",
+            delay_loss_trend "delayLossTrend",
+            usable_good_rate_trend "usableGoodRateTrend",
+            quality_time_trend "qualityTimeTrend",
+            quality_target_trend "qualityTargetTrend",
+            quality_target_top10 "qualityTargetTop10",
+            quality_node_top10 "qualityNodeTop10"
+        from
+            stats_intranet_report
+        where
+            report_code = #{reportCode}
+    </select>
+
+    <select id="getSpecialReportContent" resultType="map">
+        select
+            org_id "orgId",
+            report_code "reportCode",
+            industry_id "industryId",
+            user_experience "userExperience",
+            special_num "specialNum",
+            quality_special_num "qualitySpecialNum",
+            fen,
+            all_max_fen "allMaxFen",
+            all_avg_fen "allAvgFen",
+            all_min_fen "allMinFen",
+            all_rank_range "allRankRange",
+            industry_max_fen "industryMaxFen",
+            industry_avg_fen "industryAvgFen",
+            industry_min_fen "industryMinFen",
+            industry_rank_range "industryRankRange",
+            delay_loss_trend "delayLossTrend",
+            usable_good_rate_trend "usableGoodRateTrend",
+            bandwidth_use_rate_trend "bandwidthUseRateTrend",
+            quality_time_trend "qualityTimeTrend",
+            quality_special_trend "qualitySpecialTrend",
+            quality_special_top10 "qualitySpecialTop10",
+            operator_special_rank "operatorSpecialRank",
+            proposal_contnent "proposalContnent"
+        from
+            stats_special_report
+        where
+            report_code = #{reportCode}
+    </select>
+
+    <select id="getRepeatReportContent" resultType="map">
+        select
+            org_id "orgId",
+            report_code "reportCode",
+            industry_id "industryId",
+            user_experience "userExperience",
+            fen,
+            all_max_fen "allMaxFen",
+            all_avg_fen "allAvgFen",
+            all_min_fen "allMinFen",
+            all_rank_range "allRankRange",
+            industry_max_fen "industryMaxFen",
+            industry_avg_fen "industryAvgFen",
+            industry_min_fen "industryMinFen",
+            industry_rank_range "industryRankRange",
+            quality_top10 "qualityTop10",
+            repeat_num "repeatNum",
+            quality_num "qualityNum"
+        from
+            stats_repeat_report
+        where
+            report_code = #{reportCode}
+    </select>
+
+    <select id="getWiFiReportContent" resultType="map">
+        select
+            org_id "orgId",
+            user_experience "userExperience",
+            quality_task_num "qualityTaskNum",
+            quality_node_num "qualityNodeNum",
+            fen,
+            all_max_fen "allMaxFen",
+            all_avg_fen "allAvgFen",
+            all_min_fen "allMinFen",
+            all_rank_range "allRankRange",
+            industry_max_fen "industryMaxFen",
+            industry_avg_fen "industryAvgFen",
+            industry_min_fen "industryMinFen",
+            industry_rank_range "industryRankRange",
+            ext_data "extData"
+        from
+            stats_wifi_report
+        where
+            report_code = #{reportCode}
+    </select>
+
+    <select id="getMainReportContent" resultType="map">
+        select
+            report.org_id "orgId",
+            org.org_name "orgName",
+            report.report_code "reportCode",
+            report.industry_id "industryId",
+            report.user_experience "userExperience",
+            report.fen,
+            report.all_max_fen "allMaxFen",
+            report.all_avg_fen "allAvgFen",
+            report.all_min_fen "allMinFen",
+            report.all_rank_range "allRankRange",
+            report.industry_max_fen "industryMaxFen",
+            report.industry_avg_fen "industryAvgFen",
+            report.industry_min_fen "industryMinFen",
+            report.industry_rank_range "industryRankRange",
+            report.intranet_data_json "intranetDataJson",
+            report.special_data_json "specialDataJson",
+            report.entin_data_json "entinDataJson",
+            report.entout_data_json "entoutDataJson",
+            report.wifi_data_json "wifiDataJson",
+            report.repeat_data_json "repeatDataJson"
+        from
+            stats_report report
+        left join
+            sys_org org
+        on
+            org.id = report.org_id
+        where
+            report.report_code = #{reportCode}
+    </select>
+
+    <select id="getFirstReportContent" resultType="map">
+        select
+            qua."name" "reportName",
+            org.org_name "orgName",
+            qua."type" type,
+            qua.fraction,
+            qua.evaluate,
+            qua.statics_time "staticsTime",
+            qua.create_time "createTime",
+            qua.provider provider,
+            qua.marks "marks"
+        from
+            quality_report qua
+        left join
+            sys_org org
+        on
+            org.id = qua.org_id
+            /*org.id = qua.org_id and org.status = 1*/
+        where
+            report_code = #{reportCode}
+    </select>
+
+
+    <select id="getIndustryByOrgId" resultType="com.wdkj.plugs.model.po.Industry">
+        select
+            ind.id as id, ind."name" as "name",
+            ind.create_time as "createTime"
+        from industry ind
+            left join sys_org so on so.industry_id = ind.id
+        where so.id = #{orgId}
+        limit 1
+    </select>
+    <select id="queryReportStrategy" resultType="com.wdkj.plugs.model.po.QualityReportStrategy">
+        select id , name,statistics_type as statisticsType from quality_report_strategy
+        where 1=1
+        <if test="stragetyIds != null and stragetyIds.size()> 0">
+            AND id in
+            <foreach close=")" collection="stragetyIds" index="" item="id" open="(" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+    <select id="selectReportStrategyByCustomReport" resultType="java.lang.Integer">
+        select distinct stragety_id
+        from quality_report
+        <where>
+            type = 4
+            <if test="ids != null and ids.size()> 0">
+                and id in
+                <foreach collection="ids" index="" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <update id="deleteByIds">
+        update quality_report set delete_flag = 1
+        <where>
+            <if test="ids != null and ids.size()> 0">
+                id in
+                <foreach collection="ids" index="" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+
+    </update>
+
+    <update id="updateReportStrategyByReportStatus">
+        update quality_report_strategy set report_status = 0
+        <where>
+            <if test="ids != null and ids.size()> 0">
+                id in
+                <foreach collection="ids" index="" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+
+    </update>
+
+
+
+</mapper>

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.specquality.dao.mysql.ISpecqualityTrendDataDao">
+         <!--获取ip、name、port信息-->
+    <select id="getIpNamePort" resultType="java.util.HashMap">
+        SELECT
+          dev_ip as ip,
+          dev_name as devName,
+          dev_port as devPort
+        FROM snmp_repeat
+        WHERE delete_flag = 0
+        GROUP BY dev_ip
+    </select>
+    
+    <!--节点名称查询-->
+    <select id="getNodesName" resultType="java.util.HashMap">
+          SELECT ip, "name" FROM
+            (
+              SELECT special_Z_ip AS ip, special_Z_ip_name AS "name"
+              FROM special_data
+              WHERE delete_flag = 0
+              group by special_Z_ip
+              UNION
+              SELECT dest_ip AS ip, dest_ip_name AS "name"
+              FROM sys_dial_config
+              group by dest_ip
+              UNION
+              SELECT src_ip as ip,src_name as "name"
+              FROM snmp_repeat
+              WHERE delete_flag = 0
+              group by src_ip
+              UNION
+              SELECT dest_ip as ip,dest_name as "name"
+              FROM snmp_repeat
+              WHERE delete_flag = 0
+              group by src_ip
+            ) cc group by ip
+    </select>
+
+    <!--查询数据上报时间-->
+    <select id="getSpecialDataTime" parameterType="map" resultType="string">
+        SELECT
+        <choose>
+            <when test="level == 0">
+                DATE_FORMAT(str_to_date(CONCAT(sl.day,sl.hour),'%Y%m%d%H'),'%Y-%m-%d') dataTime
+            </when>
+            <otherwise>
+                DATE_FORMAT(str_to_date(CONCAT(sl.day,sl.hour),'%Y%m%d%H'),'%Y-%m-%d %H:00:00') dataTime
+            </otherwise>
+        </choose>
+        FROM
+        stat_link_hour_run_time sl
+        WHERE
+        DATE_FORMAT(str_to_date(CONCAT(sl.day,sl.hour),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT(sl.day,sl.hour),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        and sl.link_id in (${linkIds})
+        GROUP BY
+        dataTime
+    </select>
+
+    <!--  查询专线snmp的小时故障  -->
+    <select id="getSpecialSnmpHourTime" parameterType="map" resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT
+        <choose>
+            <when test="level == 0">
+                DATE_FORMAT(sh."day",'%Y-%m-%d') dataTime,
+            </when>
+            <otherwise>
+                CONCAT(DATE_FORMAT(sh."day",'%Y-%m-%d'),' ',if(sh."hour"&lt;10,CONCAT('0',sh."hour"),sh."hour"),':00:00') dataTime,
+            </otherwise>
+        </choose>
+        sum(broken_time ) brokenTime,
+        sum(degradation_time ) degradationTime,
+        sum(lr_degradation_time ) lrDegradationTime,
+        sum(total_degradation_time ) totalDegradationTime,
+        sum(cut_time ) cutTime,
+        sum(power_down_time ) powerDownTime,
+        sum(busy_time ) busyTime,
+        t.runTime runTime
+        FROM
+        special_line_event_hour sh
+        left join (
+        SELECT
+        CONCAT("day","hour") dataTime,
+        sum(run_time) runTime
+        FROM
+        stat_link_hour_run_time
+        WHERE
+        link_id in (${linkIds})
+        AND DATE_FORMAT(str_to_date(CONCAT("day","hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT("day","hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY
+        dataTime)t
+        on CONCAT(sh."day",sh."hour")=t.dataTime
+        WHERE
+        sh.special_data_id = #{specialId}
+        AND sh.data_source = 1
+        AND sh.link_id in (${linkIds})
+        AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY dataTime
+        ORDER BY dataTime
+    </select>
+
+    <!--  查询专线探针小时的故障  -->
+    <select id="getSpecialProbeHourTime" parameterType="map" resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT
+        <choose>
+            <when test="level == 0">
+                DATE_FORMAT(sh."day",'%Y-%m-%d') dataTime,
+            </when>
+            <otherwise>
+                CONCAT(DATE_FORMAT(sh."day",'%Y-%m-%d'),' ',if(sh."hour"&lt;10,CONCAT('0',sh."hour"),sh."hour"),':00:00') dataTime,
+            </otherwise>
+        </choose>
+        sum(broken_time ) brokenTime,
+        sum(degradation_time ) degradationTime,
+        sum(lr_degradation_time ) lrDegradationTime,
+        sum(total_degradation_time ) totalDegradationTime,
+        sum(cut_time ) cutTime,
+        sum(power_down_time ) powerDownTime,
+        sum(busy_time ) busyTime,
+        t.runTime runTime
+        FROM
+        special_line_event_hour sh
+        left join (
+        SELECT
+        <choose>
+            <when test="level == 0">"day" dataTime,</when>
+            <otherwise>CONCAT("day","hour") dataTime,</otherwise>
+        </choose>
+
+        sum(run_time) runTime
+        FROM
+        stat_link_hour_run_time
+        WHERE
+        link_id in (${linkIds})
+        AND DATE_FORMAT(str_to_date(CONCAT("day","hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT("day","hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY
+        dataTime)t
+        on CONCAT(sh."day",sh."hour")=t.dataTime
+        WHERE
+        sh.special_data_id = #{specialId}
+        AND sh.data_source != 1
+        AND sh.link_id in (${linkIds})
+        AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY dataTime
+        ORDER BY dataTime
+    </select>
+</mapper>

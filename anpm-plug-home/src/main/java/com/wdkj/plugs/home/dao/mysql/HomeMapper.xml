@@ -1,0 +1,2208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.home.dao.mysql.IHomeDao">
+
+    <!--获取链路数-->
+    <!--/*因为要跟客户演示，上面语句查询的数量跟劣化分析中数量对不上，张总说按劣化分析改，不管哪个是对的，故使用劣化分析的查询语句*/-->
+    <select id="getLinkNum" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        COUNT(distinct(sdc.id)) AS linkNum
+        FROM
+        sys_link link
+        INNER JOIN sys_dial_config sdc ON link.biz_data_id = sdc.id
+        WHERE
+        sdc."parent_Id" = 0
+        AND sdc."is_paisheng" =0
+        AND link.data_source != 1
+        <![CDATA[ AND to_timestamp(link.create_ts) <= (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(link.last_report_ts) >= (#{startTime}) ]]>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sdc.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and sdc.creator_id = #{creatorId}
+        </if>
+    </select>
+    <!--获取链路中断次数-->
+    <select id="getLinkBrokenCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        count( DISTINCT t.sys_dial_config_id ) faultCount
+        FROM(
+        SELECT
+        s.sys_dial_config_id
+        FROM
+        report_2_broken_event r
+        INNER JOIN log_broken_event l ON r.event_id = l.id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source != 1
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        s.sys_dial_config_id
+        ) t INNER JOIN sys_dial_config s on t.sys_dial_config_id = s.id and s.start_state = 1
+    </select>
+    <!--获取链路劣化次数-->
+    <select id="getLinkDegrCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        count(DISTINCT sys_dial_config_id ) faultCount
+        FROM
+        (
+        SELECT
+        s.sys_dial_config_id
+        FROM
+        report_2_degradation_event r
+        INNER JOIN log_degradation_event l ON r.event_id = l.id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source != 1
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        s.sys_dial_config_id
+        UNION
+        SELECT
+        s.sys_dial_config_id
+        FROM
+        report_2_lose_degradation_event r
+        INNER JOIN log_lose_de_event l ON r.event_id = l.id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source != 1
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        s.sys_dial_config_id
+        ) t INNER JOIN sys_dial_config s on t.sys_dial_config_id = s.id and s.start_state = 1
+    </select>
+    <!--获取故障链路数-->
+    <select id="getLinkNormalCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        count(DISTINCT t.sys_dial_config_id) normalCount
+        FROM
+        (
+        SELECT
+        s.sys_dial_config_id
+        FROM
+        log_broken_event l
+        INNER JOIN report_2_broken_event r ON l.id = r.event_id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source != 1
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        s.sys_dial_config_id
+        UNION
+        SELECT
+        s.sys_dial_config_id
+        FROM
+        log_degradation_event l
+        INNER JOIN report_2_degradation_event r ON l.id = r.event_id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source != 1
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        s.sys_dial_config_id
+        UNION
+        SELECT
+        s.sys_dial_config_id
+        FROM
+        log_lose_de_event l
+        INNER JOIN report_2_lose_degradation_event r ON l.id = r.event_id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source != 1
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        s.sys_dial_config_id
+        )t INNER JOIN sys_dial_config s on t.sys_dial_config_id = s.id and s.start_state = 1
+    </select>
+
+    <!--查询链路告警次数-->
+    <!-- 之前的写法 -->
+<!--    <select id="getLinkWarnCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">-->
+<!--        SELECT-->
+<!--        to_char(to_timestamp(r.create_ts),'YYYY-MM-DD') as date ,-->
+<!--        count(DISTINCT r.id ) "faultCount"-->
+<!--        FROM-->
+<!--        alarm r-->
+<!--        WHERE-->
+<!--        r.fault_type = #{faultType}-->
+<!--        and r.del_flag = 0-->
+<!--        <if test="dataSources != null and dataSources.size() > 0">-->
+<!--            and r.data_source in-->
+<!--            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">-->
+<!--                #{item}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        AND to_timestamp(r.create_ts) >= (CONCAT(#{startTime},' 00:00:00'))-->
+<!--        AND to_timestamp(r.create_ts) &lt;= (CONCAT(#{endTime},' 23:59:59'))-->
+<!--        <if test="orgIds != null and orgIds.size() > 0">-->
+<!--            and r.org_id in-->
+<!--            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">-->
+<!--                #{item}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        <if test="creatorId!=null">-->
+<!--            and r.creator_id = #{creatorId}-->
+<!--        </if>-->
+<!--        GROUP BY date-->
+<!--    </select>-->
+
+
+    <!-- 为啥子这里要减一 ， 因为 2023-05-22 00:00:00 需要落在 2023-05-21 00:00:00 点上-->
+    <select id="getLinkWarnCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="map">
+        (
+        SELECT
+        to_char(to_timestamp(r.alarm_start_time-1),'YYYY-MM-DD') as date ,
+        count(DISTINCT r.id ) "faultCount"
+        FROM
+        engine_alarm r
+        WHERE
+        r.alarm_type = #{faultType}
+        and r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY date
+        )
+        union all(
+        SELECT
+        to_char(to_timestamp(r.alarm_start_time-1),'YYYY-MM-DD') as date ,
+        count(DISTINCT r.id ) "faultCount"
+        FROM
+        engine_alarm_history r
+        WHERE
+        r.alarm_type = #{faultType}
+        and r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY date
+        )
+    </select>
+
+    <select id="getLinkWarnCountAll" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="map">
+        (
+        SELECT
+        to_char(to_timestamp(r.alarm_start_time),'YYYY-MM-DD') as date ,
+        count(DISTINCT r.id ) "faultCount",
+        r.alarm_type as "alarmType"
+        FROM
+        engine_alarm r
+        INNER JOIN engine_alarm_derive device on r.id = device.alarm_id
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        and r.clean_flag = 0
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="taskIds != null and taskIds.size() > 0">
+            and device.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY date,r.alarm_type
+        )
+        union all(
+        SELECT
+        to_char(to_timestamp(r.alarm_start_time),'YYYY-MM-DD') as date ,
+        count(DISTINCT r.id ) "faultCount",
+        r.alarm_type as "alarmType"
+        FROM
+        engine_alarm_history r
+        INNER JOIN engine_alarm_derive_history device on r.id = device.alarm_id
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        and r.clean_flag = 0
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="taskIds != null and taskIds.size() > 0">
+            and device.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        GROUP BY date,r.alarm_type
+        )
+    </select>
+
+
+
+    <select id="getLinkWarnCountAllByEngineAlarmDerive" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="map">
+
+        SELECT
+        to_char(to_timestamp(r.alarm_start_time),'YYYY-MM-DD') as date ,
+        count(DISTINCT r.alarm_id) "faultCount",
+        r.alarm_type as "alarmType"
+        FROM
+        engine_alarm_derive r
+        <if test="groupIds != null and groupIds.size() > 0">
+        INNER JOIN (
+        select task_id
+        from probe_task_r_group
+        where 1=1
+            AND group_id IN
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        ) task on task.task_id = r.biz_data_id
+        </if>
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        and r.clean_flag = 0
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <!--<if test="taskIds != null and taskIds.size() > 0">
+            and r.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>-->
+        GROUP BY date,r.alarm_type
+
+    </select>
+
+
+    <select id="getLinkWarnCountAllByEngineAlarmDeriveHistory" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="map">
+        SELECT
+        to_char(to_timestamp(r.alarm_start_time),'YYYY-MM-DD') as date ,
+        count(DISTINCT r.alarm_id ) "faultCount",
+        r.alarm_type as "alarmType"
+        FROM
+        engine_alarm_derive_history r
+        <if test="groupIds != null and groupIds.size() > 0">
+            INNER JOIN (
+            select task_id
+            from probe_task_r_group
+            where 1=1
+            AND group_id IN
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+            ) task on task.task_id = r.biz_data_id
+        </if>
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        and r.clean_flag = 0
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <!--<if test="taskIds != null and taskIds.size() > 0">
+            and r.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>-->
+        GROUP BY date,r.alarm_type
+
+    </select>
+
+
+
+    <select id="getLinkWarnTaskCountAll" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="map">
+        select
+        to_char(to_timestamp(alarm_start_time),'YYYY-MM-DD') as date ,
+        count(distinct biz_data_id) "faultCount",
+        alarm_type as "alarmType"
+        from (
+
+        (
+        SELECT
+        r.alarm_start_time,
+        device.biz_data_id,
+        r.alarm_type
+        FROM
+        engine_alarm r
+        INNER JOIN engine_alarm_derive device on r.id = device.alarm_id
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        and r.clean_flag = 0
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="taskIds != null and taskIds.size() > 0">
+            and device.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+        union all(
+        SELECT
+        r.alarm_start_time,
+        device.biz_data_id,
+        r.alarm_type
+        FROM
+        engine_alarm_history r
+        INNER JOIN engine_alarm_derive_history device on r.id = device.alarm_id
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        and r.clean_flag = 0
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="taskIds != null and taskIds.size() > 0">
+            and device.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+        ) t
+        GROUP BY date,alarm_type
+    </select>
+
+    <select id="getLinkWarnTaskCountAllByEngineAlarmDerive" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="map">
+
+        SELECT
+        to_char(to_timestamp(r.alarm_start_time),'YYYY-MM-DD') as "date" ,
+        string_agg(distinct r.biz_data_id , ',') as "taskId",
+        r.alarm_type as "alarmType"
+        FROM
+        engine_alarm_derive r
+        <if test="groupIds != null and groupIds.size() > 0">
+            INNER JOIN (
+            select task_id
+            from probe_task_r_group
+            where 1=1
+            AND group_id IN
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+            ) task on task.task_id = r.biz_data_id
+        </if>
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        and r.clean_flag = 0
+        and (r.biz_data_id >0 and r.biz_data_id is not null )
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <!--
+        <if test="taskIds != null and taskIds.size() > 0">
+            and r.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        -->
+        GROUP BY date,alarm_type
+    </select>
+
+    <select id="getLinkWarnTaskCountAllByEngineAlarmDeriveHistory" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        to_char(to_timestamp(r.alarm_start_time),'YYYY-MM-DD') as "date" ,
+        string_agg(distinct r.biz_data_id , ',') as "taskId",
+        r.alarm_type as "alarmType"
+        FROM
+        engine_alarm_derive_history r
+        <if test="groupIds != null and groupIds.size() > 0">
+            INNER JOIN (
+            select task_id
+            from probe_task_r_group
+            where 1=1
+            AND group_id IN
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+            ) task on task.task_id = r.biz_data_id
+        </if>
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        and r.clean_flag = 0
+        and (r.biz_data_id >0 and r.biz_data_id is not null )
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <!--
+        <if test="taskIds != null and taskIds.size() > 0">
+            and r.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        -->
+        GROUP BY date,alarm_type
+    </select>
+
+    <!--查询链路告警次数(优化后放入代码统计)-->
+    <!-- 之前的写法 -->
+    <!--    <select id="getLinkWarnCountOp" parameterType="com.wdkj.plugs.model.bo.HomeQuery"-->
+    <!--            resultType="com.wdkj.plugs.model.po.FaultStatistics">-->
+    <!--        SELECT-->
+    <!--        r.create_ts as date ,-->
+    <!--        count(DISTINCT r.id ) "faultCount",-->
+    <!--        fault_type as faultType-->
+    <!--        FROM-->
+    <!--        alarm r-->
+    <!--        WHERE-->
+    <!--        r.del_flag = 0-->
+    <!--        <if test="dataSources != null and dataSources.size() > 0">-->
+    <!--            and r.data_source in-->
+    <!--            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        AND (r.create_ts) >= (#{startTimeLong})-->
+    <!--        AND (r.create_ts) &lt;= (#{endTimeLong})-->
+    <!--        <if test="orgIds != null and orgIds.size() > 0">-->
+    <!--            and r.org_id in-->
+    <!--            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        <if test="creatorId!=null">-->
+    <!--            and r.creator_id = #{creatorId}-->
+    <!--        </if>-->
+    <!--        GROUP BY date,fault_type-->
+    <!--    </select>-->
+
+    <select id="getLinkWarnCountOp" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="com.wdkj.plugs.model.po.FaultStatistics">
+        SELECT
+        r.alarm_start_time as date ,
+        count(DISTINCT r.id ) "faultCount",
+        alarm_type as faultType
+        FROM
+        engine_alarm r
+        WHERE
+        r.alarm_start_time > #{startTimeLong}
+        AND r.alarm_start_time &lt;= #{endTimeLong}
+        <if test="dataSources != null and dataSources.size() > 0">
+            and r.data_source in
+            <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY alarm_start_time,alarm_type
+    </select>
+
+    <!--首页权限认证-->
+    <select id="getAuthorityByFnId" parameterType="java.util.HashMap" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_func s INNER JOIN sys_role_func f ON s.fn_id = f.fn_id
+        WHERE role_id = #{roleId}
+        and s.fn_id = #{fnId}
+    </select>
+
+    <select id="getPauseLinkId" resultType="string">
+        SELECT
+            GROUP_CONCAT(DISTINCT sc.sys_link_id) linkIds
+        FROM
+            sys_dial_config sd
+            LEFT JOIN sys_dial_config sc ON sd.id = sc.parent_Id
+        WHERE
+            sd.parent_Id = 0
+          AND sd.start_state =0
+    </select>
+
+    <!--节点告警中断-->
+    <!-- 之前的写法 -->
+<!--    <select id="getNodesBrokenInfo" parameterType="com.wdkj.plugs.model.bo.HomeQuery"-->
+<!--            resultType="com.wdkj.plugs.model.vo.VNodeDegraInfo">-->
+<!--        SELECT-->
+<!--        r.node_ip as nodeIp,-->
+<!--        SUM(e.last_active_ts - e.start_ts) as brokenDuration,-->
+<!--        COUNT(e.id) as brokenTimes,-->
+<!--        (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) as clientName,-->
+<!--        org.id as clientId-->
+<!--        FROM report_2_broken_event r-->
+<!--        INNER JOIN log_broken_event e on r.event_id = e.id-->
+<!--        INNER JOIN sys_link link ON e.link_id = link.id-->
+<!--        LEFT JOIN sys_org org ON org.id = link.org_id-->
+<!--        WHERE-->
+<!--        <![CDATA[  e."day" >= DATE_FORMAT( #{startTime}, '%Y%m%d' ) ]]>-->
+<!--        <![CDATA[ AND e."day" <= DATE_FORMAT( #{endTime}, '%Y%m%d' ) ]]>-->
+<!--        <if test="linkIds !=null and linkIds != '' ">-->
+<!--            AND link.id not in (${linkIds})-->
+<!--        </if>-->
+<!--        <if test="orgIds != null and orgIds.size() > 0">-->
+<!--            and link.org_id in-->
+<!--            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">-->
+<!--                #{item}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        <if test="creatorId!=null">-->
+<!--            and link.creator_id = #{creatorId}-->
+<!--        </if>-->
+<!--        GROUP BY r.node_ip-->
+<!--    </select>-->
+
+
+    <!--节点告警中断-->
+    <select id="getNodesBrokenInfo" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="com.wdkj.plugs.model.vo.VNodeDegraInfo">
+        SELECT
+        r.node_ip as nodeIp,
+        SUM(e.last_active_ts - e.start_ts) as brokenDuration,
+        COUNT(e.id) as brokenTimes,
+        (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) as clientName,
+        org.id as clientId
+        FROM report_2_broken_event r
+        INNER JOIN log_broken_event e on r.event_id = e.id
+        INNER JOIN sys_link link ON e.link_id = link.id
+        LEFT JOIN sys_org org ON org.id = link.org_id
+        WHERE
+        <![CDATA[  e."day" >= DATE_FORMAT( #{startTime}, '%Y%m%d' ) ]]>
+        <![CDATA[ AND e."day" <= DATE_FORMAT( #{endTime}, '%Y%m%d' ) ]]>
+        <if test="linkIds !=null and linkIds != '' ">
+            AND link.id not in (${linkIds})
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and link.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and link.creator_id = #{creatorId}
+        </if>
+        GROUP BY r.node_ip
+    </select>
+
+    <!--节点告警劣化-->
+    <select id="getNodesDegradationInfo" parameterType="com.wdkj.plugs.model.bo.HomeQuery"
+            resultType="com.wdkj.plugs.model.vo.VNodeDegraInfo">
+        SELECT nodeIp,degradationDuration,startTime,endTime,degradationTimes,clientName,clientId
+        FROM
+        (
+        SELECT
+        r.node_ip as nodeIp,
+        case when
+        <![CDATA[ to_timestamp(start_ts) < (#{startTime}) and to_timestamp(e.last_active_ts) > (#{startTime}) ]]> then
+        to_timestamp(e.last_active_ts)-(#{startTime})
+        when  <![CDATA[ to_timestamp(start_ts) >= (#{startTime}) and to_timestamp(e.last_active_ts) <= (#{endTime}) ]]>
+        then e.last_active_ts - start_ts
+        when  <![CDATA[ to_timestamp(start_ts) < (#{endTime}) and to_timestamp(e.last_active_ts) > (#{endTime}) ]]> then
+        (#{endTime}) - start_ts
+        when  <![CDATA[ to_timestamp(start_ts) < (#{startTime}) and to_timestamp(e.last_active_ts) >= (#{endTime}) ]]>
+        then (#{endTime}) - (#{startTime})
+        else 0
+        end as degradationDuration,
+        to_char(to_timestamp(e.start_ts),'YYYY-MM-DD HH24:MI:SS') as startTime,
+        to_char(to_timestamp(e.last_active_ts),'YYYY-MM-DD HH24:MI:SS') as endTime,
+        1 as degradationTimes,
+        (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) as clientName,
+        org.id as clientId
+        FROM report_2_degradation_event r INNER JOIN log_degradation_event e on r.event_id = e.id
+        INNER JOIN sys_link link ON e.link_id = link.id
+        LEFT JOIN sys_org org ON org.id = link.org_id
+        WHERE
+        e."day" >= DATE_FORMAT( #{startTime}, '%Y%m%d' )
+        AND e."day" &lt;= DATE_FORMAT( #{endTime}, '%Y%m%d' )
+        <if test="linkIds !=null and linkIds != '' ">
+            AND link.id not in (${linkIds})
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and link.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and link.creator_id = #{creatorId}
+        </if>
+        UNION ALL
+
+        SELECT
+        r.node_ip as nodeIp,
+        case when
+        <![CDATA[ to_timestamp(start_ts) < (#{startTime}) and to_timestamp(e.last_active_ts) > (#{startTime}) ]]> then
+        to_timestamp(e.last_active_ts)-(#{startTime})
+        when  <![CDATA[ to_timestamp(start_ts) >= (#{startTime}) and to_timestamp(e.last_active_ts) <= (#{endTime}) ]]>
+        then e.last_active_ts - start_ts
+        when  <![CDATA[ to_timestamp(start_ts) < (#{endTime}) and to_timestamp(e.last_active_ts) > (#{endTime}) ]]> then
+        (#{endTime}) - start_ts
+        when  <![CDATA[ to_timestamp(start_ts) < (#{startTime}) and to_timestamp(e.last_active_ts) >= (#{endTime}) ]]>
+        then (#{endTime}) - (#{startTime})
+        else 0
+        end as degradationDuration,
+        to_char(to_timestamp(e.start_ts),'YYYY-MM-DD HH24:MI:SS') as startTime,
+        to_char(to_timestamp(e.last_active_ts),'YYYY-MM-DD HH24:MI:SS') as endTime,
+        1 as degradationTimes,
+        (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) as clientName,
+        org.id as clientId
+        FROM report_2_lose_degradation_event r INNER JOIN log_lose_de_event e on r.event_id = e.id
+        INNER JOIN sys_link link ON e.link_id = link.id
+        LEFT JOIN sys_org org ON org.id = link.org_id
+        WHERE
+        e."day" >= DATE_FORMAT( #{startTime}, '%Y%m%d' )
+        AND e."day" &lt;= DATE_FORMAT( #{endTime}, '%Y%m%d' )
+        <if test="linkIds !=null and linkIds != '' ">
+            AND link.id not in (${linkIds})
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and link.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and link.creator_id = #{creatorId}
+        </if>
+        ) temp
+        ORDER BY nodeIp,startTime
+    </select>
+
+    <!--获取ip对应机构-->
+    <select id="getNodeIpClientId" resultType="java.util.HashMap">
+        SELECT src_ip as ip,org_id as clientId, (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) org_name as clientName FROM snmp_repeat left join sys_org org on org_id = org.id GROUP BY src_ip
+        UNION
+        SELECT dest_ip as ip,org_id as clientId,(case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) org_name as clientName FROM snmp_repeat left join sys_org org on org_id = org.id  GROUP BY dest_ip
+        UNION
+        SELECT special_Z_ip as ip, org_id as clientId,(case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) org_name as clientName FROM special_data left join sys_org org on org_id = org.id  GROUP BY special_Z_ip
+        UNION
+        SELECT special_A_ip as ip, org_id as clientId,(case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) org_name as clientName FROM special_data left join sys_org org on org_id = org.id  GROUP BY special_A_ip
+        UNION
+        SELECT dest_ip as ip, org_id as clientId,(case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) org_name as clientName FROM sys_dial_config left join sys_org org on org_id = org.id  GROUP BY dest_ip
+    </select>
+
+    <!--查询专线链路id-->
+    <select id="getSpecialLinkId" parameterType="String" resultType="String">
+        SELECT
+        IFNULL( GROUP_CONCAT( sys_link_id ), '-1' ) sys_link_id
+        FROM
+        sys_dial_config
+        WHERE
+        parent_id in (select id from sys_dial_config where isSpecial = 1)
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="getTaskNumberAll" resultType="java.lang.Integer">
+        SELECT
+        DISTINCT sdc.id
+        FROM
+        sys_dial_config sdc
+        WHERE sdc.parent_Id = 0 AND sdc.is_paisheng = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="homeQuery.creatorId != null">
+            AND sdc.creator_id = #{homeQuery.creatorId}
+        </if>
+    </select>
+
+    <select id="getTaskStatisticsNumOptimize" resultType="com.wdkj.plugs.model.po.TaskStatisticsNumOptimize">
+        SELECT
+        distinct sdc.id,
+        sdc.start_state as startState
+        FROM
+        sys_dial_config sdc
+        WHERE sdc.parent_Id = 0
+        AND sdc.is_paisheng = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.creatorId != null">
+            AND sdc.creator_id = #{homeQuery.creatorId}
+        </if>
+    </select>
+
+    <select id="getTaskStatisticsNumOptimizeByGroupId" resultType="com.wdkj.plugs.model.po.TaskStatisticsNumOptimize">
+        SELECT
+        distinct sdc.id,
+        sdc.start_state as startState,
+        sdc.dest_ip as destIp
+        FROM
+        sys_dial_config sdc
+        <!--left join probe_task_r_group g on sdc.id = g.task_id-->
+        <if test="homeQuery.groupIds != null and homeQuery.groupIds.size() > 0">
+        INNER join (
+            SELECT g.task_id FROM probe_task_r_group g
+            where 1=1
+                AND g.group_id in
+                <foreach collection="homeQuery.groupIds" item="groupId" index="" open="(" separator="," close=")">
+                    #{groupId}
+                </foreach>
+        ) groupTask ON groupTask.task_id = sdc.id -- 连接条件
+        </if>
+        WHERE sdc.parent_Id = 0
+        AND sdc.is_paisheng = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.creatorId != null">
+            AND sdc.creator_id = #{homeQuery.creatorId}
+        </if>
+    </select>
+
+    <select id="getTaskNumber" resultType="java.lang.Integer">
+        SELECT
+        DISTINCT sdc.id
+        FROM
+        sys_dial_config sdc
+        INNER JOIN
+        (
+        select biz_data_id
+        from v_dia_engine_route_active_time
+        WHERE data_source = 0
+        <![CDATA[ AND create_time <= (#{homeQuery.endTime}) ]]>
+        <![CDATA[ AND report_time >= (#{homeQuery.startTime}) ]]>
+        ) sl
+        on sl.biz_data_id = sdc.id
+        WHERE sdc.parent_Id = 0 AND sdc.is_paisheng = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="homeQuery.creatorId != null">
+            AND sdc.creator_id = #{homeQuery.creatorId}
+        </if>
+    </select>
+
+    <select id="getErrorTaskNum" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT sdc.id) FROM
+        (
+        SELECT * FROM sys_dial_config WHERE
+        is_paisheng = 0
+        AND parent_Id = 0
+        AND start_state = 1
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        ) sdc
+        <if test="alarmBizIds != null and alarmBizIds.size() > 0">
+            where
+            sdc.id IN
+            <foreach collection="alarmBizIds" item="bizId" index="" open="(" separator="," close=")">
+                #{bizId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getAlarmBizIds" resultType="java.lang.String">
+        SELECT string_agg(alarm.biz_data_id_fz, ',') FROM alarm alarm
+        where recoveryed = 0
+        AND ( data_source = 0 or data_source = 4)
+        <if test="faultType == 1">
+            AND fault_type = 1
+        </if>
+        <if test="faultType == 2">
+            AND (fault_type = 2 or fault_type = 3)
+        </if>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT sdc.id) FROM
+        (
+        SELECT * FROM
+        sys_dial_config
+        WHERE
+        is_paisheng = 0
+        AND parent_Id = 0
+        AND start_state = 1
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        ) sdc
+        <if test="alarmBizIds != null and alarmBizIds.size() > 0">
+            where
+            sdc.id IN
+            <foreach collection="alarmBizIds" item="bizId" index="" open="(" separator="," close=")">
+                #{bizId}
+            </foreach>
+        </if>
+    </select>
+
+    <!-- 之前的写法-->
+    <!--    <select id="getAlarmStatisticsNum" resultType="java.lang.Integer">-->
+    <!--        SELECT count(sdc.id) FROM sys_dial_config sdc-->
+    <!--        WHERE-->
+    <!--        is_paisheng = 0-->
+    <!--        AND parent_Id = 0-->
+    <!--        AND start_state = 1-->
+    <!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+    <!--            AND org_id IN-->
+    <!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+    <!--                #{orgId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        AND sdc.id IN-->
+    <!--        (SELECT regexp_split_to_table(biz_data_id_fz, ',') FROM alarm alarm-->
+    <!--        where  recoveryed = 0-->
+    <!--        AND ( data_source = 0 or data_source = 4)-->
+    <!--        <if test="homeQuery.faultType == 1">-->
+    <!--            AND fault_type = 1-->
+    <!--        </if>-->
+    <!--        <if test="homeQuery.faultType == 2">-->
+    <!--            AND fault_type in (2,3)-->
+    <!--        </if>-->
+    <!--        )-->
+    <!--    </select>-->
+
+    <!-- 2023年3月22日 已经和于越探讨过 ， 直接取值 告警表 engine_alarm_derive 中 biz_data_id 字段-->
+    <select id="getAlarmStatisticsNum" resultType="java.lang.Integer">
+        SELECT count(DISTINCT sdc.id) FROM sys_dial_config sdc
+        WHERE
+        is_paisheng = 0
+        AND parent_Id = 0
+        AND start_state = 1
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        AND sdc.id IN
+        (
+        (
+        SELECT DISTINCT alarm.biz_data_id
+        FROM engine_alarm_derive alarm
+        WHERE alarm.recoveryed = 1
+        AND ( alarm.data_source = 0 or alarm.data_source = 4)
+        <if test="homeQuery.faultType == 1">
+            AND alarm.alarm_type = 1
+        </if>
+        <if test="homeQuery.faultType == 2">
+            AND alarm.alarm_type in (2,3)
+        </if>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        )
+        union all(
+        SELECT DISTINCT alarm.biz_data_id
+        FROM engine_alarm_derive_history alarm
+        WHERE alarm.recoveryed = 1
+        AND ( alarm.data_source = 0 or alarm.data_source = 4)
+        <if test="homeQuery.faultType == 1">
+            AND alarm.alarm_type = 1
+        </if>
+        <if test="homeQuery.faultType == 2">
+            AND alarm.alarm_type in (2,3)
+        </if>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        )
+        )
+    </select>
+
+    <!-- 和余越沟通过，这个拨测任务查询的时候，不查询历史表的数据，不然会有数据问题 -->
+    <!-- 解决BUG：24031 【现网问题】【V4.8.2.3】仪表盘是统计任务当前状态为中断的，现在中断的只有2个，但是现在统计出来有72个-->
+    <select id="getAlarmStatisticsNumOptimize" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT id, "alarmType"
+        FROM (
+        SELECT task.id, alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive alarm
+        <!--INNER JOIN sys_dial_config sdc ON sdc.id = alarm.biz_data_id-->
+        INNER JOIN (
+            SELECT
+            sdc.id
+            FROM
+            sys_dial_config sdc
+            <if test="homeQuery.groupIds != null and homeQuery.groupIds.size() > 0">
+                INNER join (
+                SELECT g.task_id FROM probe_task_r_group g
+                where 1=1
+                AND g.group_id in
+                <foreach collection="homeQuery.groupIds" item="groupId" index="" open="(" separator="," close=")">
+                    #{groupId}
+                </foreach>
+                ) groupTask ON groupTask.task_id = sdc.id -- 连接条件
+            </if>
+            where
+            sdc.is_paisheng = 0
+            AND sdc.parent_Id = 0
+            AND sdc.start_state = 1
+            <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+                AND sdc.org_id IN
+                <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="homeQuery.creatorId != null">
+                AND sdc.creator_id = #{homeQuery.creatorId}
+            </if>
+        )task on task.id= alarm.biz_data_id
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source IN (0, 4)
+        AND alarm.alarm_type IN (1, 2, 3)
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        ) t
+    </select>
+
+
+    <select id="getUnStatusTaskNum" resultType="java.lang.Integer">
+        SELECT
+        count(id)
+        FROM
+        sys_dial_config
+        WHERE
+        is_paisheng = 0
+        AND parent_Id = 0
+        AND start_state = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+
+
+    <sql id="Base_Column_List">
+    id,view_id, code, name, org_id, cross_row, cross_col, interval_time, type_code, create_time,pathtopo_type,alarm_statistics_type,group_id,task_presentation_type
+  </sql>
+
+
+
+    <resultMap id="DashboardComponentMap" type="com.wdkj.plugs.model.po.DashboardComponent">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="view_id" jdbcType="INTEGER" property="viewId"/>
+        <result column="code" jdbcType="VARCHAR" property="code"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="cross_row" jdbcType="VARCHAR" property="crossRow"/>
+        <result column="cross_col" jdbcType="VARCHAR" property="crossCol"/>
+        <result column="interval_time" jdbcType="INTEGER" property="intervalTime"/>
+        <result column="type_code" jdbcType="VARCHAR" property="typeCode"/>
+        <result column="alarm_list_num" jdbcType="INTEGER" property="alarmListNum"/>
+        <result column="topo_id" jdbcType="INTEGER" property="topoId"/>
+        <result column="pathtopo_type" jdbcType="INTEGER" property="pathtopoType"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="province_code" jdbcType="VARCHAR" property="provinceCode"/>
+        <result column="group_id" jdbcType="VARCHAR" property="groupIds"/>
+        <result column="obj_type" jdbcType="INTEGER" property="objType"/>
+        <result column="province_municipality_code" jdbcType="VARCHAR" property="provinceMunicipalityCode"/>
+        <result column="no_show_name" jdbcType="INTEGER" property="noShowName"/>
+        <result column="no_show_frame" jdbcType="INTEGER" property="noShowFrame"/>
+        <result column="template_dynamic_indicator" jdbcType="VARCHAR" property="templateDynamicIndicator"/>
+        <result column="url" jdbcType="VARCHAR" property="url"/>
+        <result column="alarm_statistics_type" jdbcType="INTEGER" property="alarmStatisticsType"/>
+        <result column="task_presentation_type" jdbcType="INTEGER" property="taskPresentationType"/>
+
+    </resultMap>
+
+    <select id="getDashboardComponentById" resultMap="DashboardComponentMap">
+        select
+        <include refid="Base_Column_List"/>
+        from dashboard_component
+        where id = #{componentId,jdbcType=INTEGER}
+    </select>
+
+    <select id="getSpecialDataByGroupId" resultType="java.lang.Integer">
+        select task_id
+        from special_data_r_group
+        where 1=1
+        <if test="groupIds != null and groupIds.size() > 0">
+            AND group_id IN
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+    </select>
+    <select id="getDialConfigDataByGroupId" resultType="java.lang.Integer">
+        select task_id
+        from probe_task_r_group
+        where 1=1
+        <if test="groupIds != null and groupIds.size() > 0">
+            AND group_id IN
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+    </select>
+    <select id="getDevIdsByGroupId" resultType="com.wdkj.plugs.model.po.device.DeviceGroupPO">
+            SELECT
+            dev.id "devId",
+            dev.group_ids "groupIds"
+            FROM
+            device dev
+            WHERE del_flag = 0
+            and group_ids is not null
+    </select>
+
+    <select id="getSnmpDataByDeviceId" resultType="java.lang.Integer">
+             SELECT
+            distinct sr.id id
+            FROM
+            snmp_repeat sr
+            inner join device dev on sr.dev_id = dev.id
+            WHERE
+            sr.delete_flag = 0
+            <if test="devIds != null and devIds.size() > 0">
+                AND dev.id IN
+                <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                    #{devId}
+                </foreach>
+            </if>
+
+    </select>
+
+
+    <select id="findDashboardComponentTaskGroupByComponentId" resultType="com.wdkj.plugs.model.vo.DashboardComponentTaskGroupVo">
+            SELECT
+            dctg.id,
+            dctg.dashboard_component_id dashboardComponentId,
+            dctg.group_id groupId,
+            dctg.dashboard_view_id dashboardViewId
+            FROM
+            dashboard_component_task_group dctg
+            WHERE
+            dctg.dashboard_component_id = #{componentId}
+    </select>
+
+    <select id="findGroupByGroupIds" resultType="com.wdkj.plugs.model.po.Group">
+            SELECT
+            gi.id,
+            gi.name
+            FROM
+            group_info gi
+            WHERE
+            gi.delete_flag = 0
+            AND gi.id IN
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+    </select>
+
+
+    <select id="findEngineRouteByTaskIds" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        select
+        id,
+        dest_ip as destIp
+        from engine_route
+        where data_source in (0,4) and status =1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+    <select id="findEngineRouteBySpecialsIds" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        select
+        id,
+        dest_ip as destIp
+        from engine_route
+        where data_source = 5 and status =1
+        <if test="specialsIds != null and specialsIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="specialsIds" item="specialsId" index="" open="(" separator="," close=")">
+                #{specialsId}
+            </foreach>
+        </if>
+    </select>
+    <select id="findEngineRouteBySnmpIds" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        select
+        id,
+        dest_ip as destIp
+        from engine_route
+        where data_source = 1 and status =1
+        <if test="snmpIds != null and snmpIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="snmpIds" item="snmpId" index="" open="(" separator="," close=")">
+                #{snmpId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getNetworkNodeNumByRouteIds" resultType="Integer">
+        select
+        count(distinct  link_id)
+        from engine_link_route
+        where
+            route_id in
+            <foreach collection="routeIds" item="routeId" index="" open="(" separator="," close=")">
+                #{routeId}
+            </foreach>
+    </select>
+
+    <select id="findNetworkNodeNumByRouteIds" resultType="Integer">
+        select
+        link_id
+        from engine_link_route
+        where
+        route_id in
+        <foreach collection="routeIds" item="routeId" index="" open="(" separator="," close=")">
+            #{routeId}
+        </foreach>
+    </select>
+
+    <!-- 新增 -->
+    <insert id="addDashboardFrameComponent" parameterType="com.wdkj.plugs.model.po.DashboardFrameComponent" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into dashboard_frame_component
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="type != null">
+                type,
+            </if>
+            <if test="name != null">
+                name,
+            </if>
+            <if test="intervalTime != null">
+                interval_time,
+            </if>
+            <if test="groupId != null">
+                group_id,
+            </if>
+            <if test="maintainLevelOne != null">
+                maintain_level_one,
+            </if>
+            <if test="maintainLevelTwo != null">
+                maintain_level_two,
+            </if>
+            <if test="maintainLevelThree != null">
+                maintain_level_three,
+            </if>
+            <if test="alarmTypeBroken != null">
+                alarm_type_broken,
+            </if>
+            <if test="alarmTypeDelay != null">
+                alarm_type_delay,
+            </if>
+            <if test="alarmTypePackLoss != null">
+                alarm_type_pack_loss,
+            </if>
+            <if test="alarmRecoverStatus != null">
+                alarm_recover_status,
+            </if>
+            <if test="alarmNoRecoverStatus != null">
+                alarm_no_recover_status,
+            </if>
+            <if test="affectsRouteNum != null">
+                affects_route_num,
+            </if>
+            <if test="showRecentlyAlarmNum != null">
+                show_recently_alarm_num,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="type != null">
+                #{type},
+            </if>
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="intervalTime != null">
+                #{intervalTime},
+            </if>
+            <if test="groupId != null">
+                #{groupId},
+            </if>
+            <if test="maintainLevelOne != null">
+                #{maintainLevelOne},
+            </if>
+            <if test="maintainLevelTwo != null">
+                #{maintainLevelTwo},
+            </if>
+            <if test="maintainLevelThree != null">
+                #{maintainLevelThree},
+            </if>
+            <if test="alarmTypeBroken != null">
+                #{alarmTypeBroken},
+            </if>
+            <if test="alarmTypeDelay != null">
+                #{alarmTypeDelay},
+            </if>
+            <if test="alarmTypePackLoss != null">
+                #{alarmTypePackLoss},
+            </if>
+            <if test="alarmRecoverStatus != null">
+                #{alarmRecoverStatus},
+            </if>
+            <if test="alarmNoRecoverStatus != null">
+                #{alarmNoRecoverStatus},
+            </if>
+            <if test="affectsRouteNum != null">
+                #{affectsRouteNum},
+            </if>
+            <if test="showRecentlyAlarmNum != null">
+                #{showRecentlyAlarmNum},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+        </trim>
+    </insert>
+
+
+    <!-- 更新 -->
+    <update id="updateDashboardFrameComponent" parameterType="com.wdkj.plugs.model.po.DashboardFrameComponent">
+        update dashboard_frame_component
+        <set>
+            <if test="type != null">
+                type = #{type},
+            </if>
+            <if test="name != null">
+                name = #{name},
+            </if>
+            <if test="intervalTime != null">
+                interval_time = #{intervalTime},
+            </if>
+            <if test="groupId != null">
+                group_id = #{groupId},
+            </if>
+            <if test="maintainLevelOne != null">
+                maintain_level_one = #{maintainLevelOne},
+            </if>
+            <if test="maintainLevelTwo != null">
+                maintain_level_two = #{maintainLevelTwo},
+            </if>
+            <if test="maintainLevelThree != null">
+                maintain_level_three = #{maintainLevelThree},
+            </if>
+            <if test="alarmTypeBroken != null">
+                alarm_type_broken = #{alarmTypeBroken},
+            </if>
+            <if test="alarmTypeDelay != null">
+                alarm_type_delay = #{alarmTypeDelay},
+            </if>
+            <if test="alarmTypePackLoss != null">
+                alarm_type_pack_loss = #{alarmTypePackLoss},
+            </if>
+            <if test="alarmRecoverStatus != null">
+                alarm_recover_status = #{alarmRecoverStatus},
+            </if>
+            <if test="alarmNoRecoverStatus != null">
+                alarm_no_recover_status = #{alarmNoRecoverStatus},
+            </if>
+            <if test="affectsRouteNum != null">
+                affects_route_num = #{affectsRouteNum},
+            </if>
+            <if test="showRecentlyAlarmNum != null">
+                show_recently_alarm_num = #{showRecentlyAlarmNum},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+
+    <select id="getDashboardFrameComponentByType" resultType="com.wdkj.plugs.model.po.DashboardFrameComponent">
+        select
+        id ,
+        type ,
+        name ,
+        interval_time as intervalTime,
+        group_id as groupId,
+        maintain_level_one as  maintainLevelOne,
+        maintain_level_two as maintainLevelTwo ,
+        maintain_level_three as  maintainLevelThree,
+        alarm_type_broken as alarmTypeBroken,
+        alarm_type_delay as  alarmTypeDelay,
+        alarm_type_pack_loss as alarmTypePackLoss,
+        alarm_recover_status as  alarmRecoverStatus,
+        alarm_no_recover_status as alarmNoRecoverStatus,
+        affects_route_num as  affectsRouteNum,
+        show_recently_alarm_num as showRecentlyAlarmNum
+        from dashboard_frame_component
+        where
+        type = #{type}
+        limit 1
+    </select>
+
+    <select id="findEngineAlarmExtPOByQuery" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        select
+        id,
+        alarm_type as alarmType,
+        status,
+        alarm_start_time as alarmStartTime,
+        alarm_desc as alarmDesc,
+        alarm_ip as errorIps
+        <!--rel_id as relId-->
+        from(
+        (
+        select
+        <!--alarm.*,alarm_ip,rel_id-->
+        alarm.id,alarm.alarm_type,alarm.status,alarm.alarm_start_time,alarm.alarm_desc,
+        alarm_ip
+        <!--rel_id-->
+        FROM
+        engine_alarm alarm
+        INNER JOIN (
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip
+        <!--string_agg ( DISTINCT alarm_desc, ',' ) AS alarm_desc,-->
+        <!--string_agg ( DISTINCT rel_id, ',' ) rel_id-->
+        FROM
+        engine_alarm_derive
+        <where>
+            <if test="record.taskIds != null and record.taskIds.size() > 0">
+                and biz_data_id in
+                <foreach collection="record.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                    #{taskId}
+                </foreach>
+            </if>
+
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.alarmStatus != null and record.alarmStatus.size() > 0">
+                and recoveryed in
+                <foreach collection="record.alarmStatus" item="status" index="" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="record.startTime != null">
+                and create_time > #{record.startTime}
+            </if>
+            <if test="record.dataSource != null ">
+                and data_source=#{record.dataSource}
+            </if>
+
+        </where>
+        GROUP BY
+        alarm_id
+        ) derive ON alarm.id = derive.alarm_id
+        <where>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.startTime != null">
+                and create_time > #{record.startTime}
+            </if>
+        </where>
+        )
+        union all (
+        select
+        alarm.id,alarm.alarm_type,alarm.status,alarm.alarm_start_time,alarm.alarm_desc,
+        alarm_ip
+        <!--rel_id-->
+        FROM
+        engine_alarm_history alarm
+        INNER JOIN (
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip
+        <!--string_agg ( DISTINCT rel_id, ',' ) rel_id-->
+        FROM
+        engine_alarm_derive_history
+        <where>
+            <if test="record.taskIds != null and record.taskIds.size() > 0">
+                and biz_data_id in
+                <foreach collection="record.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                    #{taskId}
+                </foreach>
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.alarmStatus != null and record.alarmStatus.size() > 0">
+                and recoveryed in
+                <foreach collection="record.alarmStatus" item="status" index="" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="record.startTime != null">
+                and create_time > #{record.startTime}
+
+            </if>
+            <if test="record.dataSource != null ">
+                and data_source=#{record.dataSource}
+            </if>
+        </where>
+        GROUP BY
+        alarm_id
+        ) derive ON alarm.id = derive.alarm_id
+        <where>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.startTime != null">
+                and create_time > #{record.startTime}
+            </if>
+        </where>
+        )
+        )al
+        ORDER BY al.id DESC
+    </select>
+
+
+
+    <select id="findEngineAlarmExtByQuery" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        select
+        id,
+        alarm_type as alarmType,
+        status,
+        alarm_start_time as alarmStartTime,
+        alarm_desc as alarmDesc,
+        alarm_ip as errorIps
+        from(
+        select
+        alarm.id,alarm.alarm_type,alarm.status,alarm.alarm_start_time,alarm.alarm_desc,
+        alarm_ip
+        FROM
+        engine_alarm alarm
+        INNER JOIN (
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip
+        FROM
+        engine_alarm_derive
+        <where>
+            <if test="record.taskIds != null and record.taskIds.size() > 0">
+                and biz_data_id in
+                <foreach collection="record.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                    #{taskId}
+                </foreach>
+            </if>
+
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.alarmStatus != null and record.alarmStatus.size() > 0">
+                and recoveryed in
+                <foreach collection="record.alarmStatus" item="status" index="" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="record.startTime != null">
+                and create_time > #{record.startTime}
+            </if>
+            <if test="record.dataSource != null ">
+                and data_source=#{record.dataSource}
+            </if>
+
+        </where>
+        GROUP BY
+        alarm_id
+        ) derive ON alarm.id = derive.alarm_id
+        <where>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.startTime != null">
+                and create_time > #{record.startTime}
+            </if>
+        </where>
+        )al
+        ORDER BY al.id DESC
+    </select>
+
+
+
+
+    <select id="findEngineAlarmHistoryExtByQuery" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        select
+        id,
+        alarm_type as alarmType,
+        status,
+        alarm_start_time as alarmStartTime,
+        alarm_desc as alarmDesc,
+        alarm_ip as errorIps
+        from(
+        select
+        alarm.id,alarm.alarm_type,alarm.status,alarm.alarm_start_time,alarm.alarm_desc,
+        alarm_ip
+        FROM
+        engine_alarm_history alarm
+        INNER JOIN (
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip
+        FROM
+        engine_alarm_derive_history
+        <where>
+            <if test="record.taskIds != null and record.taskIds.size() > 0">
+                and biz_data_id in
+                <foreach collection="record.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                    #{taskId}
+                </foreach>
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.alarmStatus != null and record.alarmStatus.size() > 0">
+                and recoveryed in
+                <foreach collection="record.alarmStatus" item="status" index="" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="record.startTime != null">
+                and create_time > #{record.startTime}
+
+            </if>
+            <if test="record.dataSource != null ">
+                and data_source=#{record.dataSource}
+            </if>
+        </where>
+        GROUP BY
+        alarm_id
+        ) derive ON alarm.id = derive.alarm_id
+        <where>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.startTime != null">
+                and create_time > #{record.startTime}
+            </if>
+        </where>
+        )al
+        ORDER BY al.id DESC
+    </select>
+
+
+    <select id="findRouteIdAndTaskIdByAlarmIds" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        select alarmId as id,string_agg(routeId, ',') as linkIds,string_agg(bizDataId, ',') as bizDataId,string_agg(alarmType, ',') as eventIds
+        from(
+			select
+			alarm_id as alarmId,string_agg(rel_id, ',') as routeId,string_agg(biz_data_id, ',') as bizDataId,string_agg(alarm_type, ',') as alarmType
+			from engine_alarm_derive
+			<!--WHERE
+            alarm_id in
+            <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                #{alarmId}
+            </foreach>-->
+			group by alarm_id
+			union all
+			select alarm_id as alarmId,string_agg(rel_id, ',') as routeId,string_agg(biz_data_id, ',') as bizDataId,string_agg(alarm_type, ',') as alarmType
+			from engine_alarm_derive_history
+            <!--WHERE
+            alarm_id in
+            <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                #{alarmId}
+            </foreach>-->
+			group by alarm_id
+			)
+		group by alarmId
+    </select>
+
+    <select id="findRouteIdAndTaskIdByEngineAlarmDeriveAlarmIds" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        select
+        alarm_id as alarmId,string_agg(rel_id, ',') as routeId,string_agg(biz_data_id, ',') as bizDataId,string_agg(alarm_type, ',') as alarmTypeStr
+        from engine_alarm_derive
+        <!--WHERE
+        alarm_id in
+        <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+            #{alarmId}
+        </foreach>-->
+        group by alarm_id
+    </select>
+
+    <select id="findRouteIdAndTaskIdByEngineAlarmDeriveAlarmHistoryIds" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        select alarm_id as alarmId,string_agg(rel_id, ',') as routeId,string_agg(biz_data_id, ',') as bizDataId,string_agg(alarm_type, ',') as alarmTypeStr
+        from engine_alarm_derive_history
+        <!--WHERE
+        alarm_id in
+        <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+            #{alarmId}
+        </foreach>-->
+        group by alarm_id
+    </select>
+
+    <select id="selectDialTaskIdByGroupId" resultType="com.wdkj.plugs.model.po.PathTopoData">
+        SELECT
+        DISTINCT task.id taskId,
+        task.task_num displayId,
+        task.task_num taskNum,
+        task.source_ip sourceIp,
+        task.show_source_ip showSourceIp,
+        task.task_type taskType,
+        task.dest_ip destIp,
+        task.show_dest_ip showDestIp,
+        task.dest_ip_name destIpName,
+        task.dest_type destType,
+        task.config_type configType,
+        task.start_state as startState
+        FROM
+        sys_dial_config task
+        LEFT JOIN probe_task_r_group gp ON task.ID = gp.task_id
+        WHERE task.is_paisheng = 0 and task.parent_Id = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and task.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and task.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="selectSnmpTaskIdIdByGroupId" resultType="java.lang.Integer">
+        select
+        snmp.id id
+        FROM snmp_repeat snmp
+        LEFT JOIN device dev ON snmp.dev_id = dev.id
+        where dev.del_flag = 0 and snmp.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="or" close=")">
+                 #{groupId} = any(string_to_array(dev.group_ids, ','))
+            </foreach>
+        </if>
+    </select>
+    <select id="selectSpecDataTaskIdByGroupId" resultType="java.lang.Integer">
+        SELECT
+        DISTINCT task.id
+        FROM
+        special_data_r_group gp
+        LEFT JOIN special_data task ON task.ID = gp.task_id
+        WHERE task.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findTaskFaultIndicators" resultType="com.wdkj.plugs.model.po.PathTopoData">
+        SELECT
+        tt.task_id taskId,
+        tt.task_num displayId,
+        tt.task_num taskNum,
+        tt.source_ip sourceIp,
+        tt.show_source_ip showSourceIp,
+        tt.task_type taskType,
+        tt.dest_ip destIp,
+        tt.show_dest_ip showDestIp,
+        tt.dest_ip_name destIpName,
+        tt.dest_type destType,
+        tt.config_type configType,
+        er.route_path_layer,
+        tt.routeId,
+        tt.start_state as startState
+        FROM
+        (
+        SELECT
+        distinct
+        er.display_id,
+        sdc.ID task_id,
+        sdc.ID dial_id,
+        sdc.org_id,
+        sdc.task_num,
+        sdc.source_ip,
+        er.show_source_ip,
+        sdc.config_type,
+        sdc.task_type,
+        sdc.dest_ip,
+        sdc.show_dest_ip,
+        sdc.dest_ip_name,
+        sdc.dest_type,
+        er.id routeId,
+        sdc.start_state
+        FROM
+        sys_dial_config sdc
+        JOIN engine_route er ON sdc."id" = er .biz_data_id and er.data_source = 0 and status = 1
+        /*LEFT JOIN probe_task_r_group gp ON sdc.ID = gp.task_id*/
+        where
+        1=1
+        <!--<if test="query.groupId != null ">
+            and gp.group_id = #{query.groupId}
+        </if>-->
+        <if test="query.taskIds != null and query.taskIds.size() > 0">
+            and sdc.id in
+            <foreach collection="query.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        ) tt
+        JOIN (
+        SELECT CASE
+        WHEN route_path_layer IS NULL THEN dest_ip
+        WHEN reached = 0 THEN
+        CONCAT ( source_ip, ',' ,route_path_layer, ',', dest_ip ) ELSE CONCAT ( source_ip, ',' ,route_path_layer)
+        END AS route_path_layer,
+        id,dest_ip, display_id,biz_data_id, data_source FROM engine_route WHERE data_source = 0 AND status = 1
+        ) er ON tt.dial_id = er.biz_data_id
+        WHERE
+        1=1
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and tt.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by tt.task_id
+    </select>
+
+    <select id="findAlarmStatisticsNumOptimizePage" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT id,"alarmType",eventId FROM (
+        (
+        SELECT sdc.id,alarm.alarm_type as "alarmType",alarm.event_id as eventId
+        FROM engine_alarm_derive alarm
+        left join sys_dial_config sdc on sdc.id = alarm.biz_data_id
+        WHERE
+        1=1
+        AND ( alarm.data_source = 0 or alarm.data_source = 4)
+        AND sdc.is_paisheng = 0
+        AND sdc.parent_Id = 0
+        <if test="homeQuery.recoveryedStatus != null and homeQuery.recoveryedStatus.size() > 0">
+            AND alarm.recoveryed IN
+            <foreach collection="homeQuery.recoveryedStatus" item="recoveryedStatu" index="" open="(" separator="," close=")">
+                #{recoveryedStatu}
+            </foreach>
+        </if>
+        <!--AND alarm.alarm_type in (1,2,3)-->
+        <if test="homeQuery.alarmTypes != null and homeQuery.alarmTypes.size() > 0">
+            AND alarm.alarm_type IN
+            <foreach collection="homeQuery.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="homeQuery.alarmId != null ">
+            and alarm.alarm_id = #{homeQuery.alarmId}
+        </if>
+        )union all(
+        SELECT sdc.id,alarm.alarm_type as "alarmType",alarm.event_id as eventId
+        FROM engine_alarm_derive_history alarm
+        left join sys_dial_config sdc on sdc.id = alarm.biz_data_id
+        WHERE
+        1=1
+        AND ( alarm.data_source = 0 or alarm.data_source = 4)
+        AND sdc.is_paisheng = 0
+        AND sdc.parent_Id = 0
+        <if test="homeQuery.recoveryedStatus != null and homeQuery.recoveryedStatus.size() > 0">
+            AND alarm.recoveryed IN
+            <foreach collection="homeQuery.recoveryedStatus" item="recoveryedStatu" index="" open="(" separator="," close=")">
+                #{recoveryedStatu}
+            </foreach>
+        </if>
+        <!--AND alarm.alarm_type in (1,2,3)-->
+        <if test="homeQuery.alarmTypes != null and homeQuery.alarmTypes.size() > 0">
+            AND alarm.alarm_type IN
+            <foreach collection="homeQuery.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="homeQuery.alarmId != null ">
+            and alarm.alarm_id = #{homeQuery.alarmId}
+        </if>
+        )
+        ) t
+    </select>
+
+    <select id="findEngineAlarmStatisticsNumOptimizePage" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT id,"alarmType",eventId FROM (
+        SELECT sdc.id,alarm.alarm_type as "alarmType",alarm.event_id as eventId
+        FROM engine_alarm_derive alarm
+        left join sys_dial_config sdc on sdc.id = alarm.biz_data_id
+        WHERE
+        1=1
+        AND ( alarm.data_source = 0 or alarm.data_source = 4)
+        AND sdc.is_paisheng = 0
+        AND sdc.parent_Id = 0
+        <if test="homeQuery.recoveryedStatus != null and homeQuery.recoveryedStatus.size() > 0">
+            AND alarm.recoveryed IN
+            <foreach collection="homeQuery.recoveryedStatus" item="recoveryedStatu" index="" open="(" separator="," close=")">
+                #{recoveryedStatu}
+            </foreach>
+        </if>
+        <!--AND alarm.alarm_type in (1,2,3)-->
+        <if test="homeQuery.alarmTypes != null and homeQuery.alarmTypes.size() > 0">
+            AND alarm.alarm_type IN
+            <foreach collection="homeQuery.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="homeQuery.alarmId != null ">
+            and alarm.alarm_id = #{homeQuery.alarmId}
+        </if>
+        ) t
+    </select>
+
+    <select id="findEngineAlarmHistoryStatisticsNumOptimizePage" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT id,"alarmType",eventId FROM (
+        SELECT sdc.id,alarm.alarm_type as "alarmType",alarm.event_id as eventId
+        FROM engine_alarm_derive_history alarm
+        left join sys_dial_config sdc on sdc.id = alarm.biz_data_id
+        WHERE
+        1=1
+        AND ( alarm.data_source = 0 or alarm.data_source = 4)
+        AND sdc.is_paisheng = 0
+        AND sdc.parent_Id = 0
+        <if test="homeQuery.recoveryedStatus != null and homeQuery.recoveryedStatus.size() > 0">
+            AND alarm.recoveryed IN
+            <foreach collection="homeQuery.recoveryedStatus" item="recoveryedStatu" index="" open="(" separator="," close=")">
+                #{recoveryedStatu}
+            </foreach>
+        </if>
+        <!--AND alarm.alarm_type in (1,2,3)-->
+        <if test="homeQuery.alarmTypes != null and homeQuery.alarmTypes.size() > 0">
+            AND alarm.alarm_type IN
+            <foreach collection="homeQuery.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="homeQuery.alarmId != null ">
+            and alarm.alarm_id = #{homeQuery.alarmId}
+        </if>
+        ) t
+    </select>
+
+    <select id="findDashboardComponentTaskGroupByComponentTaskGroupsIds" resultType="com.wdkj.plugs.model.vo.DashboardComponentTaskGroupVo">
+            SELECT
+            dctg.id,
+            dctg.dashboard_component_id dashboardComponentId,
+            dctg.group_id groupId,
+            dctg.dashboard_view_id dashboardViewId
+            FROM
+            dashboard_component_task_group dctg
+            WHERE
+            1=1
+            AND dctg.id in
+            <foreach collection="componentTaskGroupsIds" item="componentTaskGroupsId" index="" open="(" separator="," close=")">
+                #{componentTaskGroupsId}
+            </foreach>
+    </select>
+</mapper>

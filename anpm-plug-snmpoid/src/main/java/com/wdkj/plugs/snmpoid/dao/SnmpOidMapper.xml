@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.snmpoid.dao.ISnmpOidDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SnmpOid">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="oid_name" property="oidName" jdbcType="VARCHAR"/>
+        <result column="oid" property="oid" jdbcType="VARCHAR"/>
+        <result column="oid_name_cn" property="oidNameCn" jdbcType="VARCHAR"/>
+        <result column="factory" property="factory" jdbcType="VARCHAR"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="model" property="model" jdbcType="VARCHAR"/>
+        <result column="del_flag" property="delFlag" jdbcType="INTEGER"/>
+        <result column="org_id" property="orgId" jdbcType="INTEGER"/>
+        <result column="is_system_state" property="systemState" jdbcType="INTEGER"/>
+        <result column="model_id" property="modelId" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!--获取snmpoid列表-->
+    <select id="queryByPage" resultMap="BaseResultMap">
+        SELECT
+        t1.*
+        FROM
+        "snmp_oid" t1
+        where del_flag = 0
+        and factory != 0
+        <choose>
+            <when test="p.publicOid!=null  and  p.publicOid!=''">
+                and (t1.factory='default' or t1.model LIKE concat('%','default','%'))
+            </when>
+            <otherwise>
+                <if test="p.devFactory!=null  and  p.devFactory!=''">
+                    and t1.factory=#{p.devFactory}
+                </if>
+                <if test="p.devModel!=null  and  p.devModel!=''">
+                    and t1.model LIKE concat('%',#{p.devModel},'%')
+                </if>
+            </otherwise>
+        </choose>
+        <if test="p.keyword!=null  and  p.keyword!=''">
+            and (t1.oid_name_cn like concat('%',#{p.keyword},'%') or t1.oid like concat('%',#{p.keyword},'%') )
+        </if>
+        order by id desc
+    </select>
+
+    <select id="getCountBy" resultType="Integer">
+        SELECT
+        COUNT(*)
+        FROM
+        snmp_oid
+        WHERE
+        del_flag = 0
+        <if test="id!=null">
+            AND id != #{id}
+        </if>
+        AND factory != 0
+        AND oid_name_cn = #{oidNameCn}
+        AND factory = #{factory}
+        <if test="modelName!=null">
+            and (
+            model  = #{modelName} or
+            model like concat(#{modelName},',%') or
+            model like concat('%,',#{modelName}) or
+            model like concat('%,',#{modelName},',%')
+            )
+        </if>
+    </select>
+
+    <select id="validateExistByNameFactoryModelNew" resultType="Integer">
+		SELECT COUNT(1)
+		FROM snmp_oid
+		WHERE oid_name_cn = #{oidNameCn}
+			AND factory = #{factory}
+			AND oid = #{oid}
+  </select>
+
+    <select id="validateExistByNameFactoryModel" resultType="Integer">
+		SELECT COUNT(1)
+		FROM snmp_oid
+		WHERE oid_name_cn = #{oidNameCn}
+			AND factory = #{factory}
+			AND oid = #{oid}
+			AND FIND_IN_SET(#{model},model)
+  </select>
+
+    <select id="validateExistWithoutModelWithId" resultType="java.lang.Integer">
+   	    SELECT
+ 			count(1)
+		FROM
+			"snmp_oid" t1
+		where t1.oid_name_cn=#{oidNameCn}
+			and t1.factory=#{factory}
+			and t1.oid=#{oid}
+			and t1.id != #{id}
+
+  </select>
+
+    <select id="validateExistWithModelWithId" resultType="com.wdkj.plugs.model.po.SnmpOid">
+    	SELECT
+  			count(1)
+			FROM
+				"snmp_oid" t1
+			where t1.oid_name_cn=#{oidNameCn}
+				and t1.factory=#{factory}
+				and t1.oid=#{oid}
+				and FIND_IN_SET(#{model},model)
+				and t1.id != #{id}
+  </select>
+
+    <!--查询oid名称列表数据-->
+    <select id="selectOidNameList" resultType="String">
+    	select oid_name_cn as oidNameCn from snmp_oid where factory=2 and is_system_state = 1 and del_flag = 0
+  </select>
+
+    <select id="selectOidName" resultType="String">
+    	SELECT
+			oid_name oidName 
+		FROM
+			snmp_oid 
+		WHERE
+			oid_name_cn = #{oidNameCn}
+			and oid_name is not null
+		    order by id asc
+		    limit 1
+  </select>
+
+    <!--获取型号列表-->
+    <select id="getDevModelList" resultType="java.lang.String">
+        SELECT model
+        FROM (
+        SELECT model AS model
+        FROM snmp_oid
+        WHERE model is not null
+        <if test="factory!=null">
+            and factory = #{factory}
+        </if>
+
+        <!-- 			UNION -->
+
+        <!-- 			SELECT dev_model AS model -->
+        <!-- 			FROM snmp_dev_info WHERE dev_model is not null and dev_model!='' -->
+        ) temp
+        <where>
+            <if test="model != null and model != ''">
+                and temp.model like CONCAT('%',#{model},'%')
+            </if>
+        </where>
+    </select>
+
+    <update id="update">
+        update snmp_oid
+        <set>
+            <if test="s.oid != null and s.oid != ''">
+                oid=#{s.oid},
+            </if>
+            <if test="s.factory != null and s.factory != ''">
+                factory=#{s.factory},
+            </if>
+            <if test="s.model != null and s.model != ''">
+                model=#{s.model},
+            </if>
+            <if test="s.modelId != null and s.modelId != ''">
+                model_id=#{s.modelId},
+            </if>
+            remarks=#{s.remarks},
+            type=#{s.type}
+        </set>
+        where del_flag = 0 and id=#{s.id}
+    </update>
+
+    <update id="delete">
+        update snmp_oid set del_flag = 1
+        WHERE id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+
+    <sql id="Base_Column_List">
+    id, oid_name, oid, oid_name_cn, factory, remarks, model, del_flag,is_system_state,model_id
+  </sql>
+    <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Integer">
+        select
+        <include refid="Base_Column_List"/>
+        from snmp_oid
+        where id = #{id,jdbcType=INTEGER} and del_flag=0
+    </select>
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+    delete from snmp_oid
+    where id = #{id,jdbcType=INTEGER}
+  </delete>
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.SnmpOid">
+    insert into snmp_oid ( oid_name, oid,
+      oid_name_cn, factory, remarks, 
+      model, del_flag, type,org_id , is_system_state,model_id)
+    values ( #{oidName,jdbcType=VARCHAR}, #{oid,jdbcType=VARCHAR},
+      #{oidNameCn,jdbcType=VARCHAR}, #{factory,jdbcType=VARCHAR}, #{remarks,jdbcType=VARCHAR}, 
+      #{model,jdbcType=VARCHAR}, #{delFlag,jdbcType=INTEGER}, #{type,jdbcType=INTEGER},
+      #{orgId,jdbcType=INTEGER},#{systemState,jdbcType=INTEGER},#{modelId,jdbcType=INTEGER})
+  </insert>
+    <insert id="insertSelective" parameterType="com.wdkj.plugs.model.po.SnmpOid">
+        insert into snmp_oid
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                id,
+            </if>
+            <if test="oidName != null">
+                oid_name,
+            </if>
+            <if test="oid != null">
+                oid,
+            </if>
+            <if test="oidNameCn != null">
+                oid_name_cn,
+            </if>
+            <if test="factory != null">
+                factory,
+            </if>
+            <if test="remarks != null">
+                remarks,
+            </if>
+            <if test="model != null">
+                model,
+            </if>
+            <if test="delFlag != null">
+                del_flag,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="systemState != null">
+                is_system_state,
+            </if>
+            <if test="modelId != null">
+                model_id,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                #{id,jdbcType=INTEGER},
+            </if>
+            <if test="oidName != null">
+                #{oidName,jdbcType=VARCHAR},
+            </if>
+            <if test="oid != null">
+                #{oid,jdbcType=VARCHAR},
+            </if>
+            <if test="oidNameCn != null">
+                #{oidNameCn,jdbcType=VARCHAR},
+            </if>
+            <if test="factory != null">
+                #{factory,jdbcType=VARCHAR},
+            </if>
+            <if test="remarks != null">
+                #{remarks,jdbcType=VARCHAR},
+            </if>
+            <if test="model != null">
+                #{model,jdbcType=VARCHAR},
+            </if>
+            <if test="delFlag != null">
+                #{delFlag,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="systemState != null">
+                #{systemState,jdbcType=INTEGER},
+            </if>
+            <if test="modelId != null">
+                #{modelId,jdbcType=INTEGER},
+            </if>
+
+        </trim>
+    </insert>
+
+
+    <!--  查询列表  -->
+    <select id="querySystemDeviceFactoryList" resultType="com.wdkj.plugs.model.po.device.DeviceFactory">
+        select
+         id,
+            oid,
+            "name",
+            builtin,
+            show_code as "showCode"
+        from device_factory where  builtin = 1
+    </select>
+
+
+    <!--获取型号列表-->
+    <select id="queryDevModelList" resultType="com.wdkj.plugs.model.po.device.DeviceModel">
+        select
+        m.id,
+        m.oid,
+        m."name",
+        m.device_type "deviceType",
+        m.device_factory "deviceFactory",
+        m.code,
+        m.show_code "showCode",
+        m.builtin
+        from device_model m
+        <where>
+            <if test="deviceModelQuery.deviceType != null">
+                and m.device_type = #{deviceModelQuery.deviceType}
+            </if>
+            <if test="deviceModelQuery.deviceFactory != null ">
+                and m.device_factory = #{deviceModelQuery.deviceFactory}
+            </if>
+        </where>
+    </select>
+
+</mapper>

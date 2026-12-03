@@ -1,0 +1,1329 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.specquality.dao.click.ISpecqualityClickDao">
+
+
+    <select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">
+        select DISTINCT specialId
+        from (
+        SELECT
+        task_id AS specialId,
+        <if test="query.eventType != null and query.eventType == 1 ">
+            sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS duration
+        </if>
+        <if test="query.eventType != null and query.eventType == 2 ">
+
+            <if test="query.statisticalAngle == 1">
+                SUM (IF( run_time > 0 AND
+                ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+                (has(error_types,3) and pack_recover_flag = 0) or
+                (has(error_types,4) and (pack_recover_flag = 0 or
+                delay_recover_flag = 0) )), run_time, 0 )) AS duration
+            </if>
+
+            <if test="query.statisticalAngle == 2">
+                SUM (IF(run_time > 0 AND
+                ((has( error_types, 2 )AND delay_recover_flag = 0) or
+                (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+                (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and
+                delayEventAlarmId > 0)))
+                ),run_time,0)) AS duration
+            </if>
+        </if>
+        FROM
+        (
+        SELECT
+        task_id ,
+        report_ts ,
+        max(true_run_time) run_time ,
+        <if test="query.statisticalAngle == 1">
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray(if(event_id > 0 or delay_event_id > 0 , error_type , -1)) error_types,
+        </if>
+        <if test="query.statisticalAngle == 2">
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray(if(alarm_id > 0 or delay_alarm_id > 0 , error_type , -1)) error_types,
+        </if>
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        and report_ts > toUnixTimestamp(#{query.startTime})
+        and report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND task_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        task_id,
+        event_id,
+        report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        <if test="query.eventType != null and query.eventType == 2 ">
+            AND (has (error_types,2) or has (error_types,3) or has (error_types,4))
+        </if>
+        <if test="query.eventType != null and query.eventType == 1 ">
+            AND (has (error_types,1))
+        </if>
+        GROUP BY
+        t.task_id
+        ) where duration > 0
+    </select>
+
+
+    <!-- statisticalAngle  1-事件，2-故障 -->
+    <!-- t.error_type = 1 中断 ，t.error_type = 2 劣化-->
+    <select id="getSpecqualityDataNum" resultType="java.lang.Integer">
+        select
+        count( distinct t.task_id )
+        from
+        task_run_time t
+        where
+        t.task_type = 5
+        and t.report_ts > toUnixTimestamp(#{query.startTime})
+        and t.report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        <if test="query.statisticalAngle == 1">
+            and (t.event_id > 0 or t.delay_event_id>0)
+        </if>
+        <if test="query.statisticalAngle == 2">
+            and (t.alarm_id > 0 or t.delay_alarm_id >0)
+        </if>
+        <if test="query.eventType != null and query.eventType == 1 ">
+            and (t.error_type = 1)
+        </if>
+        <if test="query.eventType != null and query.eventType == 2 ">
+            and ( t.error_type = 2 or t.error_type = 3 or t.error_type = 4 )
+        </if>
+        <if test="specialIds != null and specialIds .size() > 0">
+            and t.task_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+    </select>
+
+    <!-- statisticalAngle  1-事件，2-故障 -->
+    <!-- eventType = 1 中断 ，eventType = 2 劣化-->
+    <!--
+      groupUniqArray(error_type) error_types,
+      sum(if (run_time>-1, run_time ,null)) AS duration,
+      ifNull(groupBitmap(if( eventAlarmId>0  and recover_flag=0 ,eventAlarmId,null)),0) +
+      ifNull(groupBitmap(if( delayEventAlarmId>0 and delay_recover_flag=0,delayEventAlarmId,null)),0) AS times
+    -->
+    <select id="getSpecqualityDataTop" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisTop">
+        select * from (
+        SELECT
+        task_id AS specialId,
+        groupUniqArray(route_id) AS linkIds,
+        <if test="query.eventType != null and query.eventType == 1 ">
+            sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS duration
+        </if>
+        <if test="query.eventType != null and query.eventType == 2 ">
+
+            <if test="query.statisticalAngle == 1">
+                SUM (IF( run_time > 0 AND
+                ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+                (has(error_types,3) and pack_recover_flag = 0) or
+                (has(error_types,4) and (pack_recover_flag = 0 or
+                delay_recover_flag = 0) )), run_time, 0 )) AS duration
+            </if>
+
+            <if test="query.statisticalAngle == 2">
+                SUM (IF(run_time > 0 AND
+                ((has( error_types, 2 )AND delay_recover_flag = 0) or
+                (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+                (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and
+                delayEventAlarmId > 0)))
+                ),run_time,0)) AS duration
+            </if>
+        </if>
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        groupUniqArray(route_id) route_id,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( max_recover_flag ) recover_flag,
+        MAX( max_delay_recover_flag ) delay_recover_flag,
+        MAX( max_pack_recover_flag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id ,
+        report_ts ,
+        max(true_run_time) run_time ,
+        groupUniqArray(route_id) route_id,
+        <if test="query.statisticalAngle == 1">
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray(if(event_id > 0 or delay_event_id > 0 , error_type , -1)) error_types,
+        </if>
+        <if test="query.statisticalAngle == 2">
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray(if(alarm_id > 0 or delay_alarm_id > 0 , error_type , -1)) error_types,
+        </if>
+        MAX(recover_flag) max_recover_flag,
+        MAX(delay_recover_flag) max_delay_recover_flag,
+        MAX(pack_recover_flag) max_pack_recover_flag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        and report_ts > toUnixTimestamp(#{query.startTime})
+        and report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND task_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.statisticalAngle == 2">
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+        </if>
+        <if test="query.statisticalAngle == 1">
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+        </if>
+        ) t
+        where
+        (max_recover_flag = 0 OR max_delay_recover_flag = 0 OR max_pack_recover_flag = 0)
+        and ( t.eventAlarmId >0 OR t.delayEventAlarmId>0 )
+        group by task_id,report_ts
+        )
+        t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        <if test="query.eventType != null and query.eventType == 2 ">
+            AND (has (error_types,2) or has (error_types,3) or has (error_types,4))
+        </if>
+        <if test="query.eventType != null and query.eventType == 1 ">
+            AND (has (error_types,1))
+        </if>
+        GROUP BY
+        t.task_id
+        ) t
+        where duration > 0
+        ORDER BY
+        duration DESC,
+        task_id
+        LIMIT 5
+    </select>
+
+
+    <!--
+                    groupUniqArray(error_type) error_types,
+    -->
+    <!-- statisticalAngle 统计角度：1-事件，2-故障 -->
+    <!--
+
+      IF(0>ROUND((dataRunTime.runTime-taskData.brokenDuration-(taskData.degradationDuration-taskData.busyTime))/
+        (dataRunTime.runTime-taskData.cutTime-taskData.powerDownTime)*100,2),0,
+        ROUND((dataRunTime.runTime-taskData.brokenDuration-(taskData.degradationDuration-taskData.busyTime))/
+        (dataRunTime.runTime-taskData.cutTime-taskData.powerDownTime)*100,2)) nrGoodRate,
+
+        IF(0>ROUND((dataRunTime.runTime-taskData.brokenDuration)/
+        (dataRunTime.runTime-taskData.cutTime-taskData.powerDownTime)*100,2),0,
+        ROUND((dataRunTime.runTime-taskData.brokenDuration)/
+        (dataRunTime.runTime-taskData.cutTime-taskData.powerDownTime)*100,2)) nrUseRate
+
+        新的计算方式
+        优良率免责：（有效运行时长-（中断累计时长+劣化累计时长-停电时长-割接时长-拥塞导致的劣化时长））/有效运行时长 *100
+        可用率免责：（有效运行时长-中断累计时长+停电时长+割接时长）/有效运行时长 *100
+
+   * @param totalTime            总运行时长
+     * @param brokenTime           中断时长
+     * @param totalDegradationTime 劣化总时长
+     * @param cutTime              割接时长
+     * @param powerDownTime        停电时长
+     * @param busyTime             拥塞时长
+    -->
+    <select id="getSpecialData" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisInfo">
+        SELECT
+        taskData.brokenDuration brokenDuration,
+        taskData.degradationDuration degradationDuration,
+        taskData.packetLossDegradationDuration packetLossDegradationDuration,
+        route_ids linkIds,
+        taskData.task_id as specialId,
+
+        IF(0>ROUND((dataRunTime.runTime-taskData.brokenDuration-taskData.degradationDuration-taskData.packetLossDegradationDuration)/dataRunTime.runTime*100,2),0,
+        ROUND((dataRunTime.runTime-taskData.brokenDuration-taskData.degradationDuration-taskData.packetLossDegradationDuration)/dataRunTime.runTime*100,2))
+        goodRate,
+        IF(0>ROUND((dataRunTime.runTime-taskData.brokenDuration)/dataRunTime.runTime*100,2),0,
+        ROUND((dataRunTime.runTime-taskData.brokenDuration)/dataRunTime.runTime*100,2)) useableRate,
+
+        IF(0>ROUND(
+        (dataRunTime.runTime-(
+        taskData.brokenDuration+(taskData.degradationDuration+taskData.packetLossDegradationDuration)-taskData.powerDownTime-taskData.cutTime-taskData.busyTime)
+        ) / dataRunTime.runTime *100,2),0,
+        ROUND(
+        (dataRunTime.runTime-(
+        taskData.brokenDuration+(taskData.degradationDuration+taskData.packetLossDegradationDuration)-taskData.powerDownTime-taskData.cutTime-taskData.busyTime)
+        ) / dataRunTime.runTime *100,2)) nrGoodRate,
+
+        IF(0>ROUND(
+        (dataRunTime.runTime-taskData.brokenDuration + taskData.powerDownTime + taskData.cutTime ) / dataRunTime.runTime
+        * 100,2),0,
+        ROUND(
+        (dataRunTime.runTime-taskData.brokenDuration + taskData.powerDownTime + taskData.cutTime) / dataRunTime.runTime
+        * 100,2)) nrUseRate
+
+        FROM
+        (
+        SELECT
+        task_id,
+        groupUniqArray(DISTINCT route_ids) route_ids,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS brokenDuration,
+        <if test="query.statisticalAngle == 2">
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and
+            delayEventAlarmId > 0)))
+            ),run_time,0)) AS degradationDuration,
+
+            SUM (IF(run_time > 0 AND
+            (
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and
+            delayEventAlarmId > 0)))
+            ),run_time,0)) AS packetLossDegradationDuration,
+
+        </if>
+
+        <if test="query.statisticalAngle == 1">
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration,
+
+            SUM (IF( run_time > 0 AND
+            (
+            (has(error_types,3) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration,
+        </if>
+        sum(if(cut_flag = 0 ,0,run_time)) cutTime,
+        sum(if(power_down_flag = 0 ,0,run_time)) powerDownTime,
+        sum(if(busy_flag = 0 ,0,run_time)) busyTime
+
+        FROM
+        (
+
+        SELECT
+        task_id,
+        report_ts,
+        groupUniqArray(DISTINCT route_ids) route_ids,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( max_recover_flag ) recover_flag,
+        MAX( max_delay_recover_flag ) delay_recover_flag,
+        MAX( max_pack_recover_flag ) pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM(
+
+        SELECT
+        task_id ,
+        report_ts ,
+        groupUniqArray(DISTINCT route_id) route_ids,
+        max( true_run_time ) run_time,
+        <if test="query.statisticalAngle == 2">
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray(if((alarm_id > 0 or delay_alarm_id > 0 ),error_type , -1)) error_types,
+        </if>
+        <if test="query.statisticalAngle == 1">
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray(if((event_id > 0 or delay_event_id > 0 ),error_type , -1)) error_types,
+        </if>
+        MAX(recover_flag) max_recover_flag,
+        MAX(delay_recover_flag) max_delay_recover_flag,
+        MAX(pack_recover_flag) max_pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND report_ts > toUnixTimestamp(#{query.startTime})
+        AND report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        <if test="specialIds !=null and specialIds.size() >0 ">
+            AND task_id IN
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.statisticalAngle == 2">
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+        </if>
+        <if test="query.statisticalAngle == 1">
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+        </if>
+        ) t
+        where
+        (max_recover_flag = 0 OR max_delay_recover_flag = 0 OR max_pack_recover_flag = 0)
+        and ( t.eventAlarmId >0 OR t.delayEventAlarmId>0 )
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag = 0)
+        GROUP BY
+        t.task_id
+        ) taskData
+        LEFT JOIN
+        (
+        SELECT
+        task_id as specialId ,
+        sum(if (run_time>0,run_time,null)) runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND report_ts > toUnixTimestamp(#{query.startTime})
+        AND report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        <if test="specialIds !=null and specialIds.size() >0 ">
+            AND task_id IN
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+        ) dataRunTime ON taskData.task_id=dataRunTime.specialId
+        where (brokenDuration > 0 or degradationDuration > 0)
+        <if test="query.orderStr!=null and query.orderStr!=''">
+            ORDER BY ${query.orderStr}
+        </if>
+    </select>
+
+
+    <select id="getSpecialDataTemp" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisInfo">
+        SELECT
+        route_ids linkIds,
+        taskData.task_id as specialId,
+        taskData.cutTime as cutTime,
+        taskData.powerDownTime as powerDownTime,
+        taskData.busyTime as busyTime,
+        taskData.brokenDuration brokenDuration,
+        taskData.degradationDuration degradationDuration,
+        taskData.packetLossDegradationDuration packetLossDegradationDuration,
+        taskData.totalDegradationDuration AS totalDegradationDuration
+        FROM
+        (
+        SELECT
+        task_id,
+        groupUniqArray(DISTINCT route_ids) route_ids,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS brokenDuration,
+        <if test="query.statisticalAngle == 2">
+            /*SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0)
+            OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS degradationDuration,
+
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0)
+            OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS packetLossDegradationDuration,
+
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0)
+            OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS totalDegradationDuration,*/
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0)
+            OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS totalDegradationDuration,
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 4 ) AND (delay_recover_flag = 0 and delayEventAlarmId > 0))
+            ),run_time,0)) AS degradationDuration,
+            SUM (IF(run_time > 0 AND
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND (pack_recover_flag = 0 and eventAlarmId>0))
+            ,run_time,0)) AS packetLossDegradationDuration,
+        </if>
+
+        <if test="query.statisticalAngle == 1">
+            /*SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration,
+
+            SUM (IF(run_time > 0 AND
+            (
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0)
+            OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS packetLossDegradationDuration,
+
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,3) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationDuration,*/
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,3) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationDuration,
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationDuration,
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration,
+        </if>
+        sum(if(cut_flag = 0 ,0,run_time)) cutTime,
+        sum(if(power_down_flag = 0 ,0,run_time)) powerDownTime,
+        sum(if(busy_flag = 0 ,0,run_time)) busyTime
+
+        FROM
+        (
+
+        SELECT
+        task_id,
+        report_ts,
+        groupUniqArray(DISTINCT route_ids) route_ids,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( max_recover_flag ) recover_flag,
+        MAX( max_delay_recover_flag ) delay_recover_flag,
+        MAX( max_pack_recover_flag ) pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM(
+
+        SELECT
+        task_id ,
+        report_ts ,
+        groupUniqArray(DISTINCT route_id) route_ids,
+        max( true_run_time ) run_time,
+        <if test="query.statisticalAngle == 2">
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray(if((alarm_id > 0 or delay_alarm_id > 0 ),error_type , -1)) error_types,
+        </if>
+        <if test="query.statisticalAngle == 1">
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray(if((event_id > 0 or delay_event_id > 0 ),error_type , -1)) error_types,
+        </if>
+        MAX(recover_flag) max_recover_flag,
+        MAX(delay_recover_flag) max_delay_recover_flag,
+        MAX(pack_recover_flag) max_pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND report_ts > #{query.startTimestamp}
+        AND report_ts &lt;= #{query.endTimestamp}
+        <if test="query.statisticalAngle == 2">
+            and (alarm_id > 0 or delay_alarm_id >0 )
+        </if>
+        <if test="query.statisticalAngle == 1">
+            and (event_id > 0 or delay_event_id >0 )
+        </if>
+        <if test="specialIds !=null and specialIds.size() >0 ">
+            AND task_id IN
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.statisticalAngle == 2">
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+            HAVING
+            ( (
+            max_recover_flag = 0
+            and alarm_id > 0
+            and has(error_types,1)
+            ) OR (max_delay_recover_flag = 0 and delay_alarm_id > 0 ) OR (max_pack_recover_flag = 0 and alarm_id > 0
+            and has(error_types,3)
+            ))
+        </if>
+        <if test="query.statisticalAngle == 1">
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+            HAVING
+            ( (
+            max_recover_flag = 0
+            and event_id > 0
+            and has(error_types,1)
+            ) OR (max_delay_recover_flag = 0 and delay_event_id > 0 ) OR (max_pack_recover_flag = 0 and event_id > 0
+            and has(error_types,3)
+            ))
+        </if>
+        ) t
+        where
+        (max_recover_flag = 0 OR max_delay_recover_flag = 0 OR max_pack_recover_flag = 0)
+        and ( t.eventAlarmId >0 OR t.delayEventAlarmId>0 )
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag = 0)
+        GROUP BY
+        t.task_id
+        ) taskData
+        where (brokenDuration > 0 or degradationDuration > 0 or packetLossDegradationDuration>0)
+    </select>
+
+    <!-- 之前的写法 -->
+    <!--    <select id="getSpecialData" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisInfo">-->
+    <!--        SELECT-->
+    <!--        le.brokenDuration brokenDuration,-->
+    <!--        le.degradationDuration degradationDuration,-->
+    <!--        ld.brokenCount brokenCount,-->
+    <!--        ld.degradationCount degradationCount,-->
+    <!--        le.linkId linkId,-->
+    <!--        le.linkId linkIds,-->
+    <!--        le.specialId specialId,-->
+    <!--        IF(ld.brokenCount&lt;=0,0,round(le.brokenDuration/ld.brokenCount,0)) brokenAvgDuration,-->
+    <!--        IF(ld.degradationCount&lt;=0,0,round(le.degradationDuration/ld.degradationCount,0)) degradationAvgDuration,-->
+    <!--        IF(0>ROUND((rt.runTime-le.brokenDuration-le.degradationDuration)/rt.runTime*100,2),0,-->
+    <!--        ROUND((rt.runTime-le.brokenDuration-le.degradationDuration)/rt.runTime*100,2)) goodRate,-->
+    <!--        IF(0>ROUND((rt.runTime-le.brokenDuration)/rt.runTime*100,2),0,-->
+    <!--        ROUND((rt.runTime-le.brokenDuration)/rt.runTime*100,2)) useableRate,-->
+    <!--        IF(0>ROUND((rt.runTime-le.brokenDuration-(le.degradationDuration-ld.busyTime))/-->
+    <!--        (rt.runTime-ld.cutTime-ld.powerDownTime)*100,2),0,-->
+    <!--        ROUND((rt.runTime-le.brokenDuration-(le.degradationDuration-ld.busyTime))/-->
+    <!--        (rt.runTime-ld.cutTime-ld.powerDownTime)*100,2)) nrGoodRate,-->
+    <!--        IF(0>ROUND((rt.runTime-le.brokenDuration)/-->
+    <!--        (rt.runTime-ld.cutTime-ld.powerDownTime)*100,2),0,-->
+    <!--        ROUND((rt.runTime-le.brokenDuration)/-->
+    <!--        (rt.runTime-ld.cutTime-ld.powerDownTime)*100,2)) nrUseRate-->
+    <!--        FROM (-->
+    <!--        SELECT-->
+    <!--        sum(le.broken_event_time) brokenDuration,-->
+    <!--        sum(le.degradation_event_time) degradationDuration,-->
+    <!--        sum(le.cut_time) cutTime,-->
+    <!--        sum(le.power_down_time) powerDownTime,-->
+    <!--        sum(le.busy_time) busyTime,-->
+    <!--        le.link_id linkId,-->
+    <!--        le.biz_data_id specialId-->
+    <!--        FROM-->
+    <!--        link_event_data le-->
+    <!--        WHERE-->
+    <!--        le.data_source = 5-->
+    <!--        AND le.report_end_ts>toUnixTimestamp(#{specqualityQuery.startTime})-->
+    <!--        AND le.report_end_ts&lt;=toUnixTimestamp(#{specqualityQuery.endTime})-->
+    <!--        <if test="specqualityQuery.screening!=null and specqualityQuery.screening==1">-->
+    <!--            AND le.broken_event_time > 0-->
+    <!--        </if>-->
+    <!--        <if test="specqualityQuery.screening!=null and specqualityQuery.screening==2">-->
+    <!--            AND le.degradation_event_time > 0-->
+    <!--        </if>-->
+    <!--        <if test="specialIds != null and specialIds.size() > 0">-->
+    <!--            AND le.biz_data_id in-->
+    <!--            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        GROUP BY le.biz_data_id,le.link_id-->
+    <!--        ) le-->
+    <!--        LEFT JOIN-->
+    <!--        (-->
+    <!--        SELECT-->
+    <!--        le.biz_data_id specialId,-->
+    <!--        count(DISTINCT if(le.event_type == 1,le.event_id,null)) brokenCount,-->
+    <!--        COUNT(DISTINCT if(le.event_type == 2, le.event_id,null)) + COUNT(DISTINCT if(le.event_type == 3,-->
+    <!--        le.event_id,null)) degradationCount-->
+    <!--        FROM-->
+    <!--        link_event_data_sublist le-->
+    <!--        WHERE-->
+    <!--        le.data_source = 5-->
+    <!--        AND le.report_end_ts>toUnixTimestamp(#{specqualityQuery.startTime})-->
+    <!--        AND le.report_end_ts&lt;=toUnixTimestamp(#{specqualityQuery.endTime})-->
+    <!--        <if test="specialIds != null and specialIds.size() > 0">-->
+    <!--            AND le.biz_data_id in-->
+    <!--            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        GROUP BY le.biz_data_id-->
+    <!--        )ld ON le.specialId = ld.specialId-->
+    <!--        LEFT JOIN-->
+    <!--        (-->
+    <!--        select sum(run_time) as runTime,-->
+    <!--        special_id as specialId-->
+    <!--        from extract_special_data-->
+    <!--        WHERE create_ts>toUnixTimestamp(#{specqualityQuery.startTime})-->
+    <!--        AND create_ts&lt;=toUnixTimestamp(#{specqualityQuery.endTime})-->
+    <!--        <if test="specialIds != null and specialIds.size() > 0">-->
+    <!--            AND special_id in-->
+    <!--            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        group by special_id-->
+    <!--        ) rt ON le.specialId=rt.specialId-->
+    <!--        <if test="specqualityQuery.orderStr!=null and specqualityQuery.orderStr!=''">-->
+    <!--            ORDER BY ${specqualityQuery.orderStr}-->
+    <!--        </if>-->
+    <!--    </select>-->
+
+    <select id="getFaultSpecialData" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisInfo">
+        SELECT
+        le.brokenDuration brokenDuration,
+        le.degradationDuration degradationDuration,
+        ld.brokenCount brokenCount,
+        ld.degradationCount degradationCount,
+        le.linkId linkId,
+        le.linkId linkIds,
+        le.specialId specialId,
+        IF(ld.brokenCount&lt;=0,0,round(le.brokenDuration/ld.brokenCount,0)) brokenAvgDuration,
+        IF(ld.degradationCount&lt;=0,0,round(le.degradationDuration/ld.degradationCount,0)) degradationAvgDuration,
+        IF(0>ROUND((rt.runTime-le.brokenDuration-le.degradationDuration)/rt.runTime*100,2),0,
+        ROUND((rt.runTime-le.brokenDuration-le.degradationDuration)/rt.runTime*100,2)) goodRate,
+        IF(0>ROUND((rt.runTime-le.brokenDuration)/rt.runTime*100,2),0,
+        ROUND((rt.runTime-le.brokenDuration)/rt.runTime*100,2)) useableRate,
+        IF(0>ROUND((rt.runTime-le.brokenDuration-(le.degradationDuration-ld.busyTime))/
+        (rt.runTime-ld.cutTime-ld.powerDownTime)*100,2),0,
+        ROUND((rt.runTime-le.brokenDuration-(le.degradationDuration-ld.busyTime))/
+        (rt.runTime-ld.cutTime-ld.powerDownTime)*100,2)) nrGoodRate,
+        IF(0>ROUND((rt.runTime-le.brokenDuration)/
+        (rt.runTime-ld.cutTime-ld.powerDownTime)*100,2),0,
+        ROUND((rt.runTime-le.brokenDuration)/
+        (rt.runTime-ld.cutTime-ld.powerDownTime)*100,2)) nrUseRate
+        FROM (
+        SELECT
+        sum(le.broken_fault_time) brokenDuration,
+        sum(le.degradation_fault_time) degradationDuration,
+        sum(le.cut_time) cutTime,
+        sum(le.power_down_time) powerDownTime,
+        sum(le.busy_time) busyTime,
+        le.link_id linkId,
+        le.biz_data_id specialId
+        FROM
+        link_event_data le
+        WHERE
+        le.data_source = 5
+        AND (le.broken_fault_time>0 OR le.degradation_fault_time>0)
+        AND le.report_end_ts>toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts&lt;=toUnixTimestamp(#{specqualityQuery.endTime})
+
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id,le.link_id
+        ) le
+        LEFT JOIN
+        (
+        SELECT
+        le.biz_data_id specialId,
+        count(DISTINCT if(le.event_type == 1,le.event_id,null)) brokenCount,
+        COUNT(DISTINCT if(le.event_type == 2, le.event_id,null)) + COUNT(DISTINCT if(le.event_type == 3,
+        le.event_id,null)) degradationCount
+        FROM
+        link_event_data_sublist le
+        WHERE
+        le.data_source = 5
+        AND le.is_fault = 1
+        AND le.report_end_ts>toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts&lt;=toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id
+        )ld ON le.specialId = ld.specialId
+        LEFT JOIN
+        (SELECT link_id,sum(run_time) runTime
+        FROM link_run_time rt
+        WHERE report_ts>toUnixTimestamp(#{specqualityQuery.startTime})
+        AND report_ts&lt;=toUnixTimestamp(#{specqualityQuery.endTime}) GROUP BY link_id) rt ON le.linkId=rt.link_id
+        <if test="specqualityQuery.screening!=null and specqualityQuery.screening==1">
+            having le.brokenDuration > 0
+        </if>
+        <if test="specqualityQuery.screening!=null and specqualityQuery.screening==2">
+            having le.degradationDuration > 0
+        </if>
+        <if test="specqualityQuery.orderStr!=null and specqualityQuery.orderStr!=''">
+            ORDER BY ${specqualityQuery.orderStr}
+        </if>
+    </select>
+
+
+    <!-- 下面的方法已经废弃（不能调用） -->
+
+    <select id="getFaultBrokenSpecTop" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisTop">
+        SELECT
+        le.duration,
+        le.linkId linkId,
+        le.linkId linkIds,
+        le.specialId specialId,
+        ld.brokenCount times
+        FROM (
+        SELECT
+        sum(le.broken_fault_time) duration,
+        le.link_id linkId,
+        le.link_id linkIds,
+        le.biz_data_id specialId
+        FROM
+        link_event_data le
+        WHERE
+        le.data_source = 5
+        AND le.event_type = 1
+        AND le.broken_fault_time>0
+        AND le.report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id,le.link_id
+        ) le
+        LEFT JOIN
+        (
+        SELECT
+        le.biz_data_id specialId,
+        count(DISTINCT le.event_id) brokenCount
+        FROM
+        link_event_data_sublist le
+        WHERE
+        le.data_source = 5
+        AND le.event_type = 1
+        AND le.is_fault = 1
+        AND le.report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id
+        )ld ON le.specialId = ld.specialId
+        ORDER BY duration DESC
+        LIMIT 5
+    </select>
+
+    <select id="getDegradationSpecTop" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisTop">
+        SELECT
+        le.duration,
+        le.linkId linkId,
+        le.linkId linkIds,
+        le.specialId specialId,
+        ld.brokenCount times
+        FROM (
+        SELECT
+        sum(le.degradation_event_time) duration,
+        le.link_id linkId,
+        le.link_id linkIds,
+        le.biz_data_id specialId
+        FROM
+        link_event_data le
+        WHERE
+        le.data_source = 5
+        AND le.event_type = 2
+        AND le.report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id,le.link_id
+        ) le
+        LEFT JOIN
+        (
+        SELECT
+        le.biz_data_id specialId,
+        count(DISTINCT le.event_id) brokenCount
+        FROM
+        link_event_data_sublist le
+        WHERE
+        le.data_source = 5
+        and (le.event_type =2 or le.event_type =3)
+        AND le.report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id
+        )ld ON le.specialId = ld.specialId
+        ORDER BY duration DESC
+        LIMIT 5
+    </select>
+
+    <select id="getFaultDegradationSpecTop" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisTop">
+        SELECT
+        le.duration,
+        le.linkId linkId,
+        le.linkId linkIds,
+        le.specialId specialId,
+        ld.brokenCount times
+        FROM (
+        SELECT
+        sum(le.degradation_fault_time) duration,
+        le.link_id linkId,
+        le.link_id linkIds,
+        le.biz_data_id specialId
+        FROM
+        link_event_data le
+        WHERE
+        le.data_source = 5
+        AND le.event_type = 2
+        AND le.degradation_fault_time>0
+        AND le.report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id,le.link_id
+        ) le
+        LEFT JOIN
+        (
+        SELECT
+        le.biz_data_id specialId,
+        count(DISTINCT le.event_id) brokenCount
+        FROM
+        link_event_data_sublist le
+        WHERE
+        le.data_source = 5
+        and (le.event_type =2 or le.event_type =3)
+        AND le.is_fault = 1
+        AND le.report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id
+        )ld ON le.specialId = ld.specialId
+        ORDER BY duration DESC
+        LIMIT 5
+    </select>
+
+    <select id="getBrokenSpecTop" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisTop">
+        SELECT
+        le.duration,
+        le.linkId linkId,
+        le.linkId linkIds,
+        le.specialId specialId,
+        ld.brokenCount times
+        FROM (
+        SELECT
+        sum(le.broken_event_time) duration,
+        le.link_id linkId,
+        le.link_id linkIds,
+        le.biz_data_id specialId
+        FROM
+        link_event_data le
+        WHERE
+        le.data_source = 5
+        AND le.event_type = 1
+        AND le.report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id,le.link_id
+        ) le
+        LEFT JOIN
+        (
+        SELECT
+        le.biz_data_id specialId,
+        count(DISTINCT le.event_id) brokenCount
+        FROM
+        link_event_data_sublist le
+        WHERE
+        le.data_source = 5
+        AND le.event_type = 1
+        AND le.report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND le.report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND le.biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id
+        )ld ON le.specialId = ld.specialId
+        ORDER BY duration DESC
+        LIMIT 5
+    </select>
+
+    <select id="devFlowSpeed" parameterType="com.wdkj.plugs.model.bo.SpecqualityListQuery"
+            resultType="java.util.HashMap">
+        SELECT
+        sf.dev_ip,
+        sf.interface_ip,
+        MAX(sf.flow_into_speed)max_flow_into_speed,
+        AVG(sf.flow_into_speed)avg_flow_into_speed,
+        MAX(sf.flow_out_speed)max_flow_out_speed,
+        AVG(sf.flow_out_speed)avg_flow_out_speed
+        FROM
+        ${snmpFlowTableName} sf
+        WHERE
+        sf.create_ts > toUnixTimestamp(#{startTime})
+        AND sf.create_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY
+        sf.dev_ip,
+        sf.interface_ip
+    </select>
+
+    <!-- 之前的写法-->
+    <select id="getBrokenSpecNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(DISTINCT biz_data_id) faultCount
+        FROM
+        link_event_data
+        WHERE
+        data_source = 5
+        AND event_type = 1
+        AND report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getFaultBrokenSpecNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(DISTINCT biz_data_id) faultCount
+        FROM
+        link_event_data
+        WHERE
+        data_source = 5
+        AND event_type = 1
+        AND broken_fault_time>0
+        AND report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getDegradationSpecNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(DISTINCT biz_data_id) faultCount
+        FROM
+        link_event_data
+        WHERE
+        data_source = 5
+        AND event_type = 2
+        AND report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getFaultDegradationSpecNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(DISTINCT biz_data_id) faultCount
+        FROM
+        link_event_data
+        WHERE
+        data_source = 5
+        AND event_type = 2
+        AND degradation_fault_time>0
+        AND report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getErrorSpecNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(DISTINCT biz_data_id) faultCount
+        FROM
+        link_event_data
+        WHERE
+        data_source = 5
+        AND report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getFaultErrorSpecNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(DISTINCT biz_data_id) faultCount
+        FROM
+        link_event_data
+        WHERE
+        data_source = 5
+        AND (broken_fault_time>0 or degradation_fault_time>0)
+        AND report_end_ts > toUnixTimestamp(#{specqualityQuery.startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{specqualityQuery.endTime})
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND biz_data_id in
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getRunTimeTaskList" resultType="com.wdkj.plugs.model.po.SpecialRunTimeInfoPo">
+        SELECT
+        task_id as specialId ,
+        sum(if (run_time>0,run_time,null)) runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND report_ts > toUnixTimestamp(#{query.startTime})
+        AND report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        <if test="specialIds !=null and specialIds.size() >0 ">
+            AND task_id IN
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+
+    </select>
+
+
+    <select id="getRunTimeTaskListTemp" resultType="com.wdkj.plugs.model.po.SpecialRunTimeInfoPo">
+        SELECT
+        task_id as specialId ,
+        sum(if (run_time>0,run_time,null)) runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND report_ts > #{query.startTimestamp}
+        AND report_ts &lt;= #{query.endTimestamp}
+        <if test="specialIds !=null and specialIds.size() >0 ">
+            AND task_id IN
+            <foreach collection="specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+
+    </select>
+
+    <select id="getOldRunTimeTaskListTemp" resultType="com.wdkj.plugs.model.po.SpecialRunTimeInfoPo">
+        SELECT
+        task_id specialId,
+        sum(busy_time) busyTime,
+        sum(cut_time) cutTime,
+        sum(power_down_time) powerDownTime,
+        sum(run_time) runTime
+        FROM
+        task_run_time_day
+        WHERE
+        task_type = 5
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{queryStartTimeLong} ]]>
+        <![CDATA[ AND report_ts < #{queryEndTimeLong} ]]>
+        GROUP BY
+        task_id
+    </select>
+
+
+    <select id="queryTaskEventDurationOfTime" resultType="com.wdkj.plugs.model.vo.VTaskAnalysisDurationInfo">
+
+        SELECT
+        taskData.task_id as taskId,
+        taskData.eventAlarmId AS eventAlarmId,
+        taskData.delayEventAlarmId AS delayEventAlarmId,
+        taskData.brokenDuration brokenDuration,
+        taskData.degradationDuration degradationDuration,
+        taskData.packetLossDegradationDuration packetLossDegradationDuration
+        FROM
+        (
+        SELECT
+        task_id,
+        eventAlarmId AS eventAlarmId,
+        delayEventAlarmId AS delayEventAlarmId,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS brokenDuration,
+        <if test="isFault==1">
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 4 ) AND (delay_recover_flag = 0 and delayEventAlarmId > 0))
+            ),run_time,0)) AS degradationDuration,
+            SUM (IF(run_time > 0 AND
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND (pack_recover_flag = 0 and eventAlarmId>0))
+            ,run_time,0)) AS packetLossDegradationDuration
+        </if>
+
+        <if test="isFault!=1">
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationDuration,
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration
+        </if>
+        FROM
+        (
+
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( max_recover_flag ) recover_flag,
+        MAX( max_delay_recover_flag ) delay_recover_flag,
+        MAX( max_pack_recover_flag ) pack_recover_flag
+
+        FROM(
+
+        SELECT
+        task_id ,
+        report_ts ,
+        max( true_run_time ) run_time,
+        <if test="isFault==1">
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray(if((alarm_id > 0 or delay_alarm_id > 0 ),error_type , -1)) error_types,
+        </if>
+        <if test="isFault!=1">
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray(if((event_id > 0 or delay_event_id > 0 ),error_type , -1)) error_types,
+        </if>
+        MAX(recover_flag) max_recover_flag,
+        MAX(delay_recover_flag) max_delay_recover_flag,
+        MAX(pack_recover_flag) max_pack_recover_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND report_ts > #{startTime}
+        AND report_ts &lt;= #{endTime}
+        <if test="isFault==1">
+            and (alarm_id in (${eventIdStr}) or delay_alarm_id in (${eventIdStr}) )
+        </if>
+        <if test="isFault!=1">
+            and (event_id in (${eventIdStr}) or delay_event_id in (${eventIdStr}) )
+        </if>
+        <if test="taskIds !=null and taskIds.size() >0 ">
+            AND task_id IN
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="isFault==1">
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+            HAVING
+            ( (
+            max_recover_flag = 0
+            and alarm_id > 0
+            and has(error_types,1)
+            ) OR (max_delay_recover_flag = 0 and delay_alarm_id > 0 ) OR (max_pack_recover_flag = 0 and alarm_id > 0
+            and has(error_types,3)
+            ))
+        </if>
+        <if test="isFault!=1">
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+            HAVING
+            ( (
+            max_recover_flag = 0
+            and event_id > 0
+            and has(error_types,1)
+            ) OR (max_delay_recover_flag = 0 and delay_event_id > 0 ) OR (max_pack_recover_flag = 0 and event_id > 0
+            and has(error_types,3)
+            ))
+        </if>
+        ) t
+        where
+        (max_recover_flag = 0 OR max_delay_recover_flag = 0 OR max_pack_recover_flag = 0)
+        and ( t.eventAlarmId >0 OR t.delayEventAlarmId>0 )
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag = 0)
+        GROUP BY
+        t.task_id,
+        t.eventAlarmId,
+        t.delayEventAlarmId
+        ) taskData
+        where (brokenDuration > 0 or degradationDuration > 0 or packetLossDegradationDuration>0)
+    </select>
+
+</mapper>

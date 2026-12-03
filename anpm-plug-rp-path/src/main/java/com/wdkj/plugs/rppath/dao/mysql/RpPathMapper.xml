@@ -1,0 +1,664 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.rppath.dao.mysql.IRpPathDao">
+
+    <select id="queryRate" resultType="com.wdkj.plugs.model.vo.RateVo">
+        SELECT 1 rateUnit,dial_interval rate FROM sys_dial_config WHERE id = (SELECT biz_data_id FROM engine_route where id = #{routeId});
+    </select>
+
+    <select id="getDevIdsByGroupId" resultType="Map">
+        SELECT
+            sdi.dev_id "devId",
+            dev.group_ids "groupIds"
+        FROM
+            snmp_dev_info sdi
+            LEFT JOIN device dev ON dev.id = sdi.dev_id
+
+    </select>
+
+    <select id="queryRate2" resultType="com.wdkj.plugs.model.vo.RateVo">
+
+        SELECT rate_unit rateUnit,rate FROM snmp_task WHERE rate_type = #{rateType} and dev_id = (SELECT id FROM snmp_dev_info where dev_id =
+                                                                                                                                     (select dev_id FROM snmp_dev_port WHERE id = #{portId})) ;
+    </select>
+    <!--获取设备列表-->
+    <!--<select id="getDevIpList" resultType="String">
+        SELECT
+        DISTINCT dev_ip
+        FROM
+        snmp_dev_info
+        WHERE
+        del_flag = 0
+        AND "status" = 0
+        <if test="factory != null">
+            and dev_factory = #{factory}
+        </if>
+        <if test="orgId != null">
+            and org_id = #{orgId}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and creator_id = #{creatorId}
+        </if>
+    </select>-->
+
+    <select id="getDevIpList" resultType="String">
+        SELECT
+        DISTINCT d.show_device_ip
+        FROM
+        snmp_dev_info sd
+        left join device d on d.id = sd.dev_id
+        WHERE
+        sd.del_flag = 0
+        <if test="factory != null">
+            and sd.dev_factory = #{factory}
+        </if>
+        <if test="orgId != null">
+            and sd.org_id = #{orgId}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sd.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and sd.creator_id = #{creatorId}
+        </if>
+        UNION
+        SELECT DISTINCT d.show_device_ip
+        FROM rping_task rt
+        LEFT JOIN device d ON d.ID = rt.dev_id
+        WHERE rt.task_state IN ( 1, 2 )
+        <if test="factory != null">
+            and d.factory = #{factory}
+        </if>
+        <if test="orgId != null">
+            and rt.org_id = #{orgId}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and rt.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and rt.creator_id = #{creatorId}
+        </if>
+    </select>
+
+    <resultMap id="snmpResultMap" type="com.wdkj.plugs.model.vo.VSnmpIpPairVo">
+        <result column="org_id" property="orgId" javaType="Integer"/>
+        <result column="repeat_name" property="repeatName" javaType="String"/>
+        <result column="dev_name" property="devName" javaType="String"/>
+        <result column="dev_ip" property="devIp" javaType="String"/>
+        <result column="dev_port" property="devPort" javaType="String"/>
+        <result column="src_ip" property="srcIp" javaType="String"/>
+        <result column="peer_name" property="peerName" javaType="String"/>
+        <result column="peer_ip" property="peerIp" javaType="String"/>
+        <result column="peer_port" property="peerPort" javaType="String"/>
+        <result column="dest_ip" property="destIp" javaType="String"/>
+        <result column="dest_name" property="destName" javaType="String"/>
+        <result column="src_name" property="srcName" javaType="String"/>
+        <result column="operator" property="operator" javaType="Integer"/>
+        <result column="dev_factory" property="devFactory" javaType="String"/>
+        <result column="peer_factory" property="peerFactory" javaType="String"/>
+        <result column="dev_id" property="devId" javaType="Integer"/>
+        <result column="device_factory" property="deviceFactory" javaType="Integer"/>
+        <result column="rping_id" property="rpingId" javaType="Integer"/>
+        <result column="create_time" property="createTime" javaType="java.util.Date"/>
+
+
+        <result column="show_dev_ip" property="showDevIp" javaType="String"/>
+        <result column="show_src_ip" property="showSrcIp" javaType="String"/>
+        <result column="show_peer_ip" property="showPeerIp" javaType="String"/>
+        <result column="show_dest_ip" property="showDestIp" javaType="String"/>
+    </resultMap>
+
+    <!--获取snmp监测趋势中继列表-->
+    <select id="getIpList" parameterType="com.wdkj.plugs.model.bo.SnmpQuery" resultMap="snmpResultMap" fetchSize="1000">
+        SELECT
+        distinct sr.id id ,
+        sr.org_id,
+        sr.repeat_name,
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        sdbi.sysname
+        ELSE dev.device_name
+        END AS dev_name,
+        sr.dev_ip,
+        sr.dev_port,
+        sr.src_ip,
+        sr.peer_ip,
+        sr.peer_name,
+        sr.peer_port,
+        sr.dest_ip,
+        sr.dest_name,
+        sr.src_name,
+        sr.operator,
+        sr.dev_factory dev_factory,
+        sr.peer_factory,
+        sr.show_dev_ip,
+        sr.show_src_ip,
+        sr.show_peer_ip,
+        sr.show_dest_ip,
+        dev.factory device_factory,
+        sr.rping_id,
+        sr.dev_id,
+        sr.create_time
+        FROM
+        snmp_repeat sr
+        left join snmp_dev_base_info sdbi on (sdbi.dev_id = sr.dev_id)
+        inner join device dev on sr.dev_id = dev.id
+        WHERE
+        sr.delete_flag = 0
+        and sr.hide_flag = 0
+        <if test="snmpQuery.devFactory!=null and snmpQuery.devFactory!=''">
+            and sr.dev_factory = #{snmpQuery.devFactory}
+        </if>
+        <if test="snmpQuery.sfDevFactory!=null">
+            and dev.factory = #{snmpQuery.sfDevFactory}
+        </if>
+        <if test="snmpQuery.devIds != null and snmpQuery.devIds.size() > 0">
+            AND sr.dev_id IN
+            <foreach collection="snmpQuery.devIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.orgs != null and snmpQuery.orgs.size() > 0">
+            and sr.org_id in
+            <foreach collection="snmpQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.orgIds != null and snmpQuery.orgIds.size() > 0">
+            and sr.org_id in
+            <foreach collection="snmpQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.devIp!=null and snmpQuery.devIp!=''">
+            and sr.dev_ip=#{snmpQuery.devIp}
+        </if>
+        <if test="snmpQuery.keywords!=null and snmpQuery.keywords!=''">
+            and (sr.repeat_name like #{snmpQuery.keywords}
+            or sr.show_src_ip like #{snmpQuery.keywords}
+            or sr.show_dest_ip like #{snmpQuery.keywords}
+            or sr.src_name like #{snmpQuery.keywords}
+            or sr.dev_name like #{snmpQuery.keywords})
+        </if>
+        <if test="snmpQuery.creatorId != null">
+            and sr.creator_id = #{snmpQuery.creatorId}
+        </if>
+        <if test="snmpQuery.id != null">
+            and sr.id = #{snmpQuery.id}
+        </if>
+        ORDER BY sr.id desc
+    </select>
+
+    <!--物理拓扑图获取snmp监测趋势中继列表-->
+    <select id="getIpList2" parameterType="com.wdkj.plugs.model.bo.SnmpQuery" resultMap="snmpResultMap"
+            fetchSize="1000">
+        SELECT
+        sr.id id ,
+        sr.org_id,
+        sr.repeat_name,
+        string_agg(DISTINCT sd.dev_name,',') dev_name,
+        sr.dev_ip,
+        sr.dev_port,
+        sr.src_ip,
+        sr.peer_name,
+        sr.peer_ip,
+        sr.peer_port,
+        sr.dest_ip,
+        sr.dest_name,
+        sr.src_name,
+        sr.operator,
+        sr.peer_factory,
+        sr.show_dev_ip,
+        sr.show_src_ip,
+        sr.show_peer_ip,
+        sr.show_dest_ip,
+        sr.rping_id,
+        sr.dev_id
+        FROM
+        snmp_repeat sr
+        INNER JOIN snmp_dev_info sd ON sr.dev_id = sd.dev_id
+        LEFT JOIN snmp_task_r_group st on sd.id = st.task_id
+        WHERE
+        sr.delete_flag = 0
+        and sr.hide_flag = 0
+        <if test="snmpQuery.groupId!=null">
+            and st.group_id= #{snmpQuery.groupId}
+        </if>
+        <if test="snmpQuery.orgs != null and snmpQuery.orgs.size() > 0">
+            and sr.org_id in
+            <foreach collection="snmpQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.orgIds != null and snmpQuery.orgIds.size() > 0">
+            and sr.org_id in
+            <foreach collection="snmpQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.devIp!=null and snmpQuery.devIp!=''">
+            and sr.dev_ip=#{snmpQuery.devIp}
+        </if>
+        <if test="snmpQuery.keywords!=null and snmpQuery.keywords!=''">
+            and (sr.repeat_name like #{snmpQuery.keywords}
+            or sr.show_src_ip like #{snmpQuery.keywords}
+            or sr.show_dest_ip like #{snmpQuery.keywords}
+            or sr.src_name like #{snmpQuery.keywords}
+            or sr.dev_name like #{snmpQuery.keywords})
+        </if>
+        <if test="snmpQuery.creatorId != null">
+            and sr.creator_id = #{snmpQuery.creatorId}
+        </if>
+        <if test="snmpQuery.id != null">
+            and sr.id = #{snmpQuery.id}
+        </if>
+        GROUP BY sr.id
+        ORDER BY sr.id desc
+    </select>
+
+
+    <!--物理拓扑图获取snmp监测趋势中继列表-->
+    <select id="getIpByRpingIdsList2" parameterType="com.wdkj.plugs.model.bo.SnmpQuery" resultMap="snmpResultMap"
+            fetchSize="1000">
+        SELECT
+        sr.id id ,
+        sr.org_id,
+        sr.repeat_name,
+        sr.dev_ip,
+        sr.dev_port,
+        sr.src_ip,
+        sr.peer_name,
+        sr.peer_ip,
+        sr.peer_port,
+        sr.dest_ip,
+        sr.dest_name,
+        sr.src_name,
+        sr.operator,
+        sr.peer_factory,
+        sr.show_dev_ip,
+        sr.show_src_ip,
+        sr.show_peer_ip,
+        sr.show_dest_ip,
+        sr.rping_id,
+        sr.dev_id
+        FROM
+        snmp_repeat sr
+        INNER JOIN rping_task st on sr.rping_id = st.task_id
+        WHERE
+        sr.delete_flag = 0
+        and sr.hide_flag = 0
+        <if test="snmpQuery.orgs != null and snmpQuery.orgs.size() > 0">
+            and sr.org_id in
+            <foreach collection="snmpQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.orgIds != null and snmpQuery.orgIds.size() > 0">
+            and sr.org_id in
+            <foreach collection="snmpQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.devIp!=null and snmpQuery.devIp!=''">
+            and sr.dev_ip=#{snmpQuery.devIp}
+        </if>
+        <if test="snmpQuery.keywords!=null and snmpQuery.keywords!=''">
+            and (sr.repeat_name like #{snmpQuery.keywords}
+            or sr.show_src_ip like #{snmpQuery.keywords}
+            or sr.show_dest_ip like #{snmpQuery.keywords}
+            or sr.src_name like #{snmpQuery.keywords}
+            or sr.dev_name like #{snmpQuery.keywords})
+        </if>
+        <if test="snmpQuery.creatorId != null">
+            and sr.creator_id = #{snmpQuery.creatorId}
+        </if>
+        <if test="snmpQuery.id != null">
+            and sr.id = #{snmpQuery.id}
+        </if>
+        GROUP BY sr.id
+        ORDER BY sr.id desc
+    </select>
+
+
+    <select id="getOrgNameById" resultType="string">
+        select org_name from sys_org WHERE id = #{orgId}
+    </select>
+
+    <select id="getDialInterval" resultType="java.lang.Integer">
+        SELECT t2.dial_interval FROM engine_route t1, sys_dial_config t2 WHERE t1."id" = #{routeId} and t1.biz_data_id = t2."id" limit 1;
+    </select>
+
+    <select id="getActiveDial" resultType="java.lang.Integer">
+        SELECT id FROM engine_route WHERE display_id like concat('%',(SELECT t2.task_num FROM engine_route t1, sys_dial_config t2 WHERE t1.biz_data_id = t2.id and t1.id = #{routeId}),'-%') AND status = 1 limit 1;
+    </select>
+
+    <select id="getSnmpLinkId2" resultType="com.wdkj.plugs.model.vo.VSnmpIpPairVo">
+        SELECT
+        biz_data_id "bizDataId",
+        id "linkId",
+        dev_ip "devIp",
+        source_ip "srcIp",
+        dest_ip "destIp",
+        data_source "dataSource"
+        FROM
+        engine_route
+        WHERE id = #{routeId}
+    </select>
+
+    <select id="getSnmpLinkId" resultType="com.wdkj.plugs.model.vo.VSnmpIpPairVo">
+        SELECT
+        biz_data_id "bizDataId",
+        id "linkId",
+        dev_ip "devIp",
+        source_ip "srcIp",
+        dest_ip "destIp",
+        data_source "dataSource"
+        FROM
+        engine_route
+        WHERE data_source = 1
+        AND source_ip in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.srcIp}
+        </foreach>
+        AND dest_ip in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.destIp}
+        </foreach>
+        AND dev_ip in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.devIp}
+        </foreach>
+        and biz_data_id in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.id}
+        </foreach>
+    </select>
+
+    <select id="getSnmpTaskRateList" resultType="com.wdkj.plugs.model.vo.VRateUnit">
+        <!--SELECT
+        st.rate,
+        st.rate_unit "rateUnit",
+        st.dev_id "devId",
+        st.rate_type "rateType"
+        FROM
+        snmp_task st
+        WHERE
+        st."status" = 0
+        AND st.rate_type != 3
+        AND st.dev_id in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.devId}
+        </foreach>
+        ORDER BY
+        st.task_id DESC-->
+
+        SELECT
+        st.rate,
+        st.rate_unit "rateUnit",
+        sdi.dev_id "devId",
+        st.rate_type "rateType"
+        FROM
+        snmp_dev_info sdi
+        left join snmp_task st on sdi.id = st.dev_id
+        WHERE
+        st."status" = 0
+        AND st.rate_type != 3
+        AND sdi.dev_id IN
+        <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+            #{devId}
+        </foreach>
+        ORDER BY
+        st.task_id DESC
+
+    </select>
+
+    <select id="getRepeatInfoByLinkId" resultMap="snmpResultMap" fetchSize="1000">
+        SELECT
+            sr.org_id,
+            sr.repeat_name,
+            CASE WHEN
+            dev.device_name IS NULL or dev.device_name = '' THEN
+            sdbi.sysname
+            ELSE dev.device_name
+            END AS dev_name,
+            sr.dev_ip,
+            sr.dev_port,
+            sr.src_ip,
+            sr.peer_name,
+            sr.peer_ip,
+            sr.peer_port,
+            sr.dest_ip,
+            sr.dest_name,
+            sr.src_name,
+            sr.operator,
+            sr.dev_factory,
+            sr.peer_factory,
+            sr.show_dev_ip,
+            sr.show_src_ip,
+            sr.show_peer_ip,
+            sr.show_dest_ip,
+            sr.dev_id
+        FROM
+            snmp_repeat sr
+                   left join snmp_dev_base_info sdbi on (sdbi.dev_id = sr.dev_id)
+                    inner join device dev on sr.dev_id = dev.id
+        WHERE
+                sr.id = (
+                SELECT
+                    biz_data_id
+                FROM
+                    engine_route
+                WHERE
+                    data_source = 1 and id = #{linkId}
+                    limit 1
+                )
+
+    </select>
+
+
+    <select id="getRepeatInfoById" resultMap="snmpResultMap" fetchSize="1000">
+        SELECT
+            sr.org_id,
+            sr.repeat_name,
+            CASE WHEN
+            dev.device_name IS NULL or dev.device_name = '' THEN
+            sdbi.sysname
+            ELSE dev.device_name
+            END AS dev_name,
+            sr.dev_ip,
+            sr.dev_port,
+            sr.src_ip,
+            sr.peer_name,
+            sr.peer_ip,
+            sr.peer_port,
+            sr.dest_ip,
+            sr.dest_name,
+            sr.src_name,
+            sr.operator,
+            sr.dev_factory,
+            sr.peer_factory,
+            sr.show_dev_ip,
+            sr.show_src_ip,
+            sr.show_peer_ip,
+            sr.show_dest_ip,
+            sr.dev_id
+        FROM
+            snmp_repeat sr
+                    left join snmp_dev_base_info sdbi on (sdbi.dev_id = sr.dev_id)
+                    inner join device dev on sr.dev_id = dev.id
+        WHERE
+                sr.id = #{id}
+
+    </select>
+
+    <select id="getSysLinkById" resultType="map">
+        SELECT
+        id "linkId",
+        org_id "orgId",
+        dev_ip "devIp",
+        source_ip "srcIp",
+        dest_ip "destIp"
+        FROM
+        engine_route
+        where
+        id = #{linkId}
+        limit 1
+
+    </select>
+
+    <select id="getEngineRouteById" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        SELECT
+        id as "id" ,
+        biz_data_id as "bizDataId",
+        data_source as "dataSource"
+        from engine_route
+        WHERE
+        id = #{id}
+    </select>
+    <select id="getSnmpDevPort" resultType="com.wdkj.plugs.model.po.device.DevPort">
+        SELECT id,dev_id as "devId",show_if_ip as "showIfIp",bandwidth,type from snmp_dev_port WHERE if_idx > 0
+        and (show_if_ip is not null or show_if_ip != '')
+        <if test="devIds != null and devIds.size() > 0">
+            and dev_id in
+            <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                #{devId}
+            </foreach>
+        </if>
+
+    </select>
+
+
+    <select id="getSnmpDevPortByPortId" resultType="com.wdkj.plugs.model.po.device.DevPort">
+        SELECT id,dev_id as "devId",show_if_ip as "showIfIp",bandwidth,type from snmp_dev_port WHERE id = #{portId}
+    </select>
+
+    <select id="getSnmpRepeatByLinkId" resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+        sr.id,
+        sr.org_id as "orgId",
+        sr.src_ip as "srcIp",
+        sr.dev_id as "devId",
+        sr.create_time as "createTime"
+        FROM
+        snmp_repeat sr
+        left join engine_route er on sr.id = er.biz_data_id
+        where
+        er.id = #{linkId}
+        and er.data_source = 1
+        limit 1
+    </select>
+
+
+    <select id="getSnmpRepeatById" resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+        sr.id,
+        sr.org_id as "orgId",
+        sr.src_ip as "srcIp",
+        sr.dev_id as "devId",
+        sr.create_time as "createTime"
+        FROM
+        snmp_repeat sr
+        where
+        sr.id = #{id}
+        limit 1
+    </select>
+
+    <select id="querySnmpDevPortBandwidth" resultType="com.wdkj.plugs.model.po.SnmpDevPortBandwidth">
+        SELECT
+            p.bandwidth,
+            p.type
+            from snmp_dev_port p
+            WHERE id = #{id}  limit 1
+    </select>
+    <select id="queryMatchFlowBySnmpRepeatIds" resultType="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowPO">
+        select id, snmp_repeat_id as "snmpRepeatId", matching_type as "matchingType", dev_id as "devId", interface_id as
+        "interfaceId"
+        from snmp_repeat_match_flow
+        <where>
+            <if test="snmpRepeatIds != null and snmpRepeatIds.size() > 0">
+                and snmp_repeat_id in
+                <foreach collection="snmpRepeatIds" item="snmpRepeatId" index="" open="(" separator="," close=")">
+                    #{snmpRepeatId}
+                </foreach>
+            </if>
+        </where>
+
+    </select>
+
+
+    <select id="getDevPortInfo" resultType="map">
+        SELECT
+        t2.if_ip destIp,
+        t2.if_name destPortName,
+        t2.device_name destName
+        FROM
+        snmp_dev_port t1
+        INNER JOIN (
+        SELECT
+        sdp.ID,
+        sdp.if_ip,
+        sdp.if_name,
+        d.device_name,
+        MIN ( sdp.ID ) OVER ( PARTITION BY sdp.if_ip ) AS minId
+        FROM
+        snmp_dev_port sdp
+        LEFT JOIN device d ON sdp.dev_id = d.ID
+        WHERE
+        sdp.if_ip IS NOT NULL
+        <if test="devIds != null and devIds.size() > 0">
+            and sdp.dev_id in
+            <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                #{devId}
+            </foreach>
+        </if>
+        ) t2 ON t1.ID = t2.minId and t1."id" = t2.id
+        where 1=1
+        <if test="devIds != null and devIds.size() > 0">
+            and t1.dev_id in
+            <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                #{devId}
+            </foreach>
+        </if>
+
+    </select>
+    <select id="queryDialIntervalRpingIds" resultType="java.util.Map">
+        SELECT task_id as "taskId",dial_interval as "dialInterval" from rping_task
+        <where>
+            task_state > 0
+            <if test="rpingIds != null and rpingIds.size() > 0">
+                and task_id in
+                <foreach collection="rpingIds" item="rpingId" index="" open="(" separator="," close=")">
+                    #{rpingId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="queryRepingIdBySnmpRepeatId" resultType="java.lang.Integer">
+        SELECT
+        sr.rping_id
+        FROM
+        snmp_repeat sr
+        INNER JOIN rping_task st on sr.rping_id = st.task_id
+        WHERE
+        sr.delete_flag = 0
+        and sr.hide_flag = 0
+        and sr.rping_id > 0
+		and sr.id = #{snmpId}
+		limit 1
+    </select>
+
+
+</mapper>

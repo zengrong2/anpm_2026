@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.alarm.degradation.path.dao.click.LogDegradationEventClickMapper">
+
+
+
+    <!--获取链路平均时延-->
+    <select id="getDegEventLinkGraphDelayOrLoss" resultType="com.wdkj.plugs.model.vo.VLogDegEventLinkGraph">
+        SELECT IF(t.delay&lt;0,null,TRUNCATE(t.delay,2)) avgDelay,
+        toDecimal64(t.lose_rate_substract/100 ,2) avgLossValue
+        FROM ${table_name} t
+        WHERE t.cur_ip = #{cur_ip}
+        AND t.link_id = #{link_id}
+        <if test="start_time != null and start_time != ''">
+            AND t.create_ts >= #{start_time}
+        </if>
+        ORDER BY t.create_ts ASC LIMIT 0,1
+    </select>
+
+
+    <!--获取中断ip时延数据-->
+    <select id="getDegEventTraceDelayOrLossTrend" resultType="com.wdkj.plugs.model.vo.VLogDegEventDelayLoss">
+        SELECT
+        IF(TRUNCATE(t.delay,2)=-1.00,NULL,TRUNCATE(t.delay,2)) delay,
+        to_char(to_timestamp(t.create_ts),'YYYY-MM-DD HH24:MI:SS') as createTs ,
+        CAST(t.${loss_type}/100 AS DECIMAL(5,2)) loss
+        FROM ${table_name} t
+        WHERE t.link_id = #{link_id}
+        <if test="cur_ip != null and cur_ip != ''">
+            AND t.cur_ip = #{cur_ip}
+        </if>
+        <if test="start_time != null and start_time != ''">
+            AND t.create_ts >= #{start_time}
+        </if>
+        <if test="end_time != null and end_time != ''">
+            AND t.create_ts &lt;= #{end_time}
+        </if>
+        ORDER BY t.create_ts ASC
+    </select>
+
+
+    <!--获取最大和最小丢包时延数据-->
+    <select id="getDegEventLossMinMax" resultType="com.wdkj.plugs.model.vo.VLogDegEventLinkInfo$Loss">
+        SELECT
+        toDecimal64(SUM(t.lose_rate)/IF(COUNT(t.link_id)=0,1,(COUNT(t.link_id)/100)) ,2) lossAvg,
+        toDecimal64(MAX(t.lose_rate/100),2) lossMax,
+        toDecimal64(MIN(t.lose_rate/100),2) lossMin FROM ${table_name} t
+        WHERE t.link_id = #{link_id}
+        <if test="cur_ip != null and cur_ip != ''">
+            AND t.cur_ip = #{cur_ip}
+        </if>
+        <if test="start_time != null and start_time != ''">
+            AND t.create_ts >= #{start_time}
+        </if>
+        <if test="end_time != null and end_time != ''">
+            AND t.create_ts &lt;= #{end_time}
+        </if>
+    </select>
+
+
+    <!--获取最大和最小丢包时延数据-->
+    <select id="getDegEventDelayMinMax" resultType="com.wdkj.plugs.model.vo.VLogDegEventLinkInfo$Delay">
+        SELECT
+        toDecimal64(SUM(t.avg_delay)/IF(COUNT(t.link_id)=0,1,(COUNT(t.link_id)/100)) ,2) delayAvg,
+        toDecimal64(MAX(t.avg_delay),2) delayMax,
+        toDecimal64(MIN(t.avg_delay),2) delayMin
+        FROM ${table_name} t
+        WHERE t.link_id = #{link_id}
+        AND t.avg_delay > -1
+        <if test="start_time != null and start_time != ''">
+            AND t.create_ts >= #{start_time}
+        </if>
+        <if test="end_time != null and end_time != ''">
+            AND t.create_ts &lt;= #{end_time}
+        </if>
+    </select>
+
+
+    <!--获取ping时延数据-->
+    <select id="getDegEventPingDelayTrend" resultType="com.wdkj.plugs.model.vo.VLogDegEventDelayLoss">
+        SELECT IF(TRUNCATE(t.avg_delay,2)=-1.00,NULL,TRUNCATE(t.avg_delay,2)) delay,
+        to_char(to_timestamp(t.create_ts),'YYYY-MM-DD HH24:MI:SS') as createTs,
+        FROM ${table_name} t
+        WHERE t.link_id = #{link_id}
+        <if test="start_time != null and start_time != ''">
+            AND t.create_ts >= #{start_time}
+        </if>
+        <if test="end_time != null and end_time != ''">
+            AND t.create_ts &lt;= #{end_time}
+        </if>
+        ORDER BY t.create_ts ASC
+    </select>
+
+</mapper>

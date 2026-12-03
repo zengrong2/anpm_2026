@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.datacacherefresh.dao.click.IDataCacheRefreshClickDao">
+
+
+    <select id="getLinkDataListBatch" resultType="com.wdkj.plugs.model.bo.path.RouteParaQuery">
+        <foreach collection="tableNames" item="tableName" index="" separator="union all">
+            SELECT
+            route_id routeId,
+            pre_ip preIp,
+            cur_ip curIp,
+            argMax(delay, create_ts) delay,
+            argMax(lose_rate, create_ts) loseRate
+            FROM ${tableName}
+            <where>
+                1=1
+                <![CDATA[ AND create_ts > #{startTime}]]>
+                <![CDATA[ AND create_ts <= #{endTime}]]>
+            </where>
+            GROUP BY route_id, pre_ip, cur_ip
+        </foreach>
+    </select>
+
+    <select id="getSnmpFlowsByTables" resultType="com.wdkj.plugs.model.bo.path.RouteFlowPara">
+        <foreach collection="snmpFlowTableNames" item="snmpFlowTableName" index="" separator="union all">
+            SELECT
+            org_id as orgId,
+            interface_id as interfaceId,
+            argMax(flow_into_speed, create_ts) as flowIntoSpeed,
+            argMax(flow_out_speed, create_ts) as flowOutSpeed
+            FROM ${snmpFlowTableName}
+            WHERE 1=1
+            <if test="startTime != null">
+                <![CDATA[ AND create_ts > #{startTime} ]]>
+            </if>
+            <if test="endTime != null">
+                <![CDATA[ AND create_ts <= #{endTime} ]]>
+            </if>
+            GROUP BY org_id, interface_id
+        </foreach>
+    </select>
+
+</mapper>

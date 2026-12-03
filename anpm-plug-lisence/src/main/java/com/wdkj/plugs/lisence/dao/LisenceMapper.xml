@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.lisence.dao.LisenceMapper">
+
+
+
+    <!--<select id="getCount" resultType="java.lang.Integer">-->
+    <!--SELECT COUNT(DISTINCT(dest_ip)) FROM-->
+    <!--( SELECT sdc.dest_ip FROM sys_dial_config sdc WHERE sdc.parent_Id = 0 AND sdc.is_paisheng = 0-->
+    <!--UNION-->
+    <!--SELECT sr.dest_ip FROM snmp_repeat sr WHERE sr.delete_flag = 0 AND sr.hide_flag=0) a-->
+    <!--</select>-->
+
+    <select id="getCountDialConfig" resultType="map">
+
+        select DISTINCT(id) id ,org_id FROM sys_dial_config  WHERE parent_id=0 and is_paisheng=0  and del_time =0 GROUP BY org_id,id ;
+
+    </select>
+    <select id="getCountSNMP" resultType="map">
+
+        select  DISTINCT(dest_ip) dest_ip ,org_id FROM snmp_repeat where delete_flag = 0 AND hide_flag=0 GROUP BY org_id,dest_ip;
+
+    </select>
+
+
+    <select id="getLicense" resultType="com.wdkj.plugs.model.po.LisencePo">
+     SELECT id,
+            content,
+            buy_date "buyDate",
+            end_date "endDate",
+            serial_number "serialnumber",
+            update_time "updateTime",
+            show_date "showDate"
+      FROM sys_lisence ORDER BY id  LIMIT 1
+  </select>
+
+    <insert id="save" parameterType="com.wdkj.plugs.model.po.LisencePo">
+    insert into sys_lisence 
+    (content, buy_date, end_date,serial_number,update_time)
+    values 
+    ( #{content}, #{buyDate}, #{endDate}, #{serialnumber}, #{updateTime})
+  </insert>
+
+    <update id="update" parameterType="com.wdkj.plugs.model.po.LisencePo">
+    update sys_lisence
+    set content = #{content},
+	    buy_date = #{buyDate},
+	    end_date = #{endDate},
+	    serial_number = #{serialnumber},
+	    update_time = #{updateTime}
+    where id = #{id}
+  </update>
+
+    <select id="getLisenceDay" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM lisence_day WHERE create_time >= #{buyDate}
+    </select>
+
+    <!--  查询系统logo  -->
+    <select id="queryLogo" resultType="com.wdkj.plugs.model.po.SysLogo">
+        SELECT id,
+               name,
+               copyright,
+               path,
+               image
+        FROM sys_logo ORDER BY id desc  LIMIT 1
+    </select>
+
+    <!-- 新增系统logo -->
+    <insert id="saveLogo" parameterType="com.wdkj.plugs.model.po.SysLogo">
+        insert into sys_logo
+            (name, copyright, path,image)
+        values
+            ( #{name}, #{copyright}, #{path},#{image})
+    </insert>
+    <!-- 修改系统logo -->
+    <update id="updateLogo" parameterType="com.wdkj.plugs.model.po.SysLogo">
+        update sys_logo
+        <set>
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="copyright != null and copyright != ''">copyright = #{copyright},</if>
+            <if test="path != null and path != ''">path = #{path},</if>
+            <if test="image != null">image = #{image}</if>
+        </set>
+        where id = #{id}
+    </update>
+
+
+    <delete id="deleteLogoById">
+        update sys_logo set image = null  where id = #{id}
+    </delete>
+
+
+    <select id="querySystemParam" resultType="com.wdkj.plugs.core.model.po.DataTable">
+        SELECT id,"name" as lable , "key" ,"value" FROM sys_param WHERE "key" = #{key} limit 1
+    </select>
+
+</mapper>

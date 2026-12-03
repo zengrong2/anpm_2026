@@ -1,0 +1,662 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.wdkj.plugs.trend.dao.mysql.TrendApiMapper">
+
+    <resultMap id="NodeIpDeviceNameResultMap" type="com.wdkj.plugs.model.vo.device.NodeIpDeviceName">
+        <result property="ip" column="ip" jdbcType="VARCHAR"/>
+        <result property="showIp" column="show_ip" jdbcType="VARCHAR"/>
+        <result property="deviceName" column="device_name" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="TaskDestIpNameResultMap" type="com.wdkj.plugs.model.po.TaskDestIpNamePo">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="orgId" column="org_id" jdbcType="INTEGER"/>
+        <result property="showDestName" column="dest_ip_name" jdbcType="VARCHAR"/>
+        <result property="destIp" column="dest_ip" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="SysGetherResultMap" type="com.wdkj.plugs.model.po.SysGether">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="ip" column="ip" jdbcType="VARCHAR"/>
+        <result property="code" column="code" jdbcType="VARCHAR"/>
+        <result property="name" column="name" jdbcType="VARCHAR"/>
+        <result property="showIp" column="show_ip" jdbcType="VARCHAR"/>
+    </resultMap>
+
+
+    <select id="queryDialTaskDestName" resultMap="NodeIpDeviceNameResultMap">
+        SELECT
+        t1.dest_ip AS ip,
+        t1.show_dest_ip AS show_ip,
+        t1.dest_ip_name AS device_name
+        FROM
+        sys_dial_config t1
+        LEFT JOIN engine_route t2 ON t1.ID = t2.biz_data_id
+        WHERE
+        t1.dest_ip = #{query.ip}
+        AND t1.dest_ip_name IS NOT NULL
+        AND t2.ID = #{query.linkId}
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and t1.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="getherCode != null and getherCode != ''">
+            and t1.gether_code like CONCAT('%',#{getherCode},'%')
+        </if>
+        order by t1.id desc
+        limit 1
+    </select>
+
+    <select id="queryDialTaskDestNameByGentherCodeAndLinkId" resultMap="NodeIpDeviceNameResultMap">
+        SELECT
+        t1.dest_ip AS ip,
+        t1.show_dest_ip AS show_ip,
+        t1.dest_ip_name AS device_name
+        FROM
+        sys_dial_config t1
+        INNER JOIN engine_route t2 ON t1.ID = t2.biz_data_id
+        WHERE
+        t1.dest_ip_name IS NOT NULL
+        AND t2.ID = #{linkId}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and t1.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="getherCode != null and getherCode != ''">
+            and t1.gether_code like CONCAT('%',#{getherCode},'%')
+        </if>
+        order by t1.id desc
+    </select>
+
+    <select id="batchQueryDialTaskDestName" resultMap="NodeIpDeviceNameResultMap">
+        SELECT
+        t1.dest_ip AS ip,
+        t1.show_dest_ip AS show_ip,
+        t1.dest_ip_name AS device_name
+        FROM
+        sys_dial_config t1
+        WHERE
+        t1.dest_ip_name IS NOT NULL
+        <if test="query.taskIds != null and query.taskIds.size() > 0">
+            and t1.id in
+            <foreach collection="query.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        order by t1.id asc
+    </select>
+
+
+    <select id="queryDialTaskDestNameAll" resultMap="NodeIpDeviceNameResultMap">
+        select
+        dest_ip as ip,
+        dest_ip_name as device_name
+        from
+        sys_dial_config
+        where dest_ip_name is not null
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+    <select id="queryGetherByRouteId" resultMap="SysGetherResultMap">
+        SELECT id,ip,name,code,show_ip
+        from sys_gether
+        WHERE id = (
+        SELECT probe_id FROM engine_route
+        WHERE id = #{linkId}
+        limit 1
+        )
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        limit 1
+    </select>
+
+
+    <select id="queryGetherByRouteIds" resultType="com.wdkj.plugs.model.po.SysGether">
+        select
+        er.id as routeId,
+        er.dest_ip as ip,
+        sg.code
+        from engine_route er
+        left join sys_gether sg on sg.id = er.probe_id
+        WHERE
+        1=1
+        <if test="linkIds != null and linkIds.size() > 0">
+        and er.id in
+        <foreach collection="linkIds" item="linkId" index="" open="(" separator="," close=")">
+            #{linkId}
+        </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and er.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+    <insert id="saveInterfaceManager" parameterType="com.wdkj.plugs.model.po.InterfaceManager" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into
+        interface_manager
+        (
+        device_name,
+        interface_ip,
+        probe_id,
+        status,
+        org_id,
+        creator_id,
+        create_time,
+        del_flag,
+        device_ip,
+        show_device_ip,
+        show_interface_ip
+        )
+        values (
+        #{interfaceManager.deviceName},
+        #{interfaceManager.interfaceIp},
+        #{interfaceManager.probeId},
+        #{interfaceManager.status},
+        #{interfaceManager.orgId},
+        #{interfaceManager.creatorId},
+        #{interfaceManager.createTime},
+        #{interfaceManager.deleteFlag},
+        #{interfaceManager.deviceIp},
+        #{interfaceManager.showDeviceIp},
+        #{interfaceManager.showInterfaceIp}
+        )
+    </insert>
+
+
+    <update id="updateInterfaceManager">
+        update
+        interface_manager
+        set
+        device_name = #{interfaceManager.deviceName},
+        interface_name = #{interfaceManager.deviceName}
+        where
+        probe_id = #{interfaceManager.probeId} and interface_ip = #{interfaceManager.interfaceIp}
+    </update>
+
+
+    <select id="queryInterfaceManager" resultMap="NodeIpDeviceNameResultMap">
+
+        select
+        interface_ip as ip,
+        show_interface_ip as show_ip,
+        device_name
+        from interface_manager
+        WHERE del_flag = 0
+        and interface_ip = #{query.ip}
+        <if test="getherCode != null and getherCode != ''">
+            and probe_id like CONCAT('%',#{getherCode},'%')
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="queryInterfaceManagerByGentherCode" resultMap="NodeIpDeviceNameResultMap">
+        select
+        interface_ip as ip,
+        show_interface_ip as show_ip,
+        device_name
+        from interface_manager
+        WHERE del_flag = 0
+        <if test="getherCode != null and getherCode != ''">
+            and probe_id like CONCAT('%',#{getherCode},'%')
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <select id="batchQueryInterfaceManager" resultMap="NodeIpDeviceNameResultMap">
+        select
+        interface_ip as ip,
+        show_interface_ip as show_ip,
+        device_name
+        from interface_manager
+        WHERE del_flag = 0
+        and (device_name is not null or device_name != '')
+        <if test="query.ips != null and query.ips.size() > 0">
+            and interface_ip in
+            <foreach collection="query.ips" item="ip" index="" open="(" separator="," close=")">
+                #{ip}
+            </foreach>
+        </if>
+        <if test="query.gentherCodes != null and query.gentherCodes.size() > 0">
+            and
+            <foreach collection="query.gentherCodes" item="gentherCode" index="" open="(" separator="or" close=")">
+                #{gentherCode} = any(string_to_array(probe_id, ','))
+            </foreach>
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <!--<select id="queryDevicePort" resultMap="NodeIpDeviceNameResultMap">
+        select
+        port.if_ip as ip,
+        port.if_ipv6 as ipV6,
+        dev.device_name
+        from snmp_dev_port port
+        left JOIN device dev on port.dev_id = dev.id
+        WHERE dev.del_flag  = 0
+        and (port.if_ip = #{query.ip} or port.if_ipv6 = #{query.ip})
+        <if test="getherCode != null and getherCode != ''">
+            and dev.gether_code = #{getherCode}
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and dev.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by port.id desc
+        limit 1
+    </select>-->
+    <select id="queryDevicePort" resultMap="NodeIpDeviceNameResultMap">
+        SELECT
+        p.if_ip as ip,
+        p.if_ipv6 as ipV6,
+        CASE WHEN
+        d.device_name IS NULL or d.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =sdi.dev_id ORDER BY create_ts desc limit 1 )
+        ELSE d.device_name
+        END AS device_name
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        left join snmp_dev_info sdi on d.id = sdi.dev_id
+        where p.v4_device_id > 0
+        and (
+        p.show_if_ip LIKE CONCAT(#{query.ip},';%')
+        OR p.show_if_ip LIKE CONCAT('%;',#{query.ip},';%')
+        OR p.show_if_ip LIKE CONCAT('%;',#{query.ip})
+        OR p.show_if_ip = #{query.ip}
+        )
+        <if test="gentherId != null and gentherId != ''">
+            and #{gentherId} = any (string_to_array(sdi.probe_id,','))
+        </if>
+        order by p.id desc
+        limit 1
+    </select>
+
+
+    <select id="queryDevicePortByGentherId" resultMap="NodeIpDeviceNameResultMap">
+        SELECT
+        p.if_ip as ip,
+        p.if_ipv6 as ipV6,
+        CASE WHEN
+        d.device_name IS NULL or d.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =sdi.dev_id ORDER BY create_ts desc limit 1 )
+        ELSE d.device_name
+        END AS device_name,
+        p.show_if_ip as show_ip
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        <choose>
+            <when test="gentherId != null and gentherId != ''">
+                INNER join snmp_dev_info sdi on d.id = sdi.dev_id
+            </when>
+            <otherwise>
+                left join snmp_dev_info sdi on d.id = sdi.dev_id
+            </otherwise>
+        </choose>
+        where p.v4_device_id > 0
+        <if test="gentherId != null and gentherId != ''">
+            and #{gentherId} = any (string_to_array(sdi.probe_id,','))
+        </if>
+        order by p.id desc
+    </select>
+
+    <select id="batchQueryDevicePort" resultMap="NodeIpDeviceNameResultMap">
+        SELECT
+        * from(
+        SELECT
+        p.show_if_ip as ip,
+        CASE WHEN
+        d.device_name IS NULL or d.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =sdi.dev_id ORDER BY create_ts desc limit 1 )
+        ELSE d.device_name
+        END AS device_name
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        left join snmp_dev_info sdi on d.id = sdi.dev_id
+        where p.v4_device_id > 0
+        <if test="query.ips != null and query.ips.size() > 0">
+            and
+            <foreach collection="query.ips" item="ip" index="" open="(" separator="or" close=")">
+                #{ip} = any (string_to_array(p.show_if_ip,';'))
+            </foreach>
+        </if>
+        <if test="query.gentherIds != null and query.gentherIds.size() > 0">
+            and
+            <foreach collection="query.gentherIds" item="gentherId" index="" open="(" separator="or" close=")">
+                #{gentherId} = any (string_to_array(sdi.probe_id,','))
+            </foreach>
+        </if>
+        order by dbi.create_ts asc
+        )datas
+        where (datas.device_name is not null or datas.device_name != '')
+    </select>
+
+    <select id="queryVirtHostConfigIdByGentherCode" resultType="java.lang.Integer">
+            SELECT DISTINCT id
+            from virt_host_config
+            WHERE  #{gentherCode} = any(string_to_array(probe_id, ','))
+    </select>
+
+    <select id="queryDevice" resultMap="NodeIpDeviceNameResultMap">
+        select
+        dev.device_ip as ip,
+        dev.show_device_ip as show_ip,
+        b.sysname device_name
+        from device dev
+        left join snmp_dev_info sdi on sdi.dev_id = dev.id
+        left join snmp_dev_base_info b on b.dev_id = dev.id
+        WHERE dev.del_flag = 0
+        and dev.device_ip = #{query.ip}
+        <if test="gentherId != null and gentherId != ''">
+            and #{gentherId} = any (string_to_array(sdi.probe_id,','))
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and dev.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by dev.id desc
+        limit 1
+    </select>
+
+
+    <select id="queryDeviceByGentherId" resultMap="NodeIpDeviceNameResultMap">
+        select
+        dev.device_ip as ip,
+        dev.show_device_ip as show_ip,
+        b.sysname device_name
+        from device dev
+        <choose>
+            <when test="gentherId != null and gentherId != ''">
+                INNER join snmp_dev_info sdi on sdi.dev_id = dev.id
+            </when>
+            <otherwise>
+                left join snmp_dev_info sdi on sdi.dev_id = dev.id
+            </otherwise>
+        </choose>
+        left join snmp_dev_base_info b on b.dev_id = dev.id
+        WHERE dev.del_flag = 0
+        <if test="gentherId != null and gentherId != ''">
+            and #{gentherId} = any (string_to_array(sdi.probe_id,','))
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and dev.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by dev.id desc
+    </select>
+
+    <select id="batchQueryDevice" resultMap="NodeIpDeviceNameResultMap">
+        select
+        dev.device_ip as ip,
+        dev.show_device_ip as show_ip,
+        b.sysname device_name
+        from device dev
+        left join snmp_dev_info sdi on sdi.dev_id = dev.id
+        left join snmp_dev_base_info b on b.dev_id = dev.id
+        WHERE dev.del_flag = 0
+        and (b.sysname is not null or b.sysname != '')
+        <if test="query.ips != null and query.ips.size() > 0">
+            and dev.device_ip in
+            <foreach collection="query.ips" item="ip" index="" open="(" separator="," close=")">
+                #{ip}
+            </foreach>
+        </if>
+        <if test="query.gentherIds != null and query.gentherIds.size() > 0">
+            and
+            <foreach collection="query.gentherIds" item="gentherId" index="" open="(" separator="or" close=")">
+                #{gentherId} = any (string_to_array(sdi.probe_id,','))
+            </foreach>
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and dev.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by dev.id desc
+    </select>
+
+    <select id="queryGetherByNo" resultMap="SysGetherResultMap">
+        SELECT id,ip,name,code,show_ip
+        from sys_gether
+        WHERE code =  #{gentherCode} limit 1
+    </select>
+    <!--<if test="ips != null and ips.size()>0">
+    and
+    <foreach collection="ips" open="(" close=")" separator="OR" item="item" index="index">
+        (
+        vhi.ip LIKE CONCAT(#{item},';%')
+        OR vhi.ip LIKE CONCAT('%;',#{item},';%')
+        OR vhi.ip LIKE CONCAT('%;',#{item})
+        OR vhi.ip = #{item}
+        )
+    </foreach>
+</if>-->
+    <select id="queryVirtHostInfoPOByGentherCodes" resultType="com.wdkj.plugs.model.po.VirtHostInfoPO">
+        SELECT
+        vhc.probe_id gentherCodes,
+        vhi.id id, vhi.ip, vhi.vir_switch_names as virSwitchNames
+        from virt_host_config vhc
+        left join virt_host_info vhi on vhi.task_id = vhc.id
+        WHERE 1=1
+        and
+        <foreach collection="gentherCodes" item="gentherCode" index="" open="(" separator="or" close=")">
+            #{gentherCode} = any(string_to_array(vhc.probe_id, ','))
+        </foreach>
+        and vhi.ip is not null
+        <if test="orgIds != null and orgIds.size()>0">
+            and vhc.org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="item" index="index">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findTaskSysGatherInfoByTaskIds" resultType="com.wdkj.plugs.model.po.TaskSysGatherInfo">
+        SELECT
+        sdc.id as "taskId",
+        sdc.org_id as "orgId",
+        sdc.dest_ip as "destIp",
+        sdc.dest_ip_name as "destIpName",
+        sdc.gether_code as "getherCode",
+        sg.id as "getherId"
+        from sys_dial_config sdc
+        left join sys_gether sg on sg.code = sdc.gether_code
+        WHERE sdc.parent_Id=0 and sdc.is_paisheng=0
+        <if test="taskIds != null and taskIds.size() > 0">
+            and sdc.id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="queryTaskDestIpName" resultType="com.wdkj.plugs.model.po.TaskDestIpNamePo">
+        select task_id as id , dest_ip_name as "showDestName" from sys_dial_config_destipname
+        where 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+    <!-- 1、先查询 接口管理 ，2、 查询 拨测任务目标名称-->
+    <select id="queryInterfaceManagerAndTaskDestIpName" resultMap="TaskDestIpNameResultMap">
+            SELECT * from (
+                SELECT
+                t.id,
+                t.org_id,
+                t.dest_ip,
+                COALESCE (
+                    -- 先查询 接口管理
+                    (
+                        SELECT m.device_name
+                        FROM interface_manager m
+                        WHERE t.gether_code = ANY (string_to_array(m.probe_id, ','))
+                        AND m.interface_ip = t.dest_ip
+                        AND m.del_flag = 0
+                        AND m.org_id = t.org_id
+                        LIMIT 1
+                    ),
+                    t.dest_ip_name
+                ) AS dest_ip_name
+            FROM
+                sys_dial_config t
+            ) t
+        WHERE (t.dest_ip_name is not null or t.dest_ip_name != '')
+    </select>
+
+    <!-- 1、先查询 设备端口信息-->
+    <select id="queryDeviceNameAndPost" resultMap="TaskDestIpNameResultMap">
+        SELECT * from (
+            SELECT
+                t.id,
+                t.org_id,
+                t.dest_ip,
+                dev.device_name as dest_ip_name
+            FROM
+                sys_dial_config t
+                LEFT join (
+                    SELECT dev.gether_code,dev.device_name,
+                    (
+                        select p.show_if_ip
+                        from snmp_dev_port p
+                        WHERE dev.id = p.dev_id
+                        and p.v4_device_id > 0
+                        and (p.show_if_ip is not null or p.show_if_ip != '')
+                        ORDER BY p.id desc
+                        limit 1
+                    ) show_if_ip
+                    FROM device dev
+                    WHERE (dev.device_name is not null or dev.device_name != '')
+                    and (show_if_ip is not null or show_if_ip != '')
+            ) dev on (t.gether_code = dev.gether_code and t.dest_ip = ANY (string_to_array(dev.show_if_ip, ';')))
+		) dev
+		 WHERE (dev.dest_ip_name is not null or dev.dest_ip_name != '')
+    </select>
+
+    <!-- 查询采集上来的名称-->
+    <select id="querySnmpDevBaseInfoSysName" resultMap="TaskDestIpNameResultMap">
+        	SELECT * from (
+                SELECT
+                    t.id,
+                    t.org_id,
+                    t.dest_ip,
+                    dev.sysname as dest_ip_name
+                FROM
+                    sys_dial_config t
+                    LEFT join sys_gether on t.gether_code = sys_gether.code
+                    left join (
+                                SELECT dev.device_ip,sdi.probe_id ,
+                                ( select b.sysname from snmp_dev_base_info b WHERE b.dev_id = dev.id ORDER BY b.id desc limit 1) sysname
+                                FROM device dev
+                                left join snmp_dev_info sdi on sdi.dev_id = dev.id
+                                WHERE dev.del_flag  = 0
+                                and sdi.probe_id is not null
+                    ) dev on (dev.device_ip = t.dest_ip  and sys_gether.id = any (string_to_array(dev.probe_id,',')))
+			) t
+			WHERE (t.dest_ip_name is not null or t.dest_ip_name != '')
+    </select>
+
+    <select id="getTaskByLinkid" resultMap="TaskDestIpNameResultMap">
+        SELECT
+            t.id,
+            t.org_id,
+            t.dest_ip,
+            t.dest_ip_name
+            FROM sys_dial_config t
+            inner join engine_route route on t.id = route.biz_data_id and route.data_source = 0
+            WHERE t.parent_Id=0 and t.is_paisheng=0 and route.id = #{linkId}
+
+    </select>
+
+    <select id="selectTaskDestIpNameById" resultMap="TaskDestIpNameResultMap">
+        select  t.task_id as id,t.org_id, t.ip as dest_ip, t.dest_ip_name from sys_dial_config_destipname t where t.task_id = #{taskId}
+    </select>
+
+
+    <update id="updateTaskDestIpName">
+        update sys_dial_config_destipname
+        set ip = #{model.destIp},dest_ip_name = #{model.showDestName}
+        where task_id = #{taskId}
+    </update>
+
+    <update id="updateSysGetherName">
+         update sys_gether set name = #{gether.name} where id = #{gether.id}
+    </update>
+
+    <insert id="saveTaskDestIpName">
+         insert into sys_dial_config_destipname
+        (
+        task_id,
+        org_id,
+        ip,
+        dest_ip_name
+        )
+        values (
+        #{model.id},
+        #{model.orgId},
+        #{model.destIp},
+        #{model.showDestName}
+        )
+    </insert>
+
+
+    <select id="selectTaskIdByRouteId" resultType="java.lang.Integer">
+            SELECT biz_data_id from engine_route WHERE data_source = 0 and id = #{routeId}  order by report_time desc limit 1
+    </select>
+
+
+</mapper>

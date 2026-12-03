@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathrun.dao.click.IClickTrendPortMapper">
+
+    <!-- level: level:  0 天,1 小时，2 分钟，3 秒 ，4 秒 -->
+    <sql id="BASE_FLOW_DATE_TIME_SQL">
+        <choose>
+            <when test="query.level == 3 or query.level == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),
+                INTERVAL #{query.levelDuration} Second)+#{query.levelDuration})
+            </when>
+            <when test="query.level == 2">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),
+                INTERVAL #{query.levelDuration} minute)+#{query.levelDuration}*60)
+            </when>
+            <when test="query.level == 1">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),
+                INTERVAL -#{query.levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="query.level == 0">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),
+                INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as "key"
+    </sql>
+
+    <!--  level:  0 天,1 小时，2 分钟，3 秒 -->
+<!--    CAST(avg(flow_into_speed) AS DECIMAL(10,2)) as intoSpeed,-->
+<!--    CAST(avg(flow_out_speed) AS DECIMAL(10,2))as outSpeed,-->
+<!--    CAST(avg(into_bandwith_rate) AS DECIMAL(10,2))as intoRate,-->
+<!--    CAST(avg(out_bandwith_rate) AS DECIMAL(10,2))as outRate,-->
+    <select id="getPortFlowTrend" resultType="com.wdkj.plugs.model.vo.VSpecialFlowVo">
+
+        select *
+        from(
+        SELECT
+
+        round(AVG(IF(flow_into_speed &lt;0,NULL,flow_into_speed)),2) intoSpeed,
+        round(AVG(IF(flow_out_speed &lt;0,NULL,flow_out_speed)),2) outSpeed,
+        round(AVG(IF(into_bandwith_rate &lt;0,NULL,into_bandwith_rate)),2) intoRate,
+        round(AVG(IF(out_bandwith_rate &lt;0,NULL,out_bandwith_rate)),2) outRate,
+        <include refid="BASE_FLOW_DATE_TIME_SQL"/>
+        FROM
+        ${query.snmpFlowTableName} flow
+        WHERE dev_id = #{query.deviceId}
+        <if test="query.startTime != null and query.startTime != ''">
+            <![CDATA[ AND flow.create_ts > toUnixTimestamp(#{query.startTime}) ]]>
+        </if>
+        <if test="query.endTime != null and query.endTime != ''">
+            <![CDATA[ AND flow.create_ts <= toUnixTimestamp(#{query.endTime}) ]]>
+        </if>
+        <if test="query.interfaceIds != null and query.interfaceIds.size() > 0">
+            and  flow.interface_id in
+            <foreach collection="query.interfaceIds" item="interfaceId" index="" open="(" separator="," close=")">
+                #{interfaceId}
+            </foreach>
+        </if>
+        GROUP BY "key"
+        ORDER BY "key" ASC
+        )
+    </select>
+</mapper>

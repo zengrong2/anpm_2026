@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.message.dao.MessageMapper">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.MessagePo">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="fault_class" jdbcType="INTEGER" property="faultClass"/>
+        <result column="fault_delimit" jdbcType="VARCHAR" property="faultDelimit"/>
+        <result column="fault_type" jdbcType="INTEGER" property="faultType"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="content" jdbcType="VARCHAR" property="content"/>
+        <result column="push_to" jdbcType="VARCHAR" property="pushTo"/>
+        <result column="push_type" jdbcType="INTEGER" property="pushType"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="createTimeStr" jdbcType="VARCHAR" property="createTimeStr"/>
+        <result column="creator_id" jdbcType="INTEGER" property="creatorId"/>
+        <result column="error_info" jdbcType="VARCHAR" property="errorInfo"/>
+    </resultMap>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+    select 
+    * 
+    from message
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+
+    <!--列表查询-->
+    <select id="queryByPage" resultType="com.wdkj.plugs.model.po.MessagePo">
+        SELECT
+        id,
+        fault_class faultClass,
+        fault_type faultType,
+        org_id orgId,
+        content,
+        push_to pushTo,
+        push_type pushType,
+        user_id userId,
+        server_id serverId,
+        template_id templateId,
+        "status",
+        creator_id creatorId,
+        create_time createTime,
+        error_info errorInfo,
+        fault_delimit faultDelimit,
+        to_char(create_time,'YYYY-MM-DD HH24:MI:SS') as createTimeStr
+        FROM message
+        <where>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null and userId != ''">
+            and creator_id =#{userId}
+        </if>
+        <if test="messageQuery.faultClass != null">
+            AND fault_class = #{messageQuery.faultClass}
+        </if>
+        <if test="messageQuery.faultDelimit != null and messageQuery.faultDelimit != '' ">
+            AND fault_delimit = #{messageQuery.faultDelimit}
+        </if>
+        <if test="messageQuery.faultType != null">
+            AND fault_type = #{messageQuery.faultType}
+        </if>
+        <if test="messageQuery.pushType != null">
+            AND push_type = #{messageQuery.pushType}
+        </if>
+        <if test="messageQuery.status != null">
+            AND status = #{messageQuery.status}
+        </if>
+        <if test="messageQuery.keyFiled != null and messageQuery.keyFiled !=''">
+            AND content LIKE concat('%',#{messageQuery.keyFiled},'%')
+        </if>
+
+        <if test="messageQuery.faultTypes != null and messageQuery.faultTypes.size() > 0">
+            AND fault_type IN
+            <foreach close=")" collection="messageQuery.faultTypes" index="" item="faultType" open="(" separator=",">
+                #{faultType}
+            </foreach>
+        </if>
+        </where>
+        order by create_time desc
+        limit 10
+    </select>
+
+    <select id="queryByMapPage" resultType="com.wdkj.plugs.model.po.MessagePo">
+        SELECT
+        id,
+        fault_class faultClass,
+        fault_type faultType,
+        org_id orgId,
+        content,
+        push_to pushTo,
+        push_type pushType,
+        user_id userId,
+        server_id serverId,
+        template_id templateId,
+        "status",
+        creator_id creatorId,
+        create_time createTime,
+        error_info errorInfo,
+        fault_delimit faultDelimit,
+        create_time createTime
+        /*to_char(create_time,'YYYY-MM-DD HH24:MI:SS') as createTimeStr*/
+        FROM message
+        <where>
+            no_push_type = 0
+            and status in (0,1,2)
+            <if test="orgIds != null and orgIds.size() &gt; 0">
+                and org_id in
+                <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId != null and userId != ''">
+                and creator_id =#{userId}
+            </if>
+            <if test="messageQuery.faultClass != null">
+                AND fault_class = #{messageQuery.faultClass}
+            </if>
+            <if test="messageQuery.faultDelimit != null and messageQuery.faultDelimit != '' ">
+                AND fault_delimit = #{messageQuery.faultDelimit}
+            </if>
+            <if test="messageQuery.faultType != null">
+                AND fault_type = #{messageQuery.faultType}
+            </if>
+            <if test="messageQuery.pushType != null">
+                AND push_type = #{messageQuery.pushType}
+            </if>
+            <if test="messageQuery.status != null">
+                AND status = #{messageQuery.status}
+            </if>
+            <if test="messageQuery.keyFiled != null and messageQuery.keyFiled !=''">
+                AND content LIKE concat('%',#{messageQuery.keyFiled},'%')
+            </if>
+
+            <if test="messageQuery.faultTypes != null and messageQuery.faultTypes.size() > 0">
+                AND fault_type IN
+                <foreach close=")" collection="messageQuery.faultTypes" index="" item="faultType" open="(" separator=",">
+                    #{faultType}
+                </foreach>
+            </if>
+        </where>
+        order by id desc
+        LIMIT #{pageSize} OFFSET #{pageStart}
+    </select>
+
+    <select id="queryByMapPageTotalNum" resultType="Long">
+        SELECT
+        count(id)
+        FROM message
+        <where>
+            no_push_type = 0
+            and status in (0,1,2)
+            <if test="orgIds != null and orgIds.size() &gt; 0">
+                and org_id in
+                <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId != null and userId != ''">
+                and creator_id =#{userId}
+            </if>
+            <if test="messageQuery.faultClass != null">
+                AND fault_class = #{messageQuery.faultClass}
+            </if>
+            <if test="messageQuery.faultDelimit != null and messageQuery.faultDelimit != '' ">
+                AND fault_delimit = #{messageQuery.faultDelimit}
+            </if>
+            <if test="messageQuery.faultType != null">
+                AND fault_type = #{messageQuery.faultType}
+            </if>
+            <if test="messageQuery.pushType != null">
+                AND push_type = #{messageQuery.pushType}
+            </if>
+            <if test="messageQuery.status != null">
+                AND status = #{messageQuery.status}
+            </if>
+            <if test="messageQuery.keyFiled != null and messageQuery.keyFiled !=''">
+                AND content LIKE concat('%',#{messageQuery.keyFiled},'%')
+            </if>
+
+            <if test="messageQuery.faultTypes != null and messageQuery.faultTypes.size() > 0">
+                AND fault_type IN
+                <foreach close=")" collection="messageQuery.faultTypes" index="" item="faultType" open="(" separator=",">
+                    #{faultType}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <delete id="delete">
+        delete from message
+        where
+        id in
+        <foreach close=")" collection="idList" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+    </delete>
+
+    <update id="resend">
+    update  message
+    set
+        status = 2
+    where
+     id = #{id}
+  </update>
+
+</mapper>

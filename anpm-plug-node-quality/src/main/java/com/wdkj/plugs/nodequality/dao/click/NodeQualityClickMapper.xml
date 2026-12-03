@@ -1,0 +1,1851 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.nodequality.dao.click.INodeQualityClickDao">
+
+
+    <!--获取链路拓扑图的丢包和时延-->
+    <select id="getEventLinkGraphDelayOrLoss" resultType="com.wdkj.plugs.model.vo.VTaskRouteTopology">
+
+        SELECT
+        IF(t.delay&lt;0,NULL,TRUNCATE(t.delay,2)) avgDelay,
+        toDecimal64(t.lose_rate_substract/100, 2) avgLossValue
+        FROM ${tableName} t
+        WHERE t.link_id = #{linkId}
+        AND t.cur_ip = #{curIp}
+        <if test="createTs != null">
+            AND t.create_ts >= #{createTs}
+        </if>
+        ORDER BY t.create_ts ASC LIMIT 0,1
+
+    </select>
+
+    <!--获取中断，劣化数量 20220902注释-->
+    <!--     <select id="getBrokenOrDegradTaskNum" resultType="java.util.Map"> -->
+    <!--         SELECT -->
+    <!--           count(DISTINCT probe_id,pre_ip,cur_ip) linkNum -->
+    <!--         FROM node_event_data   -->
+    <!--         <where> -->
+    <!--             <if test="nodeQualityQuery.type == 2"> -->
+    <!--                 and fault_event_uuid !=0 -->
+    <!--             </if> -->
+    <!--             <if test="nodeQualityQuery.type == 1"> -->
+    <!--                 and event_uuid !=0 -->
+    <!--             </if> -->
+    <!--             <if test="eventType!=null"> -->
+    <!--                 and event_type = #{eventType} -->
+    <!--             </if> -->
+    <!--             <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0"> -->
+    <!--                 and org_id IN -->
+    <!--                 <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")"> -->
+    <!--                     #{item} -->
+    <!--                 </foreach> -->
+    <!--             </if> -->
+    <!--             <if test="nodeQualityQuery.startTime!=null"> -->
+    <!--                 <![CDATA[ AND #{nodeQualityQuery.startTime} < report_end_ts ]]> -->
+    <!--                 <![CDATA[ AND #{nodeQualityQuery.endTime} >= report_end_ts ]]> -->
+    <!--             </if> -->
+    <!--         </where> -->
+    <!--     </select> -->
+
+    <!--<select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">
+         SELECT
+           count(DISTINCT node_event_route_id) linkNum
+         FROM node_event_data_count
+         <where>
+                 event_uuid !=0
+             <if test="nodeQualityQuery.type == 2">
+                 and is_fault = 1
+             </if>
+             <if test="eventType == 1">
+                 and event_type = 1
+             </if>
+             <if test="eventType == 2">
+                 and (event_type = 2 or event_type = 3)
+             </if>
+             <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0">
+                 and org_id IN
+                 <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                     #{item}
+                 </foreach>
+             </if>
+             <if test="nodeQualityQuery.startTime!=null">
+                 <![CDATA[ AND #{nodeQualityQuery.startTime} < report_end_ts ]]>
+                 <![CDATA[ AND #{nodeQualityQuery.endTime} >= report_end_ts ]]>
+             </if>
+         </where>
+    </select>-->
+
+    <select id="getBrokenOrDegradTaskNum" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+        *
+        from(
+        SELECT
+        SUM ( IF ( has ( error_types, 1 ) AND FLAG == 0, mRunTime , 0 ) ) brokenDuration,
+        SUM (IF( FLAG == 0, IF ( has ( error_types, 1 ), 0, mRunTime  ), 0 )) degradationDuration,
+        groupUniqArray ( DISTINCT link_id ) linkIds
+        FROM
+        (
+        SELECT
+        MAX ( recover_flag ) FLAG,
+        groupUniqArray ( DISTINCT event_id ) event_id,
+        groupUniqArray ( DISTINCT alarm_id ) alarmId,
+        groupUniqArray ( error_type ) error_types,
+        min(mRunTime) mRunTime,
+        link_id
+        FROM
+        (
+        select
+        Min ( IF ( true_run_time == 0, NULL, true_run_time ) ) mrun_time,
+        MAX ( recover_flag ) recover_flag,
+        event_id,
+        MAX ( alarm_id ) alarm_id,
+        MAX ( error_type ) error_type,
+        MAX ( link_id ) link_id,
+        MAX(task_type) taskType  ,
+        sum(run_time) mRunTime,
+        report_ts
+        FROM link_run_time_data
+        <where>
+            ( task_type = 0 OR task_type = 4 )
+            <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityQuery.startTime})]]>
+            <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityQuery.endTime})]]>
+            <if test="nodeQualityQuery.taskIds != null and nodeQualityQuery.taskIds.size() > 0">
+                AND task_id IN
+                <foreach collection="nodeQualityQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        group by
+        event_id ,
+        report_ts
+        ) t
+        WHERE
+        ( taskType = 0 OR taskType = 4 )
+        AND recover_flag = 0
+        <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityQuery.endTime})]]>
+        GROUP BY
+        report_ts,
+        link_id
+        )
+        <if test = "nodeQualityQuery.type == 2" >
+            WHERE
+            has(alarmId,-1) = 0 or LENGTH(alarmId)>1
+            and FLAG = 0
+        </if>
+        GROUP BY
+        link_id
+        )da
+        where
+        (da.brokenDuration > 0 or da.degradationDuration > 0)
+    </select>
+
+
+    <select id="getBrokenOrDegradTaskNumTemp" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+        *
+        from(
+        select
+        linkId linkIds,
+        SUM ( IF ( has ( error_types, 1 ), 10 , 0 ) ) brokenDuration,
+        SUM (IF ( has ( error_types, 1 ), 0, 10)) degradationDuration,
+        <if test = "nodeQualityQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmIds2) eventIds
+        </if>
+        <if test = "nodeQualityQuery.type != 2" >
+            groupUniqArray (DISTINCT eventIds ) eventIds
+        </if>
+        from(
+        SELECT
+        max(m_link_id) linkId,
+        t_link_id,
+        groupUniqArray (event_id ) eventIds,
+        groupUniqArray (alarm_id ) alarmIds2,
+        groupUniqArray(error_type) error_types
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4))
+        and <![CDATA[ t.report_ts > toUnixTimestamp(#{nodeQualityQuery.startTime})]]>
+        <![CDATA[AND t.report_ts <= toUnixTimestamp(#{nodeQualityQuery.endTime})]]>
+        <if test="nodeQualityQuery.taskIds != null and nodeQualityQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0)
+--         WHERE
+
+        GROUP BY
+        t_link_id
+        )
+        <if test = "nodeQualityQuery.type == 2" >
+            WHERE
+            has(alarmIds2,-1) = 0 or LENGTH(alarmIds2)>1
+        </if>
+        group by linkId
+
+        )da
+        where
+        (da.brokenDuration > 0 or da.degradationDuration > 0)
+    </select>
+
+
+    <select id="getBrokenTaskBrokenOrDegradTaskNum" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+        *
+        from(
+        select
+        linkId linkIds,
+        count()*10 brokenDuration,
+        <if test = "nodeQualityQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmIds) eventIds
+        </if>
+        <if test = "nodeQualityQuery.type != 2" >
+            groupUniqArray (DISTINCT eventIds ) eventIds
+        </if>
+        from (
+        SELECT
+        max(m_link_id) linkId,
+        COUNT ( * ) *10 brokenDuration,
+        groupUniqArray (event_id) eventIds,
+        groupUniqArray (alarm_id) alarmIds,
+        max(recover_flag) recover_flag
+        FROM
+        (
+        SELECT
+        m_link_id,
+        recover_flag,
+        event_id,
+        alarm_id,
+        t_link_id,
+        org_id,
+        task_id,
+        report_ts,
+        error_type
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4))
+        and
+        t.error_type = 1
+        <![CDATA[AND t.report_ts > toUnixTimestamp(#{nodeQualityQuery.startTime})]]>
+        <![CDATA[AND t.report_ts <= toUnixTimestamp(#{nodeQualityQuery.endTime})]]>
+        <if test="nodeQualityQuery.taskIds != null and nodeQualityQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0) lrtd
+        )
+        GROUP BY
+        t_link_id
+        )
+        <if test = "nodeQualityQuery.type == 2" >
+            WHERE
+            has(alarmIds,-1) = 0 or LENGTH(alarmIds)>1
+            and recover_flag = 0
+        </if>
+        group by linkId
+        )da
+        where
+        (da.brokenDuration > 0)
+    </select>
+
+
+    <select id="getDegradationTaskBrokenOrDegradTaskNum" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+        *
+        from(
+        select
+        linkId,
+        count() *10 degradationDuration,
+        <if test = "nodeQualityQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmIds) eventIds
+        </if>
+        <if test = "nodeQualityQuery.type != 2" >
+            groupUniqArray (DISTINCT eventIds ) eventIds
+        </if>
+        from(
+        SELECT
+        max(m_link_id) linkId,
+        t_link_id,
+        groupUniqArray (event_id ) eventIds,
+        groupUniqArray (alarm_id ) alarmIds,
+        min(error_type) error_type2,
+        max(recover_flag) recover_flag
+        FROM
+        (
+        SELECT
+        m_link_id,
+        t_link_id,
+        event_id,
+        alarm_id,
+        recover_flag ,
+        error_type,
+        report_ts,
+        task_id,
+        org_id
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4)) and
+        <![CDATA[ t.report_ts > toUnixTimestamp(#{nodeQualityQuery.startTime})]]>
+        <![CDATA[AND t.report_ts <= toUnixTimestamp(#{nodeQualityQuery.endTime})]]>
+        <if test="nodeQualityQuery.taskIds != null and nodeQualityQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0) lrtd
+        )
+        GROUP BY
+        t_link_id
+        HAVING error_type2 &lt;&gt;1
+        )
+        <if test = "nodeQualityQuery.type == 2" >
+            WHERE
+            has(alarmIds,-1) = 0 or LENGTH(alarmIds)>1
+            and recover_flag = 0
+        </if>
+        group by linkId
+        )da
+        where
+        (da.degradationDuration > 0)
+    </select>
+
+    <!--获取不正常链路数量 20220902注释-->
+    <!--     <select id="getBrokenOrDegradUnNorNum" resultType="java.lang.Integer" parameterType="com.wdkj.plugs.model.bo.NodeQualityQuery"> -->
+    <!--         SELECT -->
+    <!--         count(DISTINCT probe_id,pre_ip,cur_ip) unNormalNum -->
+    <!--         FROM -->
+    <!--           node_event_data   -->
+    <!--         <where> -->
+    <!--             <if test="nodeQualityQuery.type == 2"> -->
+    <!--                 and fault_event_uuid !=0 -->
+    <!--             </if> -->
+    <!--             <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0"> -->
+    <!--                 and org_id IN -->
+    <!--                 <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")"> -->
+    <!--                     #{item} -->
+    <!--                 </foreach> -->
+    <!--             </if> -->
+    <!--             <if test="nodeQualityQuery.startTime!=null"> -->
+    <!--                 <![CDATA[ AND #{nodeQualityQuery.startTime} < report_end_ts ]]> -->
+    <!--                 <![CDATA[ AND #{nodeQualityQuery.endTime} >= report_end_ts ]]> -->
+    <!--             </if> -->
+    <!--         </where> -->
+    <!--     </select> -->
+
+    <!--<select id="getBrokenOrDegradUnNorNum" resultType="java.lang.Integer" parameterType="com.wdkj.plugs.model.bo.NodeQualityQuery">
+        SELECT
+        count(DISTINCT node_event_route_id) unNormalNum
+        FROM
+          node_event_data_count
+        <where>
+            <if test="nodeQualityQuery.type == 2">
+                 is_fault = 1
+            </if>
+            <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="nodeQualityQuery.startTime!=null">
+                <![CDATA[ AND #{nodeQualityQuery.startTime} < report_end_ts ]]>
+                <![CDATA[ AND #{nodeQualityQuery.endTime} >= report_end_ts ]]>
+            </if>
+        </where>
+
+    </select>-->
+
+
+    <select id="getBrokenOrDegradUnNorNum" resultType="java.lang.Integer" parameterType="com.wdkj.plugs.model.bo.NodeQualityQuery">
+        SELECT
+        uniqArray(DISTINCT  linkId) linkId
+        from(
+        SELECT
+        sum(runTime) runTime,
+        groupUniqArray(DISTINCT  link_id) linkId
+        FROM (
+        SELECT
+        MAX (if(run_time > - 1, run_time, NULL) ) runTime,
+        link_id  ,route_id
+        FROM task_run_time
+        WHERE
+        ( task_type = 0 OR task_type = 4 )
+        <if test = "nodeQualityQuery.type == 2" >
+            AND (alarm_id >0 OR delay_alarm_id>0)
+        </if>
+        <if test = "nodeQualityQuery.type != 2" >
+            AND (event_id >0 OR delay_event_id>0)
+        </if>
+        AND (recover_flag=0 OR delay_recover_flag=0)
+        AND error_type IN (1, 2, 3, 4 )
+        <if test="nodeQualityQuery.orgIdList != null and nodeQualityQuery.orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="nodeQualityQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityQuery.startTime!=null">
+            <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityQuery.startTime})]]>
+            <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityQuery.endTime})]]>
+        </if>
+        group by route_id,link_id,report_ts
+        ) t
+        GROUP by route_id,link_id
+        )da
+
+    </select>
+    <!--
+        <select id="getBrokenAndDegradTaskTop" parameterType="com.wdkj.plugs.model.bo.NodeQualityTopQuery" resultType="com.wdkj.plugs.model.vo.VNodeQualityTop">
+            SELECT
+            node.probeId,
+            node.probeIp,
+            node.preIp,
+            node.curIp,
+            SUM(node.brokenDuration) brokenDuration,
+            SUM(node.degradationDuration) degradationDuration,
+            <if test="nodeQualityTopQuery.type == 1">
+                count(DISTINCT node.eventUuid) eventNum,
+            </if>
+            <if test="nodeQualityTopQuery.type == 2">
+                count(DISTINCT node.faultEventUuid) eventNum,
+            </if>
+            groupUniqArray (node.destIps ) destIps,
+            groupUniqArray (node.eventIds ) eventIds
+            from
+            ( select
+                ned.probeId,
+                ned.probeIp,
+                ned.preIp,
+                ned.curIp,
+                <if test="nodeQualityTopQuery.type == 1">
+                    ned.eventUuid,
+                </if>
+                <if test="nodeQualityTopQuery.type == 2">
+                    ned.faultEventUuid,
+                </if>
+                ned.brokenDuration,
+                ned.degradationDuration,
+                nc.destIps ,
+                nc.eventIds
+            from
+            (
+                select
+                    probe_id probeId,
+                    probe_ip probeIp,
+                    pre_ip preIp,
+                    cur_ip curIp,
+                    <if test="nodeQualityTopQuery.type == 1">
+                        event_uuid eventUuid,
+                        SUM(broken_event_time) brokenDuration,
+                        SUM(degradation_event_time) degradationDuration
+                    </if>
+                    <if test="nodeQualityTopQuery.type == 2">
+                        fault_event_uuid faultEventUuid,
+                        SUM(broken_fault_time) brokenDuration,
+                        SUM(degradation_fault_time) degradationDuration
+                    </if>
+                from
+                    node_event_data
+                <where>
+                    <if test="eventType != null">
+                      and  event_type = #{eventType}
+                    </if>
+                    <if test="nodeQualityTopQuery.orgIdList != null and nodeQualityTopQuery.orgIdList.size() > 0">
+                        and org_id IN
+                        <foreach collection="nodeQualityTopQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                            #{item}
+                        </foreach>
+                    </if>
+                    <if test="nodeQualityTopQuery.startTime!=null">
+                        <![CDATA[ AND #{nodeQualityTopQuery.startTime} < report_end_ts ]]>
+                        <![CDATA[ AND #{nodeQualityTopQuery.endTime} >= report_end_ts ]]>
+                    </if>
+                    <if test="nodeQualityTopQuery.type == 1">
+                        <if test="eventType == 2">
+                            and degradation_event_time >0
+                        </if>
+                        and event_uuid is not null and  event_uuid != 0
+                        GROUP BY 	probeId,probeIp,preIp, curIp,event_uuid
+                    </if>
+                    <if test="nodeQualityTopQuery.type == 2">
+                        and fault_event_uuid is not null and  fault_event_uuid != 0
+                        GROUP BY 	probeId,probeIp, preIp,curIp,fault_event_uuid
+                    </if>
+                </where>
+            ) ned
+             join (
+                select
+                event_uuid,
+                groupUniqArray ( DISTINCT dest_ip ) destIps,
+                <choose>
+                    <when test="nodeQualityTopQuery.type == 2">
+                        groupUniqArray(IF(is_fault == 1,event_id,null)) eventIds
+                    </when>
+                    <otherwise>
+                        groupUniqArray(event_id) eventIds
+                    </otherwise>
+                </choose>
+                from
+                 node_event_data_count
+                <where>
+                    <if test="nodeQualityTopQuery.startTime!=null">
+                        <![CDATA[ AND #{nodeQualityTopQuery.startTime} < report_end_ts ]]>
+                        <![CDATA[ AND #{nodeQualityTopQuery.endTime} >= report_end_ts ]]>
+                    </if>
+                    <if test="nodeQualityTopQuery.orgIdList != null and nodeQualityTopQuery.orgIdList.size() > 0">
+                        and org_id IN
+                        <foreach collection="nodeQualityTopQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                            #{item}
+                        </foreach>
+                    </if>
+                </where>
+                GROUP BY event_uuid
+            )nc ON
+            <if test="nodeQualityTopQuery.type == 1">
+                  ned.eventUuid = nc.event_uuid
+            </if>
+            <if test="nodeQualityTopQuery.type == 2">
+                  ned.faultEventUuid = nc.event_uuid
+            </if>
+
+            ) node
+            GROUP BY
+            node.probeId,
+            node.probeIp,
+            node.preIp,
+            node.curIp
+            <if test="eventType == 1">
+                ORDER BY brokenDuration desc
+            </if>
+            <if test="eventType == 2">
+                ORDER BY degradationDuration desc
+            </if>
+                LIMIT 5
+        </select>
+        -->
+    <!--<select id="getBrokenAndDegradTaskTop" parameterType="com.wdkj.plugs.model.bo.NodeQualityTopQuery" resultType="com.wdkj.plugs.model.vo.VNodeQualityTop">
+        SELECT
+        node.probeId,
+        node.probeIp,
+        node.preIp,
+        node.curIp,
+        node.nodeEventRouteId,
+        SUM(node.brokenDuration) brokenDuration,
+        SUM(node.degradationDuration) degradationDuration,
+        <if test="nodeQualityTopQuery.type == 1">
+            count(DISTINCT node.eventUuid) eventNum,
+        </if>
+        <if test="nodeQualityTopQuery.type == 2">
+            count(DISTINCT node.faultEventUuid) eventNum,
+        </if>
+        groupUniqArray (node.destIps ) destIps,
+        groupUniqArray (node.eventIds ) eventIds
+        from
+        ( select
+        ned.probeId,
+        ned.probeIp,
+        ned.preIp,
+        ned.curIp,
+        ned.nodeEventRouteId,
+        <if test="nodeQualityTopQuery.type == 1">
+            ned.eventUuid,
+        </if>
+        <if test="nodeQualityTopQuery.type == 2">
+            ned.faultEventUuid,
+        </if>
+        ned.brokenDuration,
+        ned.degradationDuration,
+        nc.destIps ,
+        nc.eventIds
+        from
+        (
+        select
+        probe_id probeId,
+        probe_ip probeIp,
+        pre_ip preIp,
+        cur_ip curIp,
+        node_event_route_id nodeEventRouteId,
+        <if test="nodeQualityTopQuery.type == 1">
+            event_uuid eventUuid,
+            SUM(broken_event_time) brokenDuration,
+            SUM(degradation_event_time) degradationDuration
+        </if>
+        <if test="nodeQualityTopQuery.type == 2">
+            fault_event_uuid faultEventUuid,
+            SUM(broken_fault_time) brokenDuration,
+            SUM(degradation_fault_time) degradationDuration
+        </if>
+        from
+        node_event_data
+        <where>
+            <if test="eventType != null">
+                and  event_type = #{eventType}
+            </if>
+            <if test="nodeQualityTopQuery.orgIdList != null and nodeQualityTopQuery.orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="nodeQualityTopQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="nodeQualityTopQuery.startTime!=null">
+                <![CDATA[ AND #{nodeQualityTopQuery.startTime} < report_end_ts ]]>
+                <![CDATA[ AND #{nodeQualityTopQuery.endTime} >= report_end_ts ]]>
+            </if>
+            <if test="nodeQualityTopQuery.type == 1">
+                <if test="eventType == 2">
+                    and degradation_event_time >0
+                </if>
+                and event_uuid is not null and  event_uuid != 0
+                GROUP BY 	probeId,probeIp,preIp, curIp,node_event_route_id,event_uuid
+            </if>
+            <if test="nodeQualityTopQuery.type == 2">
+                and fault_event_uuid is not null and  fault_event_uuid != 0
+                GROUP BY 	probeId,probeIp, preIp,curIp,node_event_route_id,fault_event_uuid
+            </if>
+        </where>
+        ) ned
+        join (
+        select
+        event_uuid,
+        groupUniqArray ( DISTINCT dest_ip ) destIps,
+        <choose>
+            <when test="nodeQualityTopQuery.type == 2">
+                groupUniqArray(IF(is_fault == 1,event_id,null)) eventIds
+            </when>
+            <otherwise>
+                groupUniqArray(event_id) eventIds
+            </otherwise>
+        </choose>
+        from
+        node_event_data_count
+        <where>
+            <if test="nodeQualityTopQuery.startTime!=null">
+                <![CDATA[ AND #{nodeQualityTopQuery.startTime} < report_end_ts ]]>
+                <![CDATA[ AND #{nodeQualityTopQuery.endTime} >= report_end_ts ]]>
+            </if>
+            <if test="nodeQualityTopQuery.orgIdList != null and nodeQualityTopQuery.orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="nodeQualityTopQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY event_uuid
+        )nc ON
+        <if test="nodeQualityTopQuery.type == 1">
+            ned.eventUuid = nc.event_uuid
+        </if>
+        <if test="nodeQualityTopQuery.type == 2">
+            ned.faultEventUuid = nc.event_uuid
+        </if>
+
+        ) node
+        GROUP BY
+        node.probeId,
+        node.probeIp,
+        node.preIp,
+        node.curIp,
+        node.nodeEventRouteId
+        <if test="eventType == 1">
+            ORDER BY brokenDuration desc
+        </if>
+        <if test="eventType == 2">
+            ORDER BY degradationDuration desc
+        </if>
+        LIMIT 5
+    </select>-->
+
+
+    <!--<select id="getBrokenAndDegradTaskTop" parameterType="com.wdkj.plugs.model.bo.NodeQualityTopQuery" resultType="com.wdkj.plugs.model.vo.VNodeQualityTop">
+        SELECT
+        max(brokenRunTime) brokenDuration,
+        max(degradationRunTime) degradationDuration,
+        if(brokenDuration>0,brokenDuration,0) + if(degradationDuration>0,degradationDuration,0) duration,
+        groupUniqArray(DISTINCT  linkId)  linkIds,
+        groupUniqArray(DISTINCT  routeId) routeId,
+        groupArray(brokenEventId) brokenEventIds,
+        groupArray(degradationEventId) degradationEventIds,
+        groupArray(degradationDelayEventId) degradationDelayEventIds
+        from(
+        SELECT
+        sum(brokenRunTime) brokenRunTime,
+        sum(degradationRunTime) degradationRunTime,
+        groupArray(DISTINCT  brokenEventId) brokenEventId,
+        groupArray(DISTINCT  degradationEventId) degradationEventId,
+        groupArray(DISTINCT  degradationDelayEventId) degradationDelayEventId,
+        groupUniqArray(DISTINCT  link_id) linkId,
+        groupUniqArray(DISTINCT  route_id) routeId
+        FROM (
+        SELECT
+        MAX (if(error_type == 1 and run_time > - 1, run_time, NULL) ) brokenRunTime,
+        MAX (if(error_type IN ( 2, 3, 4 ) and run_time > - 1, run_time, NULL) ) degradationRunTime,
+        <if test = "nodeQualityTopQuery.type == 1" >
+            groupUniqArray(IF ( error_type == 1 and event_id >0 and recover_flag=0 , event_id, null ))  AS brokenEventId,
+            groupUniqArray(IF ( error_type IN ( 2, 3, 4 ) and event_id >0, event_id, null ))  AS degradationEventId,
+            groupUniqArray(IF ( error_type IN ( 2, 3, 4 ) and delay_event_id >0 and delay_recover_flag >0, delay_event_id, null ))  AS degradationDelayEventId,
+        </if>
+        <if test = "nodeQualityTopQuery.type == 2" >
+            groupUniqArray(IF ( error_type == 1 and alarm_id>0  and recover_flag=0 , alarm_id, null ))  AS brokenEventId,
+            groupUniqArray(IF ( error_type IN ( 2, 3, 4 ) and alarm_id>0  and recover_flag=0 , alarm_id, null ))  AS degradationEventId,
+            groupUniqArray(IF ( error_type IN ( 2, 3, 4 ) and delay_alarm_id>0 and delay_recover_flag >0, delay_alarm_id, null ))  AS degradationDelayEventId,
+        </if>
+        link_id ,report_ts ,route_id
+        FROM task_run_time
+        WHERE
+        ( task_type = 0 OR task_type = 4 )
+        <if test = "nodeQualityTopQuery.type == 2" >
+            AND (alarm_id >0 OR delay_alarm_id>0)
+        </if>
+        <if test = "nodeQualityTopQuery.type == 1" >
+            AND (event_id >0 OR delay_event_id>0)
+        </if>
+        AND (recover_flag=0 OR delay_recover_flag=0)
+        <if test = "eventType == 1" >
+            AND error_type = 1
+        </if>
+        <if test = "eventType == 2" >
+            AND error_type IN ( 2, 3, 4 )
+        </if>
+        <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityTopQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityTopQuery.endTime})]]>
+        group by route_id,link_id,report_ts
+        ) t
+        GROUP by route_id,link_id
+        )da
+        GROUP by da.linkId
+        <if test = "eventType == 1" >
+            ORDER BY brokenDuration DESC
+        </if>
+        <if test = "eventType == 2" >
+            ORDER BY degradationDuration DESC
+        </if>
+        limit 5
+
+    </select>-->
+    <select id="getBrokenAndDegradTaskTop" parameterType="com.wdkj.plugs.model.bo.NodeQualityTopQuery" resultType="com.wdkj.plugs.model.vo.VNodeQualityTop">
+        SELECT
+        SUM ( IF ( has ( error_types, 1 ) AND FLAG == 0, 10, 0 ) ) brokenDuration,
+        SUM (IF( FLAG == 0, IF ( has ( error_types, 1 ), 0, 10 ), 0 )) degradationDuration,
+        groupUniqArray ( DISTINCT link_id ) linkIds,
+        <if test = "nodeQualityTopQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmId) eventIds
+        </if>
+        <if test = "nodeQualityTopQuery.type != 2" >
+            groupUniqArray (DISTINCT event_id ) eventIds
+        </if>
+        FROM
+        (
+        SELECT /*MAX
+        ( run_time ) run_time,*/
+        MAX ( recover_flag ) FLAG,
+        groupUniqArray ( DISTINCT event_id ) event_id,
+        groupUniqArray ( DISTINCT alarm_id ) alarmId,
+        groupUniqArray ( error_type ) error_types,
+        link_id
+        FROM
+        (
+        select
+        /*MAX( run_time ) run_time,*/
+        MIN ( IF ( true_run_time == 0, NULL, true_run_time ) ) run_time,
+        MAX ( recover_flag ) recover_flag,
+        event_id,
+        MAX ( alarm_id ) alarm_id,
+        MAX ( error_type ) error_type,
+        MAX ( link_id ) link_id,
+        MAX(task_type) taskType  ,
+        report_ts
+        FROM link_run_time_data
+        <where>
+            ( task_type = 0 OR task_type = 4 )
+            <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityTopQuery.startTime})]]>
+            <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityTopQuery.endTime})]]>
+            <if test="nodeQualityTopQuery.taskIds != null and nodeQualityTopQuery.taskIds.size() > 0">
+                and task_id IN
+                <foreach collection="nodeQualityTopQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="nodeQualityTopQuery.orgIdList != null and nodeQualityTopQuery.orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="nodeQualityTopQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        group by event_id ,report_ts
+        ) t
+        WHERE
+        ( taskType = 0 OR taskType = 4 )
+        AND recover_flag = 0
+        <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityTopQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityTopQuery.endTime})]]>
+        GROUP BY
+        report_ts,
+        link_id
+        )
+        <if test = "nodeQualityTopQuery.type == 2" >
+            WHERE
+            has(alarmId,-1) = 0 or LENGTH(alarmId)>1
+            and FLAG = 0
+        </if>
+        GROUP BY
+        link_id
+        <if test = "eventType == 1" >
+            ORDER BY brokenDuration DESC
+        </if>
+        <if test = "eventType == 2" >
+            ORDER BY degradationDuration DESC
+        </if>
+        /*limit 5*/
+
+    </select>
+
+
+    <select id="getBrokenAndDegradTaskTopTemp" parameterType="com.wdkj.plugs.model.bo.NodeQualityTopQuery" resultType="com.wdkj.plugs.model.vo.VNodeQualityTop">
+        select
+        linkId linkIds,
+        SUM ( IF ( has ( error_types, 1 ), 10 , 0 ) ) brokenDuration,
+        SUM (IF ( has ( error_types, 1 ), 0, 10)) degradationDuration,
+        <if test = "nodeQualityTopQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmIds2) eventIds
+        </if>
+        <if test = "nodeQualityTopQuery.type != 2" >
+            groupUniqArray (DISTINCT eventIds ) eventIds
+        </if>
+        from(
+        SELECT
+        max(m_link_id) linkId,
+        t_link_id,
+        groupUniqArray (event_id ) eventIds,
+        groupUniqArray (alarm_id ) alarmIds2,
+        groupUniqArray(error_type) error_types
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4))
+        and
+        <![CDATA[ t.report_ts > toUnixTimestamp(#{nodeQualityTopQuery.startTime})]]>
+        <![CDATA[AND t.report_ts <= toUnixTimestamp(#{nodeQualityTopQuery.endTime})]]>
+        <if test="nodeQualityTopQuery.taskIds != null and nodeQualityTopQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityTopQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityTopQuery.orgIdList != null and nodeQualityTopQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityTopQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0)
+        GROUP BY
+        t_link_id
+        )
+        <if test = "nodeQualityTopQuery.type == 2" >
+            WHERE
+            has(alarmIds2,-1) = 0 or LENGTH(alarmIds2)>1
+        </if>
+        group by linkId
+        <if test = "eventType == 1" >
+            ORDER BY brokenDuration DESC
+        </if>
+        <if test = "eventType == 2" >
+            ORDER BY degradationDuration DESC
+        </if>
+        /*limit 5*/
+
+    </select>
+
+
+
+    <select id="getBrokenTaskBrokenAndDegradTaskTop" parameterType="com.wdkj.plugs.model.bo.NodeQualityTopQuery" resultType="com.wdkj.plugs.model.vo.VNodeQualityTop">
+
+        select
+        linkId linkIds,
+        count()*10 brokenDuration,
+        <if test = "nodeQualityTopQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmIds) eventIds
+        </if>
+        <if test = "nodeQualityTopQuery.type != 2" >
+            groupUniqArray (DISTINCT eventIds ) eventIds
+        </if>
+        from (
+        SELECT
+        max(m_link_id) linkId,
+        COUNT ( * ) *10 brokenDuration,
+        groupUniqArray (event_id) eventIds,
+        groupUniqArray (alarm_id) alarmIds,
+        max(recover_flag) recover_flag
+        FROM
+        (
+        SELECT
+        m_link_id,
+        recover_flag,
+        event_id,
+        alarm_id,
+        t_link_id,
+        org_id,
+        task_id,
+        report_ts,
+        error_type
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4))
+        and
+        t.error_type = 1
+        <![CDATA[AND t.report_ts > toUnixTimestamp(#{nodeQualityTopQuery.startTime})]]>
+        <![CDATA[AND t.report_ts <= toUnixTimestamp(#{nodeQualityTopQuery.endTime})]]>
+        <if test="nodeQualityTopQuery.taskIds != null and nodeQualityTopQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityTopQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityTopQuery.orgIdList != null and nodeQualityTopQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityTopQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0) lrtd
+        )
+        GROUP BY
+        t_link_id
+        )
+        <if test = "nodeQualityTopQuery.type == 2" >
+            WHERE
+            has(alarmIds,-1) = 0 or LENGTH(alarmIds)>1
+            and recover_flag = 0
+        </if>
+        group by linkId
+        ORDER BY brokenDuration DESC
+
+    </select>
+
+    <select id="getDegradationTaskBrokenAndDegradTaskTop" parameterType="com.wdkj.plugs.model.bo.NodeQualityTopQuery" resultType="com.wdkj.plugs.model.vo.VNodeQualityTop">
+        select
+        linkId,
+        count() *10 degradationDuration,
+        <if test = "nodeQualityTopQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmIds) eventIds
+        </if>
+        <if test = "nodeQualityTopQuery.type != 2" >
+            groupUniqArray (DISTINCT eventIds ) eventIds
+        </if>
+        from(
+        SELECT
+        max(m_link_id) linkId,
+        t_link_id,
+        groupUniqArray (event_id ) eventIds,
+        groupUniqArray (alarm_id ) alarmIds,
+        min(error_type) error_type2,
+        max(recover_flag) recover_flag
+        FROM
+        (
+        SELECT
+        m_link_id,
+        t_link_id,
+        event_id,
+        alarm_id,
+        recover_flag ,
+        error_type,
+        report_ts,
+        task_id,
+        org_id
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4))
+        and
+        <![CDATA[ t.report_ts > toUnixTimestamp(#{nodeQualityTopQuery.startTime})]]>
+        <![CDATA[AND t.report_ts <= toUnixTimestamp(#{nodeQualityTopQuery.endTime})]]>
+        <if test="nodeQualityTopQuery.taskIds != null and nodeQualityTopQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityTopQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityTopQuery.orgIdList != null and nodeQualityTopQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityTopQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0) lrtd
+        )
+        GROUP BY
+        t_link_id
+        HAVING error_type2 &lt;&gt;1
+        )
+        <if test = "nodeQualityTopQuery.type == 2" >
+            WHERE
+            has(alarmIds,-1) = 0 or LENGTH(alarmIds)>1
+            and recover_flag = 0
+        </if>
+        group by linkId
+        ORDER BY degradationDuration DESC
+
+    </select>
+    <!--
+    <select id="getTaskAnalysisList" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+                node.probeId,
+                node.probeIp,
+                node.preIp,
+                node.curIp,
+                SUM( node.brokenDuration ) brokenDuration,
+                SUM( node.degradationDuration ) degradationDuration,
+            <if test="nodeQualityListQuery.type == 1">
+                count(DISTINCT if(node.eventType == 1, node.eventUuid,null)) eventNum,
+                COUNT(DISTINCT if(node.eventType == 2 and node.degradationDuration >0, node.eventUuid,null)) degradationEventNum,
+            </if>
+            <if test="nodeQualityListQuery.type == 2">
+                count(DISTINCT if(node.eventType == 1, node.faultEventUuid,null)) eventNum,
+                COUNT(DISTINCT if(node.eventType == 2, node.faultEventUuid,null)) degradationEventNum,
+            </if>
+
+                groupUniqArray (node.destIps ) destIps,
+                groupUniqArray (node.eventIds ) eventIds,
+                SUM(node.brokenDuration) + SUM(node.degradationDuration) qualityDuration
+       FROM
+            ( select
+                ned.probeId,
+                ned.probeIp,
+                ned.preIp,
+                ned.curIp,
+                ned.brokenDuration,
+                ned.degradationDuration,
+                nc.destIps,
+                <if test="nodeQualityListQuery.type == 1">
+                    ned.eventUuid,
+                </if>
+                <if test="nodeQualityListQuery.type == 2">
+                    ned.faultEventUuid,
+                </if>
+                ned.eventType,
+                nc.eventIds
+            from
+            (
+                select
+                    probe_ip probeIp,
+                    probe_id  probeId,
+                    pre_ip preIp,
+                    cur_ip curIp,
+                    event_type eventType,
+                    <if test="nodeQualityListQuery.type == 1">
+                        event_uuid eventUuid,
+                        SUM(IF( event_type == 1,broken_event_time, 0 )) brokenDuration,
+                        SUM(IF( event_type == 2,degradation_event_time, 0 )) degradationDuration
+                    </if>
+                    <if test="nodeQualityListQuery.type == 2">
+                        fault_event_uuid faultEventUuid,
+                        SUM(IF( event_type == 1,broken_fault_time, 0 )) brokenDuration,
+                        SUM(IF( event_type == 2,degradation_fault_time, 0 )) degradationDuration
+                    </if>
+                from
+                  node_event_data
+                where 1 = 1
+                <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+                    and org_id IN
+                    <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                        #{item}
+                    </foreach>
+                </if>
+                <if test="nodeQualityListQuery.startTime!=null">
+                    <![CDATA[ AND #{nodeQualityListQuery.startTime} < report_end_ts ]]>
+                    <![CDATA[ AND #{nodeQualityListQuery.endTime} >= report_end_ts ]]>
+                </if>
+                <if test="nodeQualityListQuery.keyWord != null and nodeQualityListQuery.keyWord != ''">
+                    and (
+                        probeIp like CONCAT('%',#{nodeQualityListQuery.keyWord},'%')
+                    or preIp like CONCAT('%',#{nodeQualityListQuery.keyWord},'%')
+                    or curIp like CONCAT('%',#{nodeQualityListQuery.keyWord},'%')
+                    )
+                </if>
+                <if test="nodeQualityListQuery.type == 1">
+                    and event_uuid is not null  and  event_uuid != 0
+                    GROUP BY probe_ip,
+                    probe_id,
+                    pre_ip,
+                    cur_ip,
+                    event_type,
+                    event_uuid
+                </if>
+                <if test="nodeQualityListQuery.type == 2">
+                    and fault_event_uuid is not null  and  fault_event_uuid != 0
+                    GROUP BY probe_ip,
+                    probe_id,
+                    pre_ip,
+                    cur_ip,
+                    event_type,
+                    fault_event_uuid
+                </if>
+            ) ned
+       join (
+                select
+                event_uuid,
+                groupUniqArray ( DISTINCT dest_ip ) destIps,
+                <choose>
+                    <when test="nodeQualityListQuery.type == 2">
+                        groupUniqArray(IF(is_fault == 1,event_id,null)) eventIds
+                    </when>
+                    <otherwise>
+                        groupUniqArray(event_id) eventIds
+                    </otherwise>
+                </choose>
+                from
+                node_event_data_count
+                <where>
+                    <if test="nodeQualityListQuery.startTime!=null">
+	                    <![CDATA[ AND #{nodeQualityListQuery.startTime} < report_end_ts ]]>
+	                    <![CDATA[ AND #{nodeQualityListQuery.endTime} >= report_end_ts ]]>
+	                </if>
+                    <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+                        and org_id IN
+                        <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                            #{item}
+                        </foreach>
+                    </if>
+	            </where>
+                GROUP BY event_uuid
+                )nc  on
+            <if test="nodeQualityListQuery.type == 1">
+                ned.eventUuid = nc.event_uuid
+            </if>
+            <if test="nodeQualityListQuery.type == 2">
+                ned.faultEventUuid = nc.event_uuid
+            </if>
+            ) node
+            GROUP BY
+            node.probeId,
+            node.probeIp,
+            node.preIp,
+            node.curIp
+        <if test="nodeQualityListQuery.orderStr != null and nodeQualityListQuery.orderStr != ''">
+            ORDER BY ${nodeQualityListQuery.orderStr}
+        </if>
+    </select>
+    -->
+
+
+    <!--<select id="getTaskAnalysisList" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+        node.probeId,
+        node.probeIp,
+        node.preIp,
+        node.curIp,
+        node.nodeEventRouteId,
+        SUM( node.brokenDuration ) brokenDuration,
+        SUM( node.degradationDuration ) degradationDuration,
+        <if test="nodeQualityListQuery.type == 1">
+            count(DISTINCT if(node.eventType == 1, node.eventUuid,null)) eventNum,
+            COUNT(DISTINCT if(node.eventType == 2 and node.degradationDuration >0, node.eventUuid,null)) degradationEventNum,
+        </if>
+        <if test="nodeQualityListQuery.type == 2">
+            count(DISTINCT if(node.eventType == 1, node.faultEventUuid,null)) eventNum,
+            COUNT(DISTINCT if(node.eventType == 2, node.faultEventUuid,null)) degradationEventNum,
+        </if>
+
+        groupUniqArray (node.destIps ) destIps,
+        groupUniqArray (node.eventIds ) eventIds,
+        SUM(node.brokenDuration) + SUM(node.degradationDuration) qualityDuration
+        FROM
+        ( select
+        ned.probeId,
+        ned.probeIp,
+        ned.preIp,
+        ned.curIp,
+        ned.nodeEventRouteId,
+        ned.brokenDuration,
+        ned.degradationDuration,
+        nc.destIps,
+        <if test="nodeQualityListQuery.type == 1">
+            ned.eventUuid,
+        </if>
+        <if test="nodeQualityListQuery.type == 2">
+            ned.faultEventUuid,
+        </if>
+        ned.eventType,
+        nc.eventIds
+        from
+        (
+        select
+        probe_ip probeIp,
+        probe_id  probeId,
+        pre_ip preIp,
+        cur_ip curIp,
+        node_event_route_id nodeEventRouteId,
+        event_type eventType,
+        <if test="nodeQualityListQuery.type == 1">
+            event_uuid eventUuid,
+            SUM(IF( event_type == 1,broken_event_time, 0 )) brokenDuration,
+            SUM(IF( event_type == 2,degradation_event_time, 0 )) degradationDuration
+        </if>
+        <if test="nodeQualityListQuery.type == 2">
+            fault_event_uuid faultEventUuid,
+            SUM(IF( event_type == 1,broken_fault_time, 0 )) brokenDuration,
+            SUM(IF( event_type == 2,degradation_fault_time, 0 )) degradationDuration
+        </if>
+        from
+        node_event_data
+        where 1 = 1
+        <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityListQuery.startTime!=null">
+            <![CDATA[ AND #{nodeQualityListQuery.startTime} < report_end_ts ]]>
+            <![CDATA[ AND #{nodeQualityListQuery.endTime} >= report_end_ts ]]>
+        </if>
+        <if test="nodeQualityListQuery.keyWord != null and nodeQualityListQuery.keyWord != ''">
+            and (
+            probeIp like CONCAT('%',#{nodeQualityListQuery.keyWord},'%')
+            or preIp like CONCAT('%',#{nodeQualityListQuery.keyWord},'%')
+            or curIp like CONCAT('%',#{nodeQualityListQuery.keyWord},'%')
+            )
+        </if>
+        <if test="nodeQualityListQuery.type == 1">
+            and event_uuid is not null  and  event_uuid != 0
+            GROUP BY probe_ip,
+            probe_id,
+            pre_ip,
+            cur_ip,
+            node_event_route_id,
+            event_type,
+            event_uuid
+        </if>
+        <if test="nodeQualityListQuery.type == 2">
+            and fault_event_uuid is not null  and  fault_event_uuid != 0
+            GROUP BY probe_ip,
+            probe_id,
+            pre_ip,
+            cur_ip,
+            node_event_route_id,
+            event_type,
+            fault_event_uuid
+        </if>
+        ) ned
+        join (
+        select
+        event_uuid,
+        groupUniqArray ( DISTINCT dest_ip ) destIps,
+        <choose>
+            <when test="nodeQualityListQuery.type == 2">
+                groupUniqArray(IF(is_fault == 1,event_id,null)) eventIds
+            </when>
+            <otherwise>
+                groupUniqArray(event_id) eventIds
+            </otherwise>
+        </choose>
+        from
+        node_event_data_count
+        <where>
+            <if test="nodeQualityListQuery.startTime!=null">
+                <![CDATA[ AND #{nodeQualityListQuery.startTime} < report_end_ts ]]>
+                <![CDATA[ AND #{nodeQualityListQuery.endTime} >= report_end_ts ]]>
+            </if>
+            <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY event_uuid
+        )nc  on
+        <if test="nodeQualityListQuery.type == 1">
+            ned.eventUuid = nc.event_uuid
+        </if>
+        <if test="nodeQualityListQuery.type == 2">
+            ned.faultEventUuid = nc.event_uuid
+        </if>
+        ) node
+        GROUP BY
+        node.probeId,
+        node.probeIp,
+        node.preIp,
+        node.curIp,
+        node.nodeEventRouteId
+        <if test="nodeQualityListQuery.orderStr != null and nodeQualityListQuery.orderStr != ''">
+            ORDER BY ${nodeQualityListQuery.orderStr}
+        </if>
+
+    </select>-->
+
+    <!--<select id="getTaskAnalysisList" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        SELECT
+        max(brokenRunTime) brokenDuration,
+        max(degradationRunTime) degradationDuration,
+        if(brokenDuration>0,brokenDuration,0) + if(degradationDuration>0,degradationDuration,0) qualityDuration,
+        groupUniqArray(DISTINCT  linkId) linkIds,
+        groupUniqArray(DISTINCT  routeId) routeId,
+        groupArray(brokenEventId) brokenEventIds,
+        groupArray(degradationEventId) degradationEventIds,
+        groupArray(degradationDelayEventId) degradationDelayEventIds
+        from(
+        SELECT
+        sum(brokenRunTime) brokenRunTime,
+        sum(degradationRunTime) degradationRunTime,
+        groupArray(DISTINCT  brokenEventId) brokenEventId,
+        groupArray(DISTINCT  degradationEventId) degradationEventId,
+        groupArray(DISTINCT  degradationDelayEventId) degradationDelayEventId,
+        groupUniqArray(DISTINCT  link_id) linkId,
+        groupUniqArray(DISTINCT  route_id) routeId
+        FROM (
+        SELECT
+        MAX (if(error_type == 1 and run_time > - 1, run_time, NULL) ) brokenRunTime,
+        MAX (if(error_type IN ( 2, 3, 4 ) and run_time > - 1, run_time, NULL) ) degradationRunTime,
+        <if test = "nodeQualityListQuery.type == 1" >
+            groupUniqArray(IF ( error_type == 1 and event_id >0 and recover_flag=0 , event_id, 0 ))  AS brokenEventId,
+            groupUniqArray(IF ( error_type IN ( 2, 3, 4 ) and event_id >0, event_id, 0 ))  AS degradationEventId,
+            groupUniqArray(IF ( error_type IN ( 2, 3, 4 ) and delay_event_id >0 and delay_recover_flag >0, delay_event_id, 0 ))  AS degradationDelayEventId,
+        </if>
+        <if test = "nodeQualityListQuery.type == 2" >
+            groupUniqArray(IF ( error_type == 1 and alarm_id>0  and recover_flag=0 , alarm_id, 0 ))  AS brokenEventId,
+            groupUniqArray(IF ( error_type IN ( 2, 3, 4 ) and alarm_id>0  and recover_flag=0 , alarm_id, 0 ))  AS degradationEventId,
+            groupUniqArray(IF ( error_type IN ( 2, 3, 4 ) and delay_alarm_id>0 and delay_recover_flag >0, delay_alarm_id, 0 ))  AS degradationDelayEventId,
+        </if>
+
+        link_id ,report_ts ,route_id
+        FROM task_run_time
+        WHERE
+        ( task_type = 0 OR task_type = 4 )
+        <if test = "nodeQualityListQuery.type == 2" >
+            AND (alarm_id >0 OR delay_alarm_id>0)
+        </if>
+        <if test = "nodeQualityListQuery.type == 1" >
+            AND (event_id >0 OR delay_event_id>0)
+        </if>
+        AND (recover_flag=0 OR delay_recover_flag=0)
+        <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityListQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityListQuery.endTime})]]>
+        group by route_id,link_id,report_ts
+        ) t
+        GROUP by route_id,link_id
+        )da
+        GROUP by da.linkId
+        <if test = " nodeQualityListQuery.orderStr != null and nodeQualityListQuery.orderStr != ''" >
+            ORDER BY ${nodeQualityListQuery.orderStr}
+        </if>
+
+    </select>-->
+    <select id="getTaskAnalysisList" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        SELECT
+        SUM ( IF ( has ( error_types, 1 ) AND FLAG == 0, mRunTime , 0 ) ) brokenDuration,
+        SUM (IF( FLAG == 0, IF ( has ( error_types, 1 ), 0, mRunTime  ), 0 )) degradationDuration,
+        groupUniqArray ( DISTINCT link_id ) linkIds,
+        <if test = "nodeQualityListQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmId) eventIds
+        </if>
+        <if test = "nodeQualityListQuery.type != 2" >
+            groupUniqArray (DISTINCT event_id ) eventIds
+        </if>
+        FROM
+        (
+        SELECT
+        MAX ( recover_flag ) FLAG,
+        groupUniqArray ( DISTINCT event_id ) event_id,
+        groupUniqArray ( DISTINCT alarm_id ) alarmId,
+        groupUniqArray ( error_type ) error_types,
+        min(mRunTime) mRunTime,
+        link_id
+        FROM
+        (
+        select
+        Min ( IF ( true_run_time == 0, NULL, true_run_time ) ) mrun_time,
+        MAX ( recover_flag ) recover_flag,
+        event_id,
+        MAX ( alarm_id ) alarm_id,
+        MAX ( error_type ) error_type,
+        MAX ( link_id ) link_id,
+        MAX(task_type) taskType  ,
+        sum(run_time) mRunTime,
+        report_ts
+        FROM link_run_time_data
+        <where>
+            ( task_type = 0 OR task_type = 4 )
+            <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityListQuery.startTime})]]>
+            <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityListQuery.endTime})]]>
+            <if test="nodeQualityListQuery.taskIds != null and nodeQualityListQuery.taskIds.size() > 0">
+                and task_id IN
+                <foreach collection="nodeQualityListQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        group by
+        event_id ,
+        report_ts
+        ) t
+        WHERE
+        ( taskType = 0 OR taskType = 4 )
+        AND recover_flag = 0
+        <![CDATA[AND report_ts > toUnixTimestamp(#{nodeQualityListQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{nodeQualityListQuery.endTime})]]>
+        GROUP BY
+        report_ts,
+        link_id
+        )
+        <if test = "nodeQualityListQuery.type == 2" >
+            WHERE
+            has(alarmId,-1) = 0 or LENGTH(alarmId)>1
+            and FLAG = 0
+        </if>
+        GROUP BY
+        link_id
+
+    </select>
+
+
+    <select id="getTaskAnalysisListTemp" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+        linkId linkIds,
+        SUM ( IF ( has ( error_types, 1 ), 10 , 0 ) ) brokenDuration,
+        SUM (IF ( has ( error_types, 1 ), 0, 10)) degradationDuration
+        from(
+        SELECT
+        max(m_link_id) linkId,
+        t_link_id,
+        groupUniqArray(error_type) error_types
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        /*max(org_id) AS org_id,*/
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+
+        FROM link_run_time_data t
+        WHERE
+        t.task_type = 0
+        and t.report_ts > #{startTime}
+        AND #{endTime} >= t.report_ts
+        <if test="nodeQualityListQuery.taskIds != null and nodeQualityListQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityListQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0)
+        <if test = "nodeQualityListQuery.type == 2" >
+            WHERE
+            alarm_id > -1
+        </if>
+        GROUP BY
+        t_link_id
+
+        )
+        group by linkId
+
+    </select>
+
+
+    <select id="getTaskAnalysisListTempOptimize" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfoOptimize">
+        SELECT
+        linkId,
+        sumIf(t_run_time, t_error_types = 1) AS brokenDuration,
+        if(
+        has(groupUniqArrayIf(t_error_types, t_error_types IN (2,3)), 2)
+        AND has(groupUniqArrayIf(t_error_types, t_error_types IN (2,3)), 3),
+        -- 同时存在 2 和 3,则取最大值
+        greatest(
+        sumIf(t_run_time, t_error_types = 2),
+        sumIf(t_run_time, t_error_types = 3)
+        ),
+        -- 不同时存在 2 和 3
+        sumIf(t_run_time, t_error_types IN (2,3))
+        ) AS degradationDuration,
+        sumIf(t_run_time, t_error_types = 2) AS delayDuration,
+        sumIf(t_run_time, t_error_types = 3) AS packLossDuration,
+        arrayDistinct(arrayFlatten(groupArray(event_alarm_ids))) AS eventAlarmIds,
+        arrayDistinct(arrayFlatten(groupArrayIf(event_alarm_ids, t_error_types = 1))) AS brokenIds,
+        arrayDistinct(arrayFlatten(groupArrayIf(event_alarm_ids, t_error_types = 2))) AS delayIds,
+        arrayDistinct(arrayFlatten(groupArrayIf(event_alarm_ids, t_error_types = 3))) AS packLossIds,
+        groupUniqArray(task_ids) AS taskids
+        FROM
+        (
+        SELECT
+        max(m_link_id) AS linkId,t_link_id,sum(run_time) AS t_run_time,
+        error_type AS t_error_types,
+        <if test = "nodeQualityListQuery.type != 2" >
+            groupUniqArray(event_id)as event_alarm_ids,
+        </if>
+        <if test = "nodeQualityListQuery.type == 2" >
+            groupUniqArray(alarm_id) as event_alarm_ids,
+        </if>
+        groupUniqArray(task_id) AS task_ids
+        FROM
+        (
+        SELECT
+        max(link_id) AS m_link_id,max(time_link_id) AS t_link_id,
+        max(alarm_id) AS alarm_id,max(event_id) AS event_id,
+        max(error_type) AS error_type,max(true_run_time) AS run_time,
+        max(task_id) AS task_id
+        FROM link_run_time_data t
+        WHERE
+        (t.task_type = 0 OR t.task_type = 4)
+        AND t.report_ts > #{startTime}
+        AND #{endTime} >= t.report_ts
+        <if test="nodeQualityListQuery.taskIds != null and nodeQualityListQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityListQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING max(recover_flag) = 0
+        )
+        <if test = "nodeQualityListQuery.type == 2" >
+            WHERE
+            alarm_id > -1
+        </if>
+        GROUP BY t_link_id,error_type
+        )
+        GROUP BY linkId
+
+    </select>
+
+
+    <select id="getBrokenTaskAnalysisList" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+        linkId linkIds,
+        count()*10 brokenDuration,
+        <if test = "nodeQualityListQuery.type == 2" >
+            groupUniqArray (DISTINCT alarmIds) eventIds
+        </if>
+        <if test = "nodeQualityListQuery.type != 2" >
+            groupUniqArray (DISTINCT eventIds ) eventIds
+        </if>
+        from (
+        SELECT
+        max(m_link_id) linkId,
+        COUNT ( * ) *10 brokenDuration,
+        groupUniqArray (event_id) eventIds,
+        groupUniqArray (alarm_id) alarmIds,
+        max(recover_flag) recover_flag
+        FROM
+        (
+        SELECT
+        m_link_id,
+        recover_flag,
+        event_id,
+        alarm_id,
+        t_link_id,
+        org_id,
+        task_id,
+        report_ts,
+        error_type
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4))
+        and
+        t.error_type = 1
+        <![CDATA[AND t.report_ts > toUnixTimestamp(#{nodeQualityListQuery.startTime})]]>
+        <![CDATA[AND t.report_ts <= toUnixTimestamp(#{nodeQualityListQuery.endTime})]]>
+        <if test="nodeQualityListQuery.taskIds != null and nodeQualityListQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityListQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0) lrtd
+        )
+        GROUP BY
+        t_link_id
+        )
+        <if test = "nodeQualityListQuery.type == 2" >
+            WHERE
+            has(alarmIds,-1) = 0 or LENGTH(alarmIds)>1
+            and recover_flag = 0
+        </if>
+        group by linkId
+    </select>
+    <select id="getDegradationTaskAnalysisList" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfo">
+        select
+        linkId,
+        count() *10 degradationDuration,
+        --         <if test = "nodeQualityListQuery.type == 2" >
+        groupUniqArray (DISTINCT alarmIds) eventIds,
+        --         </if>
+        --         <if test = "nodeQualityListQuery.type != 2" >
+        groupUniqArray (DISTINCT eventIds ) alarmIds
+        --         </if>
+        from(
+        SELECT
+        max(m_link_id) linkId,
+        t_link_id,
+        groupUniqArray (event_id ) eventIds,
+        groupUniqArray (alarm_id ) alarmIds,
+        min(error_type) error_type2,
+        max(recover_flag) recover_flag
+        FROM
+        (
+        SELECT
+        m_link_id,
+        t_link_id,
+        event_id,
+        alarm_id,
+        recover_flag ,
+        error_type,
+        report_ts,
+        task_id,
+        org_id
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4))
+        and
+        <![CDATA[ t.report_ts > toUnixTimestamp(#{nodeQualityListQuery.startTime})]]>
+        <![CDATA[AND t.report_ts <= toUnixTimestamp(#{nodeQualityListQuery.endTime})]]>
+        <if test="nodeQualityListQuery.taskIds != null and nodeQualityListQuery.taskIds.size() > 0">
+            and t.task_id IN
+            <foreach collection="nodeQualityListQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityListQuery.orgIdList != null and nodeQualityListQuery.orgIdList.size() > 0">
+            and t.org_id IN
+            <foreach collection="nodeQualityListQuery.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0) lrtd
+        )
+        GROUP BY
+        t_link_id
+        HAVING error_type2 &lt;&gt;1
+        )
+        <if test = "nodeQualityListQuery.type == 2" >
+            WHERE
+            has(alarmIds,-1) = 0 or LENGTH(alarmIds)>1
+        </if>
+        group by linkId
+    </select>
+</mapper>

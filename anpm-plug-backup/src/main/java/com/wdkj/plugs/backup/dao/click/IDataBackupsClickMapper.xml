@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.backup.dao.click.IDataBackupsClickMapper">
+
+    <select id="getAllClickView" resultType="java.util.Map">
+        SELECT
+            name AS name,
+            create_table_query AS ddl
+        FROM
+            system.tables
+        WHERE
+            database = 'anpm_data'
+          AND name LIKE 'v_%'
+
+    </select>
+
+</mapper>

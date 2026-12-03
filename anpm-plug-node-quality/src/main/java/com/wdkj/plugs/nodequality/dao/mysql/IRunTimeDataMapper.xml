@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.nodequality.dao.mysql.IRunTimeDataDao">
+
+    <select id="getRunTimeDataList" resultType="com.wdkj.plugs.model.po.RunTimeDataPo">
+        select
+            data_id dataId ,
+               event_id_str eventIds,
+               alarm_id_str alarmIds,
+               pack_loss_duration packLossDuration,
+               broken_duration brokenDuration ,
+               delay_duration delayDuration ,
+               alarm_pack_loss_duration alarmPackLossDuration ,
+               alarm_broken_duration alarmBrokenDuration ,
+               alarm_delay_duration alarmDelayDuration ,
+               degradation_duration degradationDuration,
+               alarm_degradation_duration alarmDegradationDuration
+
+        from
+
+run_time_data r
+where r.type = #{type}
+
+    <![CDATA[ and r.end_time > #{startTime} ]]>
+    <![CDATA[ and r.end_time <= #{endTime} ]]>
+    </select>
+
+
+    <select id="findExtractNodeQualityData" resultType="com.wdkj.plugs.model.vo.VNodeQualityInfoOptimize">
+        select
+            link_id linkId ,
+            sum(broken_duration) brokenDuration,
+            sum(delay_duration) delayDuration,
+            sum(pack_loss_duration) packLossDuration,
+            sum(degradation_duration) degradationDuration ,
+            string_agg(DISTINCT NULLIF(broken_ids, ''), ',') as brokenIds,
+            string_agg(DISTINCT NULLIF(delay_ids, ''), ',') as delayIds,
+            string_agg(DISTINCT NULLIF(pack_loss_ids, ''), ',') as packLossIds,
+            string_agg(DISTINCT NULLIF(task_ids, ''), ',') as taskIds,
+            string_agg(DISTINCT NULLIF(event_alarm_ids, ''), ',') as eventAlarmIds
+        from
+            extract_node_quality_data r
+        where r.type = #{type}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id IN
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[ and r.end_time > #{startTime} ]]>
+        <![CDATA[ and r.end_time <= #{endTime} ]]>
+        group by link_id
+    </select>
+
+</mapper>

@@ -1,0 +1,378 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.testspeed.dao.TestSpeedServerDao">
+
+    <select id="getPageList" resultType="com.wdkj.plugs.model.vo.TestSpeedServerConfigureVo">
+        select
+        ts."id",
+        ts."name",
+        ts."server_ip" as "serverIp",
+        ts."server_port" as "serverPort",
+        ts."server_code" as "serverCode",
+        ts."remarks" ,
+        ts."org_id" as "orgId",
+        so."org_name" as "orgName",
+        ts.period,
+        ts.status,
+        ts.fn_key as "fnKey"
+        FROM
+        testspeed_server ts
+        LEFT JOIN sys_org so on so.id = ts.org_id
+        <where>
+            ts.del_flag = 0
+            <if test="testSpeedServerConfigureQuery.orgIds != null and testSpeedServerConfigureQuery.orgIds.size() > 0">
+                and ts.org_id in
+                <foreach collection="testSpeedServerConfigureQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="testSpeedServerConfigureQuery.userId != null ">
+                and ts.creator_id = #{testSpeedServerConfigureQuery.userId}
+            </if>
+            <if test="testSpeedServerConfigureQuery.orgId != null ">
+                and ts.org_id = #{testSpeedServerConfigureQuery.orgId}
+            </if>
+            <if test="testSpeedServerConfigureQuery.keyWords != null and testSpeedServerConfigureQuery.keyWords != ''">
+                and (
+                ts.name like CONCAT('%',#{testSpeedServerConfigureQuery.keyWords},'%')
+                or ts.server_ip like CONCAT('%',#{testSpeedServerConfigureQuery.keyWords},'%')
+                )
+            </if>
+            <if test="testSpeedServerConfigureQuery.status != null">
+                and ts.status = #{testSpeedServerConfigureQuery.status}
+            </if>
+        </where>
+        order BY ts.create_time desc
+    </select>
+
+
+
+    <!-- 新增 -->
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.TestSpeedServerConfigure" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into testspeed_server
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                name,
+            </if>
+            <if test="serverIp != null">
+                server_ip,
+            </if>
+            <if test="serverPort != null">
+                server_port,
+            </if>
+            <if test="serverCode != null">
+                server_code,
+            </if>
+            <if test="remarks != null">
+                remarks,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="period != null">
+                period,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="delFlag != null">
+                del_flag,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="serverIp != null">
+                #{serverIp},
+            </if>
+            <if test="serverPort != null">
+                #{serverPort},
+            </if>
+            <if test="serverCode != null">
+                #{serverCode},
+            </if>
+            <if test="remarks != null">
+                #{remarks},
+            </if>
+            <if test="orgId != null">
+                #{orgId},
+            </if>
+            <if test="period != null">
+                #{period},
+            </if>
+            <if test="status != null">
+                #{status},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+            <if test="delFlag != null">
+                #{delFlag},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 更新 -->
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.TestSpeedServerConfigure">
+        update testspeed_server
+        <set>
+            <if test="name != null">
+                "name" = #{name},
+            </if>
+            <if test="serverIp != null">
+                server_ip = #{serverIp},
+            </if>
+            <if test="serverPort != null">
+                server_port = #{serverPort},
+            </if>
+            <if test="serverCode != null">
+                server_code = #{serverCode},
+            </if>
+            <if test="remarks != null">
+                remarks = #{remarks},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId},
+            </if>
+            <if test="period != null">
+                period = #{period},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+
+    <select id="getDetailById" resultType="com.wdkj.plugs.model.vo.TestSpeedServerConfigureVo">
+        select
+        ts."id",
+        ts."name",
+        ts."server_ip" as "serverIp",
+        ts."server_port" as "serverPort",
+        ts."server_code" as "serverCode",
+        ts."remarks" ,
+        ts."org_id" as "orgId",
+        ts."fn_key" as "fnKey",
+        so."org_name" as "orgName",
+        ts.period,
+        ts.status
+        FROM
+        testspeed_server ts
+        LEFT JOIN sys_org so on so.id = ts.org_id
+        where
+           ts.id = #{id}
+    </select>
+
+    <select id="insertUsableTime" parameterType="com.wdkj.plugs.model.po.TestspeedServerUsableTime">
+        INSERT INTO "testspeed_server_usable_time"("testspeed_server_id", "start_time", "end_time")
+        VALUES (#{testspeedServerId}, #{startTime}, #{endTime})
+    </select>
+
+    <!-- 删除 -->
+    <delete id="deleteByUsableTimeByTestspeedServerId">
+        delete from testspeed_server_usable_time
+        where
+            testspeed_server_id = #{testspeedServerId}
+    </delete>
+
+
+    <delete id="deleteByIds">
+        delete from testspeed_server
+        where
+        id in
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="deleteByUsableTimeByTestspeedServerIds">
+        delete from testspeed_server_usable_time
+        where
+        testspeed_server_id in
+        <if test="testspeedServerIds != null and testspeedServerIds.size() > 0">
+            <foreach collection="testspeedServerIds" item="testspeedServerId" index="" open="(" separator="," close=")">
+                #{testspeedServerId}
+            </foreach>
+        </if>
+    </delete>
+
+
+    <select id="getTestspeedServerUsableTimeVoByTestspeedServerId" resultType="com.wdkj.plugs.model.vo.TestspeedServerUsableTimeVo">
+        SELECT
+        testspeed_server_id as "testspeedServerId",
+        string_agg(CONCAT( start_time, '-', end_time ),',') as "time"
+        FROM
+        testspeed_server_usable_time
+        where
+           testspeed_server_id = #{testspeedServerId}
+        GROUP BY
+        testspeed_server_id
+    </select>
+
+    <!-- 更新 -->
+    <update id="updateStatus" >
+        update testspeed_server
+        <set>
+            <if test="status != null">
+                status = #{status},
+            </if>
+        </set>
+        where
+        id in
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </update>
+
+    <select id="countTestSpeedServerNumByIdsAndStatus" resultType="Integer">
+        SELECT
+        count(id)
+        FROM
+        testspeed_server
+        where
+        status = #{status}
+        and id in
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <update id="updateServerCodeById">
+        update testspeed_server
+        <set>
+            <if test="serverCode != null">
+                server_code = #{serverCode},
+            </if>
+        </set>
+        where
+        id = #{id}
+    </update>
+
+    <select id="findTestspeedServerUsableTimeVo" resultType="com.wdkj.plugs.model.vo.TestspeedServerUsableTimeVo">
+        SELECT
+        testspeed_server_id as "testspeedServerId",
+        string_agg(CONCAT( start_time, '-', end_time ),',') as "time"
+        FROM
+        testspeed_server_usable_time
+        GROUP BY
+        testspeed_server_id
+    </select>
+
+    <select id="getDetailByCode" resultType="com.wdkj.plugs.model.vo.TestSpeedServerConfigureVo">
+        select
+        ts."id",
+        ts."name",
+        ts."server_ip" as "serverIp",
+        ts."server_port" as "serverPort",
+        ts."server_code" as "serverCode",
+        ts."remarks" ,
+        ts."org_id" as "orgId",
+        ts."fn_key" as "fnKey",
+        so."org_name" as "orgName",
+        ts.period,
+        ts.status
+        FROM
+        testspeed_server ts
+        LEFT JOIN sys_org so on so.id = ts.org_id
+        where
+           ts.server_code = #{code}
+           order by ts.create_time
+        limit 1
+    </select>
+
+
+    <select id="findTestSpeedServerConfigureVoByOrgIdAndIp" resultType="com.wdkj.plugs.model.vo.TestSpeedServerConfigureVo">
+        select
+        ts."id",
+        ts."name",
+        ts."server_ip" as "serverIp",
+        ts."server_port" as "serverPort",
+        ts."server_code" as "serverCode",
+        ts."remarks" ,
+        ts."org_id" as "orgId",
+        ts."fn_key" as "fnKey",
+        so."org_name" as "orgName",
+        ts.period,
+        ts.status
+        FROM
+        testspeed_server ts
+        LEFT JOIN sys_org so on so.id = ts.org_id
+        where
+           ts.server_ip = #{serverIp}
+           and ts.org_id = #{orgId}
+           order by ts.create_time
+    </select>
+
+    <select id="findTestSpeedServerConfigureVoByName" resultType="com.wdkj.plugs.model.vo.TestSpeedServerConfigureVo">
+        select
+        ts."id",
+        ts."name",
+        ts."server_ip" as "serverIp",
+        ts."server_port" as "serverPort",
+        ts."server_code" as "serverCode",
+        ts."remarks" ,
+        ts."org_id" as "orgId",
+        ts."fn_key" as "fnKey",
+        so."org_name" as "orgName",
+        ts.period,
+        ts.status
+        FROM
+        testspeed_server ts
+        LEFT JOIN sys_org so on so.id = ts.org_id
+        where
+           ts.name = #{name}
+           order by ts.create_time
+    </select>
+
+    <select id="getDefalutTestSpeedServer" resultType="com.wdkj.plugs.model.vo.TestSpeedServerConfigureVo">
+        select
+        ts."id",
+        ts."name",
+        ts."server_ip" as "serverIp",
+        ts."server_port" as "serverPort",
+        ts."server_code" as "serverCode",
+        ts."remarks" ,
+        ts."org_id" as "orgId",
+        ts."fn_key" as "fnKey",
+        so."org_name" as "orgName",
+        ts.period,
+        ts.status
+        FROM
+        testspeed_server ts
+        LEFT JOIN sys_org so on so.id = ts.org_id
+        where
+           ts.fn_key = 'testspeed.server.default'
+           order by ts.create_time
+           limit 1
+    </select>
+
+    <!--  查询系统logo  -->
+    <select id="queryLogo" resultType="com.wdkj.plugs.model.po.SysLogo">
+        SELECT id,
+               name,
+               copyright,
+               path,
+               image
+        FROM sys_logo ORDER BY id desc  LIMIT 1
+    </select>
+</mapper>

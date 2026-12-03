@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.alarm.degradation.path.dao.click.GenerateReportClickMapper">
+
+    <select id="getRunTimeBy" resultType="com.wdkj.plugs.model.bo.analysis.AlarmRunTimeData">
+        SELECT
+            report_ts reportTime,
+            run_time runTime,
+            alarm_id alarmId ,
+            replenish_flag replenishFlag
+        FROM
+            task_run_time trt
+where
+        <![CDATA[
+      report_ts >= #{startTime}
+        and report_ts <= #{endTime}
+          ]]>
+        and route_id = #{routeId}
+    </select>
+
+    <select id="getRunTimeMap" resultType="com.wdkj.plugs.model.bo.analysis.RunTimeData">
+        SELECT  task_id taskId,sum(run_time) runTime from task_run_time trt
+        WHERE  task_type = #{dataType}
+                  <![CDATA[
+        and report_ts > #{query.startTime}
+        and report_ts <= #{query.endTime}
+            ]]>
+        and task_id in
+        <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+            group by task_id
+
+    </select>
+
+    <select id="getRawDataList" resultType="com.wdkj.plugs.model.bo.analysis.RawData">
+        SELECT
+        create_ts  reportTime ,
+        lose_rate packLoss ,
+        delay delay
+        FROM
+        ${tableName} dv
+        where
+        route_id = #{routeId}
+        and cur_ip = #{destIp}
+        <![CDATA[
+          and
+            create_ts >= #{startTime}
+          and create_ts <= #{endTime}
+            ]]>
+        order by create_ts asc
+    </select>
+
+    <select id="getTopDataList" resultType="com.wdkj.plugs.model.bo.analysis.TopData">
+        SELECT
+        taskData.taskId AS dataId,
+        taskData.bokenTotalTime AS brokenDuration,
+        (taskData.degradationTotalTime) AS degradationDuration,
+        taskData.packLossDuration,
+        taskData.delayDuration
+        FROM
+        (
+        SELECT
+        task_id AS taskId,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS bokenTotalTime,
+        SUM (IF(run_time > 0 AND
+        ((has( error_types, 2 )AND delay_recover_flag = 0) or
+        (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+        (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0)
+        OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+        ),run_time,0)) AS degradationTotalTime,
+        SUM (IF(run_time > 0 AND
+        ((has( error_types, 2 )AND delay_recover_flag = 0) or
+        (has( error_types, 4 ) AND (delay_recover_flag = 0 and delayEventAlarmId > 0))
+        ),run_time,0)) AS delayDuration,
+        SUM (IF(run_time > 0 AND
+        (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+        (has( error_types, 4 ) AND (pack_recover_flag = 0 and eventAlarmId>0))
+        ,run_time,0)) AS packLossDuration
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        run_time,
+        eventAlarmId,
+        delayEventAlarmId,
+        error_types,
+        recoverFlag,
+        delayRecoverFlag,
+        packRecoverFlag
+        FROM
+        (SELECT
+        task_id,
+
+        report_ts,
+
+        max(true_run_time) AS run_time,
+
+        max(alarm_id) AS eventAlarmId,
+
+        max(delay_alarm_id) AS delayEventAlarmId,
+
+        groupUniqArray(if((alarm_id > 0) OR (delay_alarm_id > 0),
+        error_type,
+        -1)) AS error_types,
+
+        max(recover_flag) AS recoverFlag,
+
+        max(delay_recover_flag) AS delayRecoverFlag,
+
+        max(pack_recover_flag) AS packRecoverFlag,
+
+        max(org_id) AS org_id,
+
+        max(task_type) AS task_type
+        FROM task_run_time rtime
+        where rtime.task_type = #{dataType}
+        <if test="taskIds != null and taskIds.size() > 0">
+            and rtime.task_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[ AND rtime.report_ts > ${query.queryStartTime} ]]>
+        <![CDATA[ AND rtime.report_ts <= ${query.queryEndTime} ]]>
+        GROUP BY
+        task_id,
+
+        alarm_id,
+
+        delay_alarm_id,
+
+        report_ts)
+        )
+        where
+        (recoverFlag = 0 or delayRecoverFlag = 0 or packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag = 0)
+        GROUP BY
+        t.task_id
+        ) taskData
+    </select>
+
+
+    <select id="getLinkDataList" resultType="com.wdkj.plugs.model.bo.analysis.LinkTopData">
+        select
+        linkId dataId,
+        SUM ( IF ( has ( error_types, 1 ), 10 , 0 ) ) brokenDuration,
+        SUM (IF ( has ( error_types, 1 ), 0, 10)) degradationDuration,
+        groupUniqArray (DISTINCT alarmIds2) eventIds
+        from(
+        SELECT
+        max(m_link_id) linkId,
+        t_link_id,
+        groupUniqArray (alarm_id ) alarmIds2,
+        groupUniqArray(error_type) error_types
+        FROM
+        (SELECT
+        max(link_id) AS m_link_id,
+
+        max(recover_flag) AS recover_flag,
+
+        min(event_id) AS event_id,
+
+        max(time_link_id) AS t_link_id,
+
+        max(org_id) AS org_id,
+
+        max(alarm_id) AS alarm_id,
+
+        max(report_ts) AS report_ts,
+
+        max(task_id) AS task_id,
+
+        max(error_type) AS error_type
+        FROM link_run_time_data t
+        WHERE
+        ((t.task_type = 0) OR (t.task_type = 4))
+        and
+        <![CDATA[ t.report_ts > ${query.queryStartTime}
+        AND t.report_ts <= ${query.queryEndTime} ]]>
+        and t.link_id in
+        <foreach collection="linkIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        GROUP BY event_link_ts
+        HAVING recover_flag = 0)
+        where
+        alarm_id > -1
+        GROUP BY
+        t_link_id
+
+        )
+        group by linkId
+    </select>
+
+</mapper>

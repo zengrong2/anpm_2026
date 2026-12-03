@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.devicediscover.dao.IDeviceMangerOperatorMessageMapper">
+    <insert id="saveMessage">
+		INSERT INTO engine_operator_message(id,"type",info,send_type,send_queue_name,send_count,status,operator_time,confirm_flag,task_id,task_type) VALUES(#{message.id},#{message.type},'#{message.info}',#{message.sendType},'#{message.sendQueueName}',#{message.sendCount},#{message.status},#{message.operatorTime},#{message.confirmFlag},#{message.taskId},#{message.taskType});
+	</insert>
+
+    <insert id="batchInsertOperatorMessage">
+        insert into engine_operator_message ("type",info,send_type,send_queue_name,send_count,status,confirm_flag,
+        task_id,operator_time,send_time,task_type)
+        values
+        <foreach collection="operatorMessages" item="operatorMessage" separator=",">
+            (
+            #{operatorMessage.type},#{operatorMessage.info},#{operatorMessage.sendType},#{operatorMessage.sendQueueName},
+            #{operatorMessage.sendCount},#{operatorMessage.status},#{operatorMessage.confirmFlag},#{operatorMessage.taskId},
+            #{operatorMessage.operatorTime},#{operatorMessage.sendTime},#{operatorMessage.taskType})
+        </foreach>
+    </insert>
+</mapper>

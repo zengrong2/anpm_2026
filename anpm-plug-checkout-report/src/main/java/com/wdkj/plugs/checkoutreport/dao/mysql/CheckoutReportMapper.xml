@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.checkoutreport.dao.mysql.CheckoutReportDao">
+
+  <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.CheckoutReportQuery" resultType="com.wdkj.plugs.model.vo.CheckoutReportVo">
+    SELECT
+      q.id,
+      q."name",
+      q.org_id "orgId",
+      q.file_format "fileFormat",
+      q.create_time "createTime",
+      q.creator_id "creatorId",
+      q.provider "provider",
+      q.start_time "startTime",
+      q.end_time "endTime",
+      q.remarks "remarks",
+      q.status "status",
+      q.fail_info "failInfo",
+      q.group_ids "groupIds",
+      q.file_access_path "fileAccessPath",
+       q.estimated_time estimatedTime,
+      o.org_name "orgName"
+    from checkout_report q
+    left join sys_org o on o.id = q.org_id
+    <where>
+      del_flag = 0
+      <if test="checkoutReportQuery.startTime != null and checkoutReportQuery.startTime != ''">
+        <![CDATA[ AND #{checkoutReportQuery.startTime} <= to_char( q.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+      </if>
+        <if test="checkoutReportQuery.endTime != null and checkoutReportQuery.endTime != ''">
+            <![CDATA[ AND #{checkoutReportQuery.endTime} >= to_char( q.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+        </if>
+      <if test="checkoutReportQuery.fileFormat != null and checkoutReportQuery.fileFormat != ''">
+        AND  q.file_format = #{checkoutReportQuery.fileFormat}
+      </if>
+      <if test="checkoutReportQuery.status != null">
+        AND  q.status = #{checkoutReportQuery.status}
+      </if>
+      <if test="checkoutReportQuery.orgIdList != null and checkoutReportQuery.orgIdList.size()> 0">
+          AND q.org_id in
+          <foreach close=")" collection="checkoutReportQuery.orgIdList" index="" item="item" open="(" separator=",">
+              #{item}
+          </foreach>
+      </if>
+	  <if test="checkoutReportQuery.userId != null">
+	     AND  q.creator_id = #{checkoutReportQuery.userId}
+	  </if>
+      <if test="checkoutReportQuery.keyWord != null and checkoutReportQuery.keyWord !=''">
+        AND (q."name" LIKE concat('%',#{checkoutReportQuery.keyWord},'%') )
+      </if>
+    </where>
+    ORDER BY q.create_time desc
+  </select>
+
+
+  <!-- 新增 -->
+  <insert id="insert" parameterType="com.wdkj.plugs.model.po.CheckoutReport" useGeneratedKeys="true"
+          keyProperty="id"
+          keyColumn="id">
+    insert into checkout_report
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="name != null">
+        "name",
+      </if>
+      <if test="orgId != null">
+        org_id,
+      </if>
+      <if test="fileFormat != null">
+        file_format,
+      </if>
+      <if test="createTime != null">
+        create_time,
+      </if>
+      <if test="creatorId != null">
+        creator_id,
+      </if>
+      <if test="provider != null">
+        provider,
+      </if>
+      <if test="startTime != null">
+        start_time,
+      </if>
+      <if test="endTime != null">
+        end_time,
+      </if>
+      <if test="remarks != null">
+        remarks,
+      </if>
+      <if test="status != null">
+        "status",
+      </if>
+      <if test="failInfo != null">
+        fail_info,
+      </if>
+      <if test="groupIds != null">
+        group_ids,
+      </if>
+      <if test="fileAccessPath != null">
+        file_access_path,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="name != null">
+        #{name},
+      </if>
+      <if test="orgId != null">
+        #{orgId},
+      </if>
+      <if test="fileFormat != null">
+        #{fileFormat},
+      </if>
+      <if test="createTime != null">
+        #{createTime},
+      </if>
+      <if test="creatorId != null">
+        #{creatorId},
+      </if>
+      <if test="provider != null">
+        #{provider},
+      </if>
+      <if test="startTime != null">
+        #{startTime},
+      </if>
+      <if test="endTime != null">
+        #{endTime},
+      </if>
+      <if test="remarks != null">
+        #{remarks},
+      </if>
+      <if test="status != null">
+        #{status},
+      </if>
+      <if test="failInfo != null">
+        #{failInfo},
+      </if>
+      <if test="groupIds != null">
+        #{groupIds},
+      </if>
+      <if test="fileAccessPath != null">
+        #{fileAccessPath},
+      </if>
+
+    </trim>
+  </insert>
+
+  <!-- 删除 -->
+  <delete id="deleteByIds">
+    delete from checkout_report
+    where
+    <if test="ids != null and ids.size() &gt; 0">
+      id in
+      <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+        #{item}
+      </foreach>
+    </if>
+  </delete>
+
+  <select id="queryDataById" resultType="Map">
+    SELECT
+      q.id,
+      q."name",
+      q.org_id "orgId",
+      q.file_format "fileFormat",
+      q.create_time "createTime",
+      q.creator_id "creatorId",
+      q.provider "provider",
+      q.start_time "startTime",
+      q.end_time "endTime",
+      q.remarks "remarks",
+      q.status "status",
+      q.fail_info "failInfo",
+      q.group_ids "groupIds",
+      q.file_access_path "fileAccessPath"
+    from checkout_report q
+        where id = #{id}
+   </select>
+
+
+  <select id="getOrgById" resultType="com.wdkj.plugs.core.model.po.Org">
+        select org_name   orgName,
+               tree_level treeLevel,
+               parent_id  parentId
+        from sys_org
+        where id = #{orgId}
+   </select>
+
+
+  <select id="getCheckoutReportVoByIds" resultType="com.wdkj.plugs.model.vo.CheckoutReportVo">
+    SELECT
+      q.id,
+      q."name",
+      q.org_id "orgId",
+      q.file_format "fileFormat",
+      q.create_time "createTime",
+      q.creator_id "creatorId",
+      q.provider "provider",
+      q.start_time "startTime",
+      q.end_time "endTime",
+      q.remarks "remarks",
+      q.status "status",
+      q.fail_info "failInfo",
+      q.group_ids "groupIds",
+      q.file_access_path "fileAccessPath"
+    from checkout_report q
+    where id = #{id}
+   </select>
+</mapper>

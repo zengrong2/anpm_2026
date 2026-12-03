@@ -1,0 +1,59 @@
+package com.wdkj.plugs.specialdata.dao;
+
+import com.wdkj.plugs.model.po.SpecialImportDataRecordPO;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+
+/**
+ * 拨测任务导入数据记录表 Mapper 持久化接口
+ *
+ * @author zhengxingquan
+ * @since 2024-12-25
+ */
+@Mapper
+public interface SpecialImportDataRecordMapper {
+
+    /**
+     * 新增记录
+     *
+     * @param domainEntity 拨测任务导入数据记录表
+     * @return 操作成功记录数
+     */
+    int insert(@Param("record") SpecialImportDataRecordPO domainEntity);
+
+    /**
+     * 删除记录
+     *
+     * @param ids 主键集合
+     * @return 操作成功记录数
+     */
+    int deleteByPrimaryKey(@Param("ids") List<Integer> ids);
+
+    /**
+     * 更新记录
+     *
+     * @param domainEntity 拨测任务导入数据记录表
+     * @return 操作成功记录数
+     */
+    int updateByPrimaryKey(@Param("record") SpecialImportDataRecordPO domainEntity);
+
+    /**
+     * 更新记录,不为空就更新
+     *
+     * @param domainEntity 拨测任务导入数据记录表
+     * @return 操作成功记录数
+     */
+    int updateByPrimaryKeyBySelective(@Param("record") SpecialImportDataRecordPO domainEntity);
+
+    /**
+     * 查询单个记录
+     *
+     * @param id 主键
+     * @return 消息模板持久化对象
+     */
+    SpecialImportDataRecordPO selectByPrimaryKey(@Param("id") Integer id);
+
+    void deleteBySelective(@Param("record") SpecialImportDataRecordPO recordQuery);
+}

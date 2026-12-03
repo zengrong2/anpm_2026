@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.rppath.dao.mysql.IPhysTopoLinkDao">
+
+    <select id="getLinkData" resultType="com.wdkj.plugs.model.vo.VLinkDataVo">
+        SELECT
+           link_id AS linkId,
+           flow_into_speed AS flowIntoSpeed,
+           flow_out_speed  AS flowOutSpeed,
+           flow_direction AS flowDirection,
+           delay AS delay,
+           lose_rate AS loseRate,
+           route_id AS routeId,
+           route_type AS routeType,
+           is_special AS isSpecial,
+           match_dev AS matchDev,
+           match_port AS matchPort,
+           create_time AS createTime,
+           current_node_ip AS currentNodeIp,
+           next_node_ip AS nextNodeIp
+        FROM
+          phy_link_data
+        WHERE
+          link_id = #{linkId} Limit 1
+    </select>
+
+    <select id="findTopoLink" resultType="java.lang.Integer">
+        SELECT dev_port_id FROM physic_topo_links WHERE "id" = #{linkId}
+    </select>
+
+    <select id="getSnmpDataByRouteId" resultType="java.lang.Integer">
+        SELECT t2.id
+        FROM engine_route t1 , snmp_repeat t2
+        WHERE t1.biz_data_id = t2."id" AND t1."id" = #{routeId}  LIMIT 1
+    </select>
+
+    <select id="getLinkDataByRouteId" resultType="java.util.Map">
+        SELECT dev_ip AS devIp, peer_ip AS peerIp
+        FROM physic_topo_links WHERE "id" =  #{linkId}
+    </select>
+
+    <select id="getSpeculateData" resultType="java.util.Map">
+        SELECT
+            el.current_node_ip AS currentNodeIp,
+            el.next_node_ip AS nextNodeIp
+        FROM
+            engine_link el
+            LEFT JOIN engine_link_route elr ON el.ID = elr.link_id
+            LEFT JOIN engine_route er ON el.ID = elr.link_id
+        WHERE
+            elr.route_id = er.ID
+            and er."id" =  #{routeId}
+            AND ((current_node_ip = #{devIp} AND next_node_ip = #{peerIp}) OR (current_node_ip =  #{peerIp} AND next_node_ip =  #{devIp}))
+            LIMIT 1
+    </select>
+
+</mapper>

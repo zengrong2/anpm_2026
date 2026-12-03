@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.devicediscover.dao.DeviceDiscoveryDataDao">
+
+    <sql id="baseData">
+        id,rule_id ruleId,manage_ip manageIp,device_name deviceName,device_type deviceType,factory,device_model deviceModel,org_id orgId,gether_code getherCode,group_ids groupIds,
+        maintain_level maintainLevel,discovery_time discoveryTime,task_code taskcode,fail_info failInfo,del_flag delFlag,creator_id creatorId,create_time createTime,
+        dev_id devId, show_device_model showDeviceModel   
+    </sql>
+
+    <select id="list" resultType="com.wdkj.plugs.model.po.device.DeviceDiscoveryData">
+        select
+            d.id id,
+            d.discovery_ip "discoveryIp",
+            d.manage_ip manageIp,
+            case when d.dev_id is null then d.device_name else dev.device_name end "deviceName",
+            case when d.dev_id is null then d.device_type else dev.device_type end "deviceType",
+            d.dev_id "devId",
+            d.voucher_id "voucherId",
+            d.fail_info "failInfo",
+            d.group_ids "groupIds",
+            d.maintain_level "maintainLevel",
+            d.discovery_time "discoveryTime",
+            d.task_code "taskCode",
+            d.factory,
+            d.gether_code "getherCode",
+            d.org_id orgId,
+            case when d.dev_id is null then d.device_model else dev.device_model end "deviceModel",
+            case when d.dev_id is null then d.show_device_model else dev.show_device_model end "showDeviceModel",
+            o.org_name "orgName",
+            s.name "getherName",
+            s.id "getherId",
+            r.name "ruleName",
+            case when d.dev_id is null then t.name else t1.name end "deviceTypeName",
+            case when d.dev_id is null then f.name else f1.name end "deviceFactoryName",
+            (SELECT string_agg(t.name,',') FROM group_info t where t.id = any (string_to_array (d.group_ids,',')) ) AS "groupName"
+        from
+            device_discovery_data d
+            left join device_discovery_rule r on d.rule_id = r.id
+            left join sys_gether s on d.gether_code = s.code
+            LEFT JOIN sys_org o on o.id = d.org_id
+            left join device_type t on t.id = d.device_type
+            left join device_factory f on f.id = d.factory
+            left join device dev on dev.id = d.dev_id
+            left join device_type t1 on t1.id = dev.device_type
+            left join device_factory f1 on f1.id = dev.factory
+        where
+        d.del_flag = 0
+          <if test="vo.startTime != null and vo.startTime != ''">
+              and d.discovery_time <![CDATA[ >= ]]> #{vo.startTime}
+          </if>
+        <if test="vo.endTime != null and vo.endTime != ''">
+            and d.discovery_time <![CDATA[ <= ]]> #{vo.endTime}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="vo.ruleId != null">
+            and d.rule_id = #{vo.ruleId}
+        </if>
+        <if test="vo.taskCode == '0'.toString()">
+            and d.task_code is NULL
+        </if>
+        <if test="vo.taskCode == '1'.toString()">
+            and d.task_code is not NULL
+        </if>
+        <if test="vo.deviceType != null">
+            and d.device_type = #{vo.deviceType}
+        </if>
+        <if test="vo.orgId != null">
+            and d.org_id = #{vo.orgId}
+        </if>
+        <if test="vo.keyWords != null and vo.keyWords != ''">
+            and (
+            d.discovery_ip like CONCAT('%',#{vo.keyWords},'%')
+            or d.manage_ip LIKE  CONCAT('%',#{vo.keyWords},'%')
+            or s.name like CONCAT('%',#{vo.keyWords},'%')
+            )
+        </if>
+        order BY d.create_time desc
+    </select>
+
+    <select id="getById" resultType="com.wdkj.plugs.model.po.device.DeviceDiscoveryData">
+        select
+         <include refid="baseData"/>
+         from device_discovery_data
+         where del_flag = 0 and id = #{id}
+    </select>
+
+    <delete id="delete">
+        UPDATE "device_discovery_data"
+        SET "del_flag" = 1
+        WHERE
+        "id" in
+        <foreach collection="array" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+
+    <update id="updateDeviceType">
+         update "device_discovery_data"
+         set device_type = #{deviceType}
+          where del_flag = 0 and id = #{id}
+    </update>
+    <update id="updateDevId">
+        update "device_discovery_data"
+        set dev_id  = NULL where dev_id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </update>
+
+    <select id="getByDevRuleList" resultType="Map">
+        select
+        string_agg(DISTINCT r.name,',') "name",
+        r.id as "ruleId"
+        from device_discovery_rule r
+        where r.del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and r.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY r.id
+    </select>
+</mapper>

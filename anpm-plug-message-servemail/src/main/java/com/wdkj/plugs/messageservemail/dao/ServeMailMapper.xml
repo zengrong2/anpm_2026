@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.messageservemail.dao.IServeMailDao">
+
+    <select id="getPage" resultType="com.wdkj.plugs.model.po.ServeMail">
+        select
+               a.id as id,
+        s.org_name as orgName,
+        a.name as name,
+        a.org_id as orgId,
+        a.server_ip as serverIp,
+        a.sender_name as senderName,
+        a.email as email,
+        a.email_user as emailUser,
+        a.email_pwd as emailPwd,
+        a.test_email as testEmail,
+        a.remarks as remarks,
+        a.create_time as createTime,
+        a.creator_id as creatorId,
+        a.is_ssl as isSsl,
+        a.prot as prot
+        FROM
+        message_serve_mail a
+        LEFT JOIN sys_org s on s.id = a.org_id
+        <where>
+             a.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null and creatorId != ''">
+                and a.creator_id = #{creatorId}
+            </if>
+<!--            <if test="orgId != null and orgId != ''">-->
+<!--                and a.org_id = #{orgId}-->
+<!--            </if>-->
+            <if test="datas != null and datas != ''">
+                and (
+                a.server_ip like CONCAT('%',#{datas},'%')
+                or a.name LIKE  CONCAT('%',#{datas},'%')
+                or a.sender_name like CONCAT('%',#{datas},'%')
+                or a.email like CONCAT('%',#{datas},'%')
+                or a.email_user like CONCAT('%',#{datas},'%')
+                )
+            </if>
+        </where>
+        order BY a.create_time desc
+    </select>
+    <select id="getMailsByName" resultType="com.wdkj.plugs.model.po.ServeMail">
+        SELECT
+        a.id as id,
+        a.name as name,
+        a.org_id as orgId,
+        a.server_ip as serverIp,
+        a.sender_name as senderName,
+        a.email as email,
+        a.email_user as emailUser,
+        a.email_pwd as emailPwd,
+        a.test_email as testEmail,
+        a.remarks as remarks,
+        a.create_time as createTime,
+        a.creator_id as creatorId,
+        a.is_ssl as isSsl,
+        a.prot as prot
+        FROM
+        message_serve_mail a
+        WHERE a.name = #{name}
+         AND  a.org_id = #{orgId}
+         AND  a.del_flag = 0
+
+    </select>
+
+    <select id="getByIds" resultType="Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        message_serve_mail
+        <where>
+            del_flag = 0
+            <if test="idss != null">
+                and id in
+                <foreach collection="idss" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getByOrg" resultType="com.wdkj.plugs.model.po.ServeMail">
+        SELECT
+        a.id as id,
+        a.name as name,
+        a.org_id as orgId,
+        a.server_ip as serverIp,
+        a.sender_name as senderName,
+        a.email as email,
+        a.email_user as emailUser,
+        a.email_pwd as emailPwd,
+        a.test_email as testEmail,
+        a.remarks as remarks,
+        a.create_time as createTime,
+        a.creator_id as creatorId,
+        a.is_ssl as isSsl,
+        a.prot as prot
+        FROM
+        message_serve_mail a
+        <where>
+            a.del_flag = 0
+            <if test="orgId != null">
+                and a.org_id = #{orgId}
+            </if>
+        </where>
+    </select>
+
+    <insert id="save" parameterType="com.wdkj.plugs.model.po.ServeMail" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO "message_serve_mail"
+        ("name",
+         "org_id",
+         "server_ip",
+         "sender_name",
+         "email",
+         "prot",
+         "email_user",
+         "email_pwd",
+         "test_email",
+         "remarks",
+         "is_ssl",
+         "create_time",
+         "creator_id" )
+        VALUES
+        (#{mail.name},
+         #{mail.orgId},
+         #{mail.serverIp},
+         #{mail.senderName},
+         #{mail.email},
+         #{mail.prot},
+         #{mail.emailUser},
+         #{mail.emailPwd},
+         #{mail.testEmail},
+         #{mail.remarks},
+         #{mail.isSsl},
+         #{mail.createTime},
+         #{mail.creatorId} )
+    </insert>
+    <update id="update" parameterType="com.wdkj.plugs.model.po.ServeMail">
+        UPDATE "message_serve_mail"
+        SET
+        "name" = #{mail.name},
+        <if test="mail.orgId != null and mail.orgId !=''">
+            "org_id" = #{mail.orgId},
+        </if>
+        "server_ip" = #{mail.serverIp},
+        "sender_name" = #{mail.senderName},
+        "email" = #{mail.email},
+        "prot" = #{mail.prot},
+        "email_user" = #{mail.emailUser},
+        "email_pwd" = #{mail.emailPwd},
+        "test_email" = #{mail.testEmail},
+        "is_ssl" = #{mail.isSsl},
+        "remarks" = #{mail.remarks}
+        WHERE
+        "id" = #{mail.id}
+    </update>
+
+    <update id="delete" >
+        UPDATE "message_serve_mail"
+        SET "del_flag" = 1
+        WHERE
+        "id" in
+        <foreach collection="idss" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+</mapper>

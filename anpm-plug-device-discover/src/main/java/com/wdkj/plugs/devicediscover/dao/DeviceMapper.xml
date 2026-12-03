@@ -1,0 +1,1290 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.devicediscover.dao.DeviceDao">
+
+    <sql id="baseData">
+    id, voucher_id voucherId,device_code deviceCode,device_name deviceName,device_ip deviceIp,device_type deviceType,factory,device_model deviceModel,org_id orgId,
+    group_ids groupIds,gether_code getherCode,maintain_level maintainLevel,port_num portNum,status,del_flag delFlag,creator_id creatorId,create_time createTime,
+    show_device_model showDeviceModel, model_id modelId,show_device_ip as showDeviceIp
+    </sql>
+
+    <insert id="add" parameterType="com.wdkj.plugs.model.po.device.Device" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+        insert into device
+         (
+             voucher_id,
+             device_code,
+             device_name,
+             device_ip,
+             device_type,
+             factory,
+             device_model,
+             show_device_model,
+             org_id,
+             group_ids,
+             gether_code,
+             maintain_level,
+             port_num,
+             model_id,
+             status,
+             del_flag,
+             creator_id,
+             create_time,
+             show_device_ip,
+             ts_voucher_id
+         )values
+         (
+             #{voucherId},
+             #{deviceCode},
+             #{deviceName},
+             #{deviceIp},
+             #{deviceType},
+             #{factory},
+             #{deviceModel},
+             #{showDeviceModel},
+             #{orgId},
+             #{groupIds},
+             #{getherCode},
+             #{maintainLevel},
+             #{portNum},
+             #{modelId},
+             0,
+             0,
+             #{creatorId},
+              now(),
+             #{showDeviceIp},
+             #{tsVoucherId}
+         )
+    </insert>
+
+
+
+    <insert id="batchAdd" parameterType="com.wdkj.plugs.model.po.device.Device" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+        insert into device
+         (
+             voucher_id,
+             device_code,
+             device_name,
+             device_ip,
+             device_type,
+             factory,
+             device_model,
+             show_device_model,
+             org_id,
+             group_ids,
+             gether_code,
+             maintain_level,
+             port_num,
+             model_id,
+             status,
+             del_flag,
+             creator_id,
+             create_time,
+             show_device_ip,
+             ts_voucher_id
+         )
+         values
+
+        <foreach collection="devices" item="device" index="index" separator=",">
+            (
+            #{device.voucherId},
+            #{device.deviceCode},
+            #{device.deviceName},
+            #{device.deviceIp},
+            #{device.deviceType},
+            #{device.factory},
+            #{device.deviceModel},
+            #{device.showDeviceModel},
+            #{device.orgId},
+            #{device.groupIds},
+            #{device.getherCode},
+            #{device.maintainLevel},
+            #{device.portNum},
+            #{device.modelId},
+            0,
+            0,
+            #{device.creatorId},
+            #{device.createTime},
+            #{device.showDeviceIp},
+            #{device.tsVoucherId}
+            )
+        </foreach>
+
+
+    </insert>
+
+    <update id="update">
+        update device SET
+            voucher_id = #{voucherId},
+            device_code = #{deviceCode},
+            device_name = #{deviceName},
+            device_ip = #{deviceIp},
+            show_device_ip = #{showDeviceIp},
+            device_type = #{deviceType},
+            factory = #{factory},
+            device_model = #{deviceModel},
+            show_device_model = #{showDeviceModel},
+            org_id = #{orgId},
+            group_ids = #{groupIds},
+            gether_code = #{getherCode},
+            maintain_level = #{maintainLevel},
+            port_num = #{portNum},
+            model_id = #{modelId},
+            ts_voucher_id = #{tsVoucherId}
+        where id = #{id}
+    </update>
+
+
+    <select id="getDeviceDataList" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        dev.id, dev.voucher_id voucherId,dev.device_code deviceCode,dev.device_ip deviceIp,dev.device_type
+        deviceType,dev.factory,dev.device_model deviceModel,dev.org_id orgId,dev.
+        group_ids groupIds,dev.gether_code getherCode,dev.maintain_level maintainLevel,dev.port_num
+        portNum,dev.status,dev.del_flag delFlag,dev.creator_id creatorId,dev.create_time createTime,
+        dev.show_device_model showDeviceModel, dev.model_id modelId,dev.show_device_ip as "showDeviceIp",
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =dev.id ORDER BY create_ts desc limit 1 )
+        ELSE dev.device_name
+        END AS deviceName
+        from device dev
+        where del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order BY create_time desc
+    </select>
+
+    <select id="getById" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        <include refid="baseData"/>
+        from device
+        where del_flag = 0 and id = #{id}
+    </select>
+
+
+<!--    <select id="list2" resultType="com.wdkj.plugs.model.po.device.Device">-->
+<!--        select-->
+<!--        d.id,-->
+<!--        d.voucher_id voucherId,-->
+<!--        d.device_code deviceCode,-->
+<!--        d.device_ip deviceIp,-->
+<!--        d.gether_code getherCode,-->
+<!--        d.org_id orgId,-->
+<!--        d.device_type deviceType,-->
+<!--        d.factory,-->
+<!--        d.status,-->
+<!--        d.device_model deviceModel,-->
+<!--        d.show_device_model showDeviceModel,-->
+<!--        d.group_ids groupIds,-->
+<!--        d.maintain_level maintainLevel,-->
+<!--        d.error_status errorStatus,-->
+<!--        /*o.org_name orgName,*/-->
+<!--        /*s.name getherName,*/-->
+<!--        /*t."name" deviceTypeName,-->
+<!--        f."name" factoryName,*/-->
+<!--        (SELECT string_agg(t.name,',') FROM group_info t where t.id = any (string_to_array (d.group_ids,',')) )AS-->
+<!--        groupName,-->
+<!--        /*case when port.portNum is null then 0 else port.portNum end,*/-->
+<!--        d.device_name sysname,-->
+<!--        dbi.sysname deviceName,-->
+<!--        d.show_device_ip showDeviceIp,-->
+<!--        d.system_up_time systemUpTime-->
+<!--        from-->
+<!--        device d-->
+<!--        /*LEFT join sys_org o on d.org_id = o.id*/-->
+<!--        /*LEFT JOIN sys_gether s on d.gether_code = s.code*/-->
+<!--        /*left join device_type t on t.id = d.device_type*/-->
+<!--        /*left join device_factory f on f.id = d.factory*/-->
+<!--        /*LEFT JOIN (SELECT count(*) portNum,p.dev_id from snmp_dev_port p where p.v4_device_id > 0 GROUP BY p.dev_id)-->
+<!--        port on port.dev_id = d.id*/-->
+<!--        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id-->
+<!--        where d.del_flag = 0-->
+<!--        <if test="orgIds != null and orgIds.size() > 0">-->
+<!--            and d.org_id in-->
+<!--            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">-->
+<!--                #{item}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        <if test="query.devIds != null and query.devIds.size() > 0">-->
+<!--            and d.id not in-->
+<!--            <foreach collection="query.devIds" item="item" index="" open="(" separator="," close=")">-->
+<!--                #{item}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        <if test="query.ids != null and query.ids.length > 0">-->
+<!--            and d.id in-->
+<!--            <foreach collection="query.ids" item="item" index="" open="(" separator="," close=")">-->
+<!--                #{item}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        <if test="query.factory != null">-->
+<!--            and d.factory =#{query.factory}-->
+<!--        </if>-->
+<!--        <if test="query.deviceModel != null and query.deviceModel != ''">-->
+<!--            and d.show_device_model =#{query.deviceModel}-->
+<!--        </if>-->
+<!--        <if test="query.deviceType != null">-->
+<!--            and d.device_type =#{query.deviceType}-->
+<!--        </if>-->
+<!--        <if test="query.maintainLevel != null">-->
+<!--            and d.maintain_level =#{query.maintainLevel}-->
+<!--        </if>-->
+<!--        <if test="query.status != null and query.status == 0">-->
+<!--            and d.status = 0-->
+<!--        </if>-->
+<!--        <if test="query.status != null and query.status == 1">-->
+<!--            and (d.status = 1 and (d.error_status!=2 or d.error_status is null))-->
+<!--        </if>-->
+<!--        <if test="query.status != null and query.status == 2">-->
+<!--            and (d.status = 2 or d.error_status = 2)-->
+<!--        </if>-->
+<!--        <if test="query.getherCode != null and query.getherCode != ''">-->
+<!--            and d.gether_code =#{query.getherCode}-->
+<!--        </if>-->
+<!--        <if test="groupIds != null and groupIds.length > 0">-->
+<!--            and-->
+<!--            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" and ">-->
+<!--                #{groupId} = any(string_to_array(d.group_ids, ','))-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        <if test="query.keyWords != null and query.keyWords != ''">-->
+<!--            and (-->
+<!--            d.show_device_ip like CONCAT('%',#{query.keyWords},'%')-->
+<!--            or d.device_code like CONCAT('%',#{query.keyWords},'%')-->
+<!--            or groupName like CONCAT('%',#{query.keyWords},'%')-->
+<!--            or d.device_name LIKE CONCAT('%',#{query.keyWords},'%')-->
+<!--            or dbi.sysname LIKE CONCAT('%',#{query.keyWords},'%')-->
+<!--            )-->
+<!--        </if>-->
+<!--        <if test="query.queryKeyWords != null and query.queryKeyWords != ''">-->
+<!--            and (-->
+<!--            d.show_device_ip like CONCAT('%',#{query.queryKeyWords},'%')-->
+<!--            or d.device_name LIKE CONCAT('%',#{query.queryKeyWords},'%')-->
+<!--            or dbi.sysname LIKE CONCAT('%',#{query.queryKeyWords},'%')-->
+<!--            )-->
+<!--        </if>-->
+<!--        <choose>-->
+<!--            <when test="query.fieldName!=null and query.orderBy!=null and query.fieldName!='' and query.orderBy!=''">-->
+<!--                order by ${query.fieldName} ${query.orderBy} NULLS LAST-->
+<!--            </when>-->
+<!--            <otherwise>-->
+<!--                order BY d.create_time desc-->
+<!--            </otherwise>-->
+<!--        </choose>-->
+<!--    </select>-->
+
+    <select id="list" resultType="com.wdkj.plugs.model.po.device.Device">
+        select *,d.system_up_time systemUpTime from (
+        select
+        d.id,
+        d.voucher_id voucherId,
+        d.ts_voucher_id tsVoucherId,
+        d.device_code deviceCode,
+        d.device_ip deviceIp,
+        d.gether_code getherCode,
+        d.org_id orgId,
+        d.device_type deviceType,
+        d.factory,
+        d.status,
+        d.device_model deviceModel,
+        d.show_device_model showDeviceModel,
+        d.model_id modelId,
+        d.group_ids groupIds,
+        d.maintain_level maintainLevel,
+        d.error_status errorStatus,
+        (SELECT string_agg(t.name,',') FROM group_info t where t.id = any (string_to_array (d.group_ids,',')) )AS
+        groupName,
+        d.device_name sysname,
+        dbi.sysname deviceName,
+        d.show_device_ip showDeviceIp,
+        d.system_up_time,
+        d.create_time,
+        d.ts_voucher_id as tsVoucherId,
+        ROW_NUMBER() OVER (PARTITION BY d.gether_code, d.device_ip ORDER BY d.create_time DESC) AS rn
+        from
+        device d
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id
+        where d.del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.devIds != null and query.devIds.size() > 0">
+            and d.id not in
+            <foreach collection="query.devIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.ids != null and query.ids.length > 0">
+            and d.id in
+            <foreach collection="query.ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.factory != null">
+            and d.factory =#{query.factory}
+        </if>
+        <if test="query.deviceModel != null and query.deviceModel != ''">
+            and d.show_device_model =#{query.deviceModel}
+        </if>
+        <if test="query.deviceType != null">
+            and d.device_type =#{query.deviceType}
+        </if>
+        <if test="query.maintainLevel != null">
+            and d.maintain_level =#{query.maintainLevel}
+        </if>
+        <if test="query.status != null and query.status == 0">
+            and d.status = 0
+        </if>
+        <if test="query.status != null and query.status == 1">
+            and (d.status = 1 and (d.error_status!=2 or d.error_status is null))
+        </if>
+        <if test="query.status != null and query.status == 2">
+            and (d.status = 2 or d.error_status = 2)
+        </if>
+        <if test="query.getherCode != null and query.getherCode != ''">
+            and d.gether_code =#{query.getherCode}
+        </if>
+        <if test="groupIds != null and groupIds.length > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="query.keyWords != null and query.keyWords != ''">
+            and (
+            d.show_device_ip like CONCAT('%',#{query.keyWords},'%')
+            or d.device_code like CONCAT('%',#{query.keyWords},'%')
+            or groupName like CONCAT('%',#{query.keyWords},'%')
+            or d.device_name LIKE CONCAT('%',#{query.keyWords},'%')
+            or dbi.sysname LIKE CONCAT('%',#{query.keyWords},'%')
+            )
+        </if>
+        <!--   <if test="query.queryKeyWords != null and query.queryKeyWords != ''">
+               and (
+               d.show_device_ip like CONCAT('%',#{query.queryKeyWords},'%')
+               or d.device_name LIKE CONCAT('%',#{query.queryKeyWords},'%')
+               or dbi.sysname LIKE CONCAT('%',#{query.queryKeyWords},'%')
+               )
+           </if>-->
+        ) d
+        WHERE rn = 1
+        <choose>
+            <when test="query.fieldName!=null and query.orderBy!=null and query.fieldName!='' and query.orderBy!=''">
+                order by ${query.fieldName} ${query.orderBy} NULLS LAST
+            </when>
+            <otherwise>
+                order BY d.create_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="listDeviceNameAll" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        d.id,
+        d.device_name sysname,
+        dbi.sysname deviceName
+        from
+        device d
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id
+        where d.del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.devIds != null and query.devIds.size() > 0">
+            and d.id not in
+            <foreach collection="query.devIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.ids != null and query.ids.length > 0">
+            and d.id in
+            <foreach collection="query.ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.factory != null">
+            and d.factory =#{query.factory}
+        </if>
+        <if test="query.deviceModel != null and query.deviceModel != ''">
+            and d.show_device_model =#{query.deviceModel}
+        </if>
+        <if test="query.deviceType != null">
+            and d.device_type =#{query.deviceType}
+        </if>
+        <if test="query.maintainLevel != null">
+            and d.maintain_level =#{query.maintainLevel}
+        </if>
+        <if test="query.status != null and query.status == 0">
+            and d.status = 0
+        </if>
+        <if test="query.status != null and query.status == 1">
+            and (d.status = 1 and (d.error_status!=2 or d.error_status is null))
+        </if>
+        <if test="query.status != null and query.status == 2">
+            and (d.status = 2 or d.error_status = 2)
+        </if>
+        <if test="query.getherCode != null and query.getherCode != ''">
+            and d.gether_code =#{query.getherCode}
+        </if>
+        order BY d.id desc
+    </select>
+
+
+    <select id="getDataByNameAndOrgId" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        <include refid="baseData"/>
+        from device
+        where del_flag = 0 and device_name =#{deviceName} and org_id = #{orgId}
+    </select>
+    <select id="getDataByIpAndOrgId" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        <include refid="baseData"/>
+        from device
+        where del_flag = 0 and device_ip =#{deviceIp} and org_id = #{orgId}
+    </select>
+
+    <delete id="delete">
+        UPDATE "device"
+        SET "del_flag" = 1
+        WHERE
+        "id" in
+        <foreach collection="array" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteSpecialMatchFlowByDevId">
+        delete from special_match_flow
+        where dev_id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deletePhysicTopoTaskByDevId">
+        delete from physic_topo_task
+        where task_id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+
+    <select id="querySnmpDevInfoByDevId" resultType="Integer">
+        select count(*) from snmp_dev_info where del_flag = 0
+        and dev_id in
+        <foreach collection="array" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="queryRpingDevInfoByDevId" resultType="Integer">
+        select count(*) from rping_task
+        where task_state != 0
+        and dev_id in
+        <foreach collection="array" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="queryByGetherCode" resultType="Integer">
+        select count(*) from sys_gether where code = #{getherCode}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryByGetherCodeAndAuthorizedOrg" resultType="java.lang.Integer">
+        select count(*) from sys_gether where code = #{getherCode}
+        <if test="orgId != null and orgId > 0">
+            and #{orgId} = any(string_to_array(authorized_org_ids, ','))
+        </if>
+    </select>
+
+    <select id="queryIdByGroup" resultType="Integer">
+        select id from group_info where name = #{groupName} and org_id = #{orgId} and delete_flag = 0
+    </select>
+
+
+    <select id="queryGroupAll" resultType="com.wdkj.plugs.model.po.Group">
+        select id,name,org_id as "orgId" from group_info where delete_flag = 0
+    </select>
+
+    <select id="queryIdByDeviceCode" resultType="Integer">
+        select count(*) from device where device_code = #{deviceCode} and del_flag = 0
+    </select>
+
+
+    <select id="queryDeviceAll" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        <include refid="baseData"/>
+        from device where del_flag = 0
+    </select>
+
+
+    <select id="queryIdByFactoryName" resultType="Integer">
+        SELECT
+            df.id
+        FROM
+            device_factory df
+                LEFT JOIN sys_language_config slc ON slc."key" = df.fn_key
+        WHERE
+            slc.value = #{factoryName} or df."name" = #{factoryName}
+    </select>
+    <select id="queryIdByModelName" resultType="Integer">
+        select count(*) from device_model where (name = #{modelName} or replace(name,' ','') = #{modelName})
+        <if test="factory != null">
+            and device_factory = #{factory}
+        </if>
+        <if test="deviceType != null">
+            and device_type = #{deviceType}
+        </if>
+    </select>
+
+    <select id="queryModelNameAll" resultType="com.wdkj.plugs.model.po.device.DeviceModel">
+        select device_factory as "deviceFactory",device_type as "deviceType" ,id,name,code,show_code as "showCode" from device_model
+    </select>
+
+
+    <select id="queryIdByVoucherName" resultType="Integer">
+        select id from device_voucher where name = #{voucherName} and del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryIdByVoucherNameAndType" resultType="Integer">
+        select id from device_voucher where name = #{voucherName} and del_flag = 0
+        <if test="voucherType != null">
+            and voucher_type = #{voucherType}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="id" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="queryDeviceVoucherAll" resultType="com.wdkj.plugs.model.po.device.DeviceVoucher">
+        select id ,voucher_type as "voucherType",name ,org_id as "orgId" from device_voucher where del_flag = 0
+    </select>
+
+    <select id="queryMaxId" resultType="Integer">
+        select id from device where del_flag = 0 ORDER BY id desc limit 1
+    </select>
+    <select id="queryByCode" resultType="Integer">
+        select count(*) from device where device_code = #{deviceCode} and del_flag = 0
+        <if test="id != null">
+            and id != #{id}
+        </if>
+    </select>
+
+    <select id="queryDevTypeShowCode" resultType="String">
+        select  t.show_code showCode from device_type t  where t.id = #{deviceType}
+    </select>
+    <select id="queryFactoryShowCode" resultType="String">
+        select  show_code showCode from device_factory where id = #{factoryId}
+    </select>
+    <update id="updateData">
+        update device_discovery_data set dev_id = #{devId} where id = #{id}
+    </update>
+
+
+    <update id="updateSnmpDevInfo">
+        update snmp_dev_info set  dev_factory = #{devFactoryId} where id = #{taskId}
+    </update>
+    <update id="updateSnmpTask">
+        update snmp_task set operation_type = #{snmpTask.operationType}  where  dev_id = #{snmpTask.taskId} and rate_type = #{snmpTask.rateType}
+    </update>
+    <!--  设备新增修改时验证唯一  -->
+    <select id="devCheckUnique" resultType="Integer">
+        select count(*) from device where del_flag = 0 and gether_code = #{getherCode} and device_ip = #{deviceIp}
+        <if test="id != null">
+            and id != #{id}
+        </if>
+    </select>
+    <!--  查询设备字典数据  -->
+    <select id="findListByKey" resultType="com.wdkj.plugs.model.po.device.InterfaceDataTable">
+        select * from interface_data_table where status = 1
+        <if test="key != null and key != ''">
+            and key = #{key}
+        </if>
+        <if test="lable != null and lable != ''">
+            and lable = #{lable}
+        </if>
+        <if test="id != null">
+            and id = #{id}
+        </if>
+    </select>
+
+    <select id="querySnmpDevInfoDevIds" resultType="Integer">
+        select dev_id devId from snmp_dev_info where del_flag = 0
+    </select>
+
+    <delete id="deleteSnmpGoupRelById">
+        delete from snmp_task_r_group where dev_id = #{devId}
+    </delete>
+    <insert id="saveSnmpGroupRel">
+        insert into snmp_task_r_group (group_id,dev_id) values(#{groupId},#{devId})
+    </insert>
+
+    <!--  根据设备ids或者端口ids查询线路表  -->
+    <select id="queryPhysicTopoLinksByIds" resultType="Integer">
+        select count(*) from physic_topo_links
+        <where>
+            del_flag = 0
+            <if test="devIds != null and devIds.length > 0">
+                and (dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                peer_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>)
+            </if>
+            <if test="portIds != null and portIds.length > 0">
+                and (dev_port_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                peer_port_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>)
+            </if>
+        </where>
+    </select>
+    <select id="getSnmpTaskByDevId" resultType="com.alibaba.fastjson.JSONObject">
+        select  * from snmp_dev_info where  dev_id = #{id} and del_flag = 0
+    </select>
+
+    <!--  根据设备ids或者端口ids删除线路表  -->
+    <delete id="deletePhysicTopoLinksByIds">
+        delete from physic_topo_links
+        <where>
+            <if test="devIds != null and devIds.length > 0">
+                dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                peer_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="portIds != null and portIds.length > 0">
+                dev_port_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                peer_port_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+    <!--  根据设备ids或者端口ids删除端口表  -->
+    <delete id="deleteSnmpDevPortByIds">
+        delete from snmp_dev_port
+        <where>
+            <if test="devIds != null and devIds.length > 0">
+                dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="portIds != null and portIds.length > 0">
+                id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+    <!--  根据设备ids或者端口ids删除mac表  -->
+    <delete id="deleteSnmpDevMacByIds">
+        delete from snmp_dev_mac
+        <where>
+            <if test="devIds != null and devIds.length > 0">
+                dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                to_dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="portIds != null and portIds.length > 0">
+                dev_inter_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+    <!--  根据设备ids或者端口ids删除arp表  -->
+    <delete id="deleteSnmpDevArpByIds">
+        delete from snmp_dev_arp
+        <where>
+            <if test="devIds != null and devIds.length > 0">
+                dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                to_dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="portIds != null and portIds.length > 0">
+                dev_inter_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                to_dev_inter_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+    <!--  根据设备ids或者端口ids删除rel表  -->
+    <delete id="deleteSnmpPortRelByIds">
+        delete from snmp_port_rel
+        <where>
+            <if test="devIds != null and devIds.length > 0">
+                dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                to_dev_id in
+                <foreach collection="devIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="portIds != null and portIds.length > 0">
+                dev_inter_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+                or
+                to_dev_inter_id in
+                <foreach collection="portIds" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+    <select id="getModelCode" resultType="String">
+        select code from device_model where  show_code = #{showDeviceCode} limit 1
+    </select>
+    <select id="getDeviceModel" resultType="com.wdkj.plugs.model.po.device.DeviceModel">
+        select *
+        from device_model
+        where
+            device_type = #{deviceTypeId}
+        and device_factory = #{factoryId}
+        and show_code = #{showDeviceModel}
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="getSnmpDevInfoIdByDevId" resultType="java.lang.Integer">
+        select
+            id
+        from snmp_dev_info
+        where
+            dev_id = #{devId}
+        limit 1
+    </select>
+
+    <select id="findSnmpTaskRGroupByGroupId" resultType="java.lang.Integer">
+        select
+            task_id
+        from snmp_task_r_group
+        where
+            task_id is not null
+            and group_id = #{groupId}
+    </select>
+    <insert id="insertSnmpTaskRGroup">
+       insert into snmp_task_r_group (task_id,group_id) values(#{taskId},#{groupId})
+    </insert>
+
+    <!--  根据设备ids或者端口ids删除端口表  -->
+    <delete id="deleteSnmpTaskRGroupByGroupIdAndTaskId">
+        delete from snmp_task_r_group
+        where
+            task_id = #{taskId}
+            and group_id = #{groupId}
+    </delete>
+
+    <delete id="deleteSnmpTaskRGroupByGroupIdAndDevId">
+        delete from snmp_task_r_group
+        where
+            dev_id = #{devId}
+            and group_id = #{groupId}
+    </delete>
+    <delete id="deleteSnmpTaskRGroupByGroupIdsAndTaskId">
+        delete from snmp_task_r_group
+        <where>
+            task_id = #{taskId}
+            <if test="groupIds != null and groupIds.size() > 0">
+                and group_id in
+                <foreach collection="groupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+
+    <delete id="deleteEngineAlarmByPostIds">
+        delete from
+        <if test="history == 1">
+            engine_alarm_history
+        </if>
+        <if test="history == 0">
+            engine_alarm
+        </if>
+        where id in (
+        SELECT DISTINCT alarm_id from
+        <if test="history == 1">
+            engine_alarm_derive_history
+        </if>
+        <if test="history == 0">
+            engine_alarm_derive
+        </if>
+        <where>
+            <if test="alarmTypes != null and alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="portIds != null and portIds.size() > 0">
+                and rel_id in
+                <foreach collection="portIds" item="id" index="" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        )
+
+    </delete>
+
+    <delete id="deleteEngineAlarmByDevIds">
+        delete from
+        <if test="history == 1">
+            engine_alarm_history
+        </if>
+        <if test="history == 0">
+            engine_alarm
+        </if>
+        where id in (
+
+        select distinct alarm_id from
+        <if test="history == 1">
+            engine_alarm_derive_history
+        </if>
+        <if test="history == 0">
+            engine_alarm_derive
+        </if>
+        <where>
+            <if test="alarmTypes != null and alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="devIds != null and devIds.size() > 0">
+                and rel_id in
+                <foreach collection="devIds" item="devId" open="(" close=")" separator=",">
+                    #{devId}
+                </foreach>
+            </if>
+        </where>
+        )
+    </delete>
+
+
+    <delete id="deleteEngineAlarmDeriveHistoryByDevIds">
+        delete from
+        <if test="history == 1">
+            engine_alarm_derive_history
+        </if>
+        <if test="history == 0">
+            engine_alarm_derive
+        </if>
+        <where>
+            <if test="alarmTypes != null and alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="devIds != null and devIds.size() > 0">
+                and rel_id in
+                <foreach collection="devIds" item="devId" open="(" close=")" separator=",">
+                    #{devId}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+    <delete id="deleteEngineAlarmByAlarmIds">
+        delete from
+        <if test="history == 1">
+            engine_alarm_history
+        </if>
+        <if test="history == 0">
+            engine_alarm
+        </if>
+        <where>
+            <if test="alarmTypes != null and alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and id in
+                <foreach collection="alarmIds" item="alarmId" open="(" close=")" separator=",">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+
+    <delete id="deleteEngineAlarmDeriveHistoryByAlarmIds">
+        delete from
+        <if test="history == 1">
+            engine_alarm_derive_history
+        </if>
+        <if test="history == 0">
+            engine_alarm_derive
+        </if>
+        <where>
+            <if test="alarmTypes != null and alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and alarm_id in
+                <foreach collection="alarmIds" item="alarmId" open="(" close=")" separator=",">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+
+    <delete id="deleteEngineAlarmDeriveHistoryByPostIds">
+        delete from
+        <if test="history == 1">
+            engine_alarm_derive_history
+        </if>
+        <if test="history == 0">
+            engine_alarm_derive
+        </if>
+        <where>
+            <if test="alarmTypes != null and alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="postIds != null and postIds.size() > 0">
+                and biz_data_id in
+                <foreach collection="postIds" item="postId" open="(" close=")" separator=",">
+                    #{postId}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+
+    <select id="getEngineAlarmIdByDevId" resultType="java.lang.Integer">
+
+        select * from (
+        select distinct alarm_id
+        from engine_alarm_derive
+        <where>
+            <if test="alarmTypes != null and alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="ids != null and ids.size() > 0">
+                and rel_id in
+                <foreach collection="ids" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        UNION ALL
+        select distinct alarm_id
+        from engine_alarm_derive_history
+        <where>
+            <if test="alarmTypes != null and alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="ids != null and ids.size() > 0">
+                and rel_id in
+                <foreach collection="ids" item="id" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        ) t
+    </select>
+
+
+    <select id="queryOrgByName" resultType="com.wdkj.plugs.core.model.po.Org">
+
+        select id,org_name as orgName ,org_alias orgAlias,org_code orgCode from sys_org
+        where org_name=#{name} and is_delete=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and id in
+            <foreach collection="orgIds" item="orgId" open="(" close=")" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findByGetherCodeAndAuthorizedOrg" resultType="java.lang.String">
+        select authorized_org_ids from sys_gether where code = #{getherCode}
+        <if test="orgId != null and orgId > 0">
+            and #{orgId} = any(string_to_array(authorized_org_ids, ','))
+        </if>
+    </select>
+    <select id="deviceCheckUniqueByDeviceIpAndGetherAuthorizedOrgIds" resultType="java.lang.Integer">
+        select count(*) from device where del_flag = 0 and device_ip = #{deviceIp}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" open="(" close=")" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="deviceId != null">
+            and id = #{deviceId}
+        </if>
+    </select>
+    <select id="queryGetherCodeByGetherId" resultType="java.lang.String">
+        select code from sys_gether where id = #{getherId}
+    </select>
+
+
+    <select id="queryGetherAll" resultType="com.wdkj.plugs.model.po.SysGether">
+        select id,code,name,ip,authorized_org_ids as "authorizedOrgIds",org_id as "orgId" from sys_gether
+    </select>
+
+    <select id="getDevicePostIdByDevId" resultType="java.lang.Integer">
+        select DISTINCT id from snmp_dev_port where 1=1
+        <if test="deviceIds != null and deviceIds.size() > 0">
+            and dev_id in
+            <foreach collection="deviceIds" item="deviceId" open="(" close=")" separator=",">
+                #{deviceId}
+            </foreach>
+        </if>
+    </select>
+    <select id="getSnmpRpeatByDevId" resultType="java.lang.Integer">
+        select DISTINCT id from snmp_repeat where 1=1
+        <if test="deviceIds != null and deviceIds.size() > 0">
+            and dev_id in
+            <foreach collection="deviceIds" item="deviceId" open="(" close=")" separator=",">
+                #{deviceId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryDeviceCodeIsExists" resultType="java.lang.Integer">
+         select count(1) from device where del_flag = 0 and device_code = #{deviceCode};
+    </select>
+    <select id="queryPortNumber" resultType="com.wdkj.plugs.model.po.device.DevicePortNumber">
+        SELECT count(*) portNumber,p.dev_id as devId from snmp_dev_port p where p.v4_device_id > 0
+        <if test="deviceIds != null and deviceIds.size() > 0">
+            and dev_id in
+            <foreach collection="deviceIds" item="deviceId" open="(" close=")" separator=",">
+                #{deviceId}
+            </foreach>
+        </if>
+        GROUP BY p.dev_id
+    </select>
+
+    <update id="updateGroupIds">
+        update device
+        SET group_ids = #{groupIds}
+        where id = #{id}
+    </update>
+
+    <select id="findRpingTaskRGroupByDevId" resultType="java.lang.Integer">
+        select task_id from rping_task where dev_id = #{devId}
+    </select>
+
+
+    <insert id="insertRpingTaskRGroupBatch" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.RpingTaskRGroup" useGeneratedKeys="true">
+        insert into rping_task_r_group (task_id,group_id ) values
+        <foreach collection="rpingTaskRGroups" item="rpingTaskRGroup" index="index" separator=",">
+            (#{rpingTaskRGroup.taskId} , #{rpingTaskRGroup.groupId})
+        </foreach>
+    </insert>
+
+
+    <select id="findDeviceVoucher" resultType="com.wdkj.plugs.model.po.device.DeviceVoucher">
+        select id,name from device_voucher where del_flag=0 and name is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" open="(" close=")" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+    <!-- 查询rping任务命令 -->
+    <select id="queryRpingCmd" resultType="com.wdkj.plugs.model.vo.VRingCmd">
+        SELECT
+        factory factoryId,
+        model modelId,
+        ipv4_cmd ipv4Cmd,
+        ipv6_cmd ipv6Cmd,
+        vpn_arg vpnArg,
+        time_rate timeRate,
+        packet_size_arg packetSizeArg,
+        rs_format rsFormat
+        FROM rping_cmd
+        WHERE 1=1
+        <if test="flag == 1 ">
+            <choose>
+                <when test="factoryId != null and modelId != null">
+
+                    AND (
+                    (factory = #{factoryId} AND model = #{modelId}) OR -- 精确匹配
+                    (factory = #{factoryId} AND model = 0) OR -- 厂商默认
+                    (factory = 0 AND model = 0) -- 全局默认
+                    )
+                    ORDER BY
+                    CASE
+                    WHEN factory = #{factoryId} AND model = #{modelId} THEN 1
+                    WHEN factory = #{factoryId} AND model = 0 THEN 2
+                    WHEN factory = 0 AND model = 0 THEN 3
+                    ELSE 4
+                    END
+                </when>
+                <when test="factoryId != null">
+                    -- 只有厂商ID时，只按厂商匹配
+                    AND (
+                    (factory = #{factoryId} AND model = 0) OR -- 厂商默认
+                    (factory = 0 AND model = 0) -- 全局默认
+                    )
+                    ORDER BY
+                    CASE
+                    WHEN factory = #{factoryId} AND model = 0 THEN 1
+                    WHEN factory = 0 AND model = 0 THEN 2
+                    ELSE 3
+                    END
+                </when>
+                <otherwise>
+                    -- 参数都为空时，只取全局默认
+                    AND factory = 0 AND model = 0
+                </otherwise>
+            </choose>
+            LIMIT 1
+        </if>
+
+    </select>
+    <select id="queryRpingTaskByDeviceId" resultType="com.wdkj.plugs.model.po.RpingTask">
+        SELECT rt.task_id       taskId,
+               rt.local_ip localIp,
+               rt.peer_ip  peerIp,
+               rt.packet_num    packetNum,
+               rt.packet_size   packetSize,
+               rt.timeout       timeout,
+               rt.vpn_instance  vpnInstance
+          FROM rping_task rt
+     LEFT JOIN device d ON rt.dev_id = d.id
+     LEFT JOIN snmp_dev_base_info snmp ON d.ID = snmp.dev_id
+         WHERE  rt.task_state != 0 and d."id"  =  #{deviceId}
+    </select>
+
+    <update id="batchUpdateRpingTask" parameterType="java.util.List">
+        <foreach collection="list" item="task" index="index" separator=";">
+            UPDATE rping_task
+            <set>
+                <if test="task.cmdParam != null and task.cmdParam != ''">
+                    cmd_param = #{task.cmdParam},
+                </if>
+                <if test="task.rsFormat != null">
+                    rs_format =#{task.rsFormat},
+                </if>
+
+            </set>
+            WHERE task_id = #{task.taskId}
+        </foreach>
+    </update>
+
+
+    <!--   type：类型（1：拨测  2：中继 3：专线 ，4 设备 ， 5：采集任务）-->
+    <insert id="batchInsertCleanTaskExcute">
+        insert into clean_task_excute (task_id,"type","status",excute_time)
+        values
+        <foreach collection="taskIds" item="taskId" separator=",">
+            ( #{taskId},4,0,#{nowTime})
+        </foreach>
+    </insert>
+
+
+    <insert id="batchUpdateCleanTaskExcute">
+        update clean_task_excute
+        set status =1 ,excute_time = #{nowTime}
+        where status =0 and type = 4
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </insert>
+
+</mapper>

@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.messageservenote.dao.IServeNoteDao">
+
+    <select id="getPage" resultType="com.wdkj.plugs.model.po.ServeNote">
+        select
+        a.id as id,
+        s.org_name as orgName,
+        a.name as name,
+        a.org_id as orgId,
+        a.server_ip as serverIp,
+        a.server_prot as serverProt,
+        a.api_type as apiType,
+        a.url as url,
+        a.url_para as urlPara,
+        a.msg_suc as msgSuc,
+        a.msg_err as msgErr,
+        a.note_user as noteUser,
+        a.note_pwd as notePwd,
+        a.sdk_file as sdkFile,
+        a.script as script,
+        a.test_phon as testPhon,
+        a.test_content as testContent,
+        a.remarks as remarks,
+        a.create_time as createTime,
+        a.creator_id as creatorId
+        FROM
+        message_serve_note a
+        LEFT JOIN sys_org s on s.id = a.org_id
+        <where>
+             a.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null ">
+                and a.creator_id = #{creatorId}
+            </if>
+<!--            <if test="orgId != null ">-->
+<!--                and a.org_id = #{orgId}-->
+<!--            </if>-->
+            <if test="datas != null and datas != ''">
+                and (
+                    a.url LIKE  CONCAT('%',#{datas},'%')
+                    or a.name LIKE  CONCAT('%',#{datas},'%')
+                    or a.url_para LIKE  CONCAT('%',#{datas},'%')
+                    or a.msg_suc LIKE  CONCAT('%',#{datas},'%')
+                    or a.msg_err LIKE  CONCAT('%',#{datas},'%')
+                )
+            </if>
+        </where>
+        order BY a.create_time desc
+    </select>
+
+    <select id="getNotesByName" resultType="com.wdkj.plugs.model.po.ServeNote">
+        SELECT
+        a.id as id,
+        a.name as name,
+        a.org_id as orgId,
+        a.server_ip as serverIp,
+        a.server_prot as serverProt,
+        a.api_type as apiType,
+        a.url as url,
+        a.url_para as urlPara,
+        a.msg_suc as msgSuc,
+        a.msg_err as msgErr,
+        a.server_ip as serverIp,
+        a.note_user as noteUser,
+        a.note_pwd as notePwd,
+        a.sdk_file as sdkFile,
+        a.script as script,
+        a.test_phon as testPhon,
+        a.test_content as testContent,
+        a.remarks as remarks,
+        a.create_time as createTime,
+        a.creator_id as creatorId
+        FROM
+        message_serve_note a
+        <where>
+            a.del_flag = 0
+            and a.name = #{name}
+            AND a.org_id = #{orgId}
+        </where>
+    </select>
+
+    <select id="getByOrg" resultType="com.wdkj.plugs.model.po.ServeMail">
+        SELECT
+        a.id as id,
+        a.name as name,
+        a.org_id as orgId,
+        a.server_ip as serverIp,
+        a.server_prot as serverProt,
+        a.api_type as apiType,
+        a.url as url,
+        a.url_para as urlPara,
+        a.msg_suc as msgSuc,
+        a.msg_err as msgErr,
+        a.note_user as noteUser,
+        a.note_pwd as notePwd,
+        a.sdk_file as sdkFile,
+        a.script as script,
+        a.test_phon as testPhon,
+        a.remarks as remarks,
+        a.create_time as createTime,
+        a.creator_id as creatorId
+        FROM
+        message_serve_note a
+        <where>
+            a.del_flag = 0
+            <if test="orgId != null">
+                and a.org_id = #{orgId}
+            </if>
+        </where>
+    </select>
+
+    <select id="getByIds" resultType="Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        message_serve_note
+        <where>
+            del_flag = 0
+            <if test="idss != null">
+                and id in
+                <foreach collection="idss" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <insert id="save" parameterType="com.wdkj.plugs.model.po.ServeNote" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO "message_serve_note"
+        ("name",
+         "org_id",
+         "api_type",
+         "url",
+         "url_para",
+         "msg_suc",
+         "msg_err",
+         "server_ip",
+         "server_prot",
+         "note_user",
+         "note_pwd",
+         "sdk_file",
+         "script",
+         "test_phon",
+         "test_content",
+         "remarks",
+         "create_time",
+         "creator_id" )
+        VALUES
+        (#{note.name},
+         #{note.orgId},
+         #{note.apiType},
+         #{note.url},
+         #{note.urlPara},
+         #{note.msgSuc},
+         #{note.msgErr},
+         #{note.serverIp},
+         #{note.serverProt},
+         #{note.noteUser},
+         #{note.notePwd},
+         #{note.sdkFile},
+         #{note.script},
+         #{note.testPhon},
+         #{note.testContent},
+         #{note.remarks},
+         #{note.createTime},
+         #{note.creatorId} )
+    </insert>
+    <update id="update" parameterType="com.wdkj.plugs.model.po.ServeNote">
+        UPDATE "message_serve_note"
+        SET
+        "name" = #{note.name},
+        <if test="note.orgId != null and note.orgId !=''">
+            "org_id" = #{note.orgId},
+        </if>
+        "api_type" = #{note.apiType},
+        "url" = #{note.url},
+        "url_para" = #{note.urlPara},
+        "msg_suc" = #{note.msgSuc},
+        "msg_err" = #{note.msgErr},
+        "server_ip" = #{note.serverIp},
+        "server_prot" = #{note.serverProt},
+        "note_user" = #{note.noteUser},
+        "note_pwd" = #{note.notePwd},
+        "sdk_file" = #{note.sdkFile},
+        "script" = #{note.script},
+        "test_phon" = #{note.testPhon},
+        "test_content" = #{note.testContent},
+        "remarks" = #{note.remarks},
+        "creator_id" = #{note.creatorId}
+        WHERE
+        "id" = #{note.id}
+    </update>
+
+    <update id="delete" >
+        UPDATE "message_serve_note"
+        SET "del_flag" = 1
+        WHERE
+        "id" in
+        <foreach collection="idss" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+</mapper>

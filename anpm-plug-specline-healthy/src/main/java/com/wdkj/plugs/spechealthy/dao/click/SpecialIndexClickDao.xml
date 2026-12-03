@@ -1,0 +1,1732 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.spechealthy.dao.click.ISpecialIndexClickDao">
+    <resultMap id="specialResult" type="com.wdkj.plugs.model.vo.VSpecialIndex">
+        <result column="special_id" property="id" javaType="Integer"/>
+        <result column="link_ids" property="linkIds" javaType="String"/>
+        <result column="name" property="name" javaType="String"/>
+        <result column="special_num" property="specialNum" javaType="String"/>
+        <result column="special_A_ip" property="specialAIp" javaType="String"/>
+        <result column="special_Z_ip" property="specialZIp" javaType="String"/>
+        <result column="dev_A_ip" property="devAIp" javaType="String"/>
+        <result column="dev_Z_ip" property="devZIp" javaType="String"/>
+        <result column="upstream_bandwidth" property="upstreamBandwidth" javaType="String"/>
+        <result column="downstream_bandwidth" property="downstreamBandwidth" javaType="String"/>
+        <result column="operator" property="operator" javaType="Integer"/>
+        <result column="special_Z_ip_name" property="specialZIpName" javaType="String"/>
+        <result column="display_id" property="displayId" javaType="String"/>
+        <result column="data_source" property="dataSource" javaType="Integer"/>
+        <result column="org_name" property="orgName" javaType="String"/>
+        <result column="minDelay" property="minDelay" javaType="Double"/>
+        <result column="maxDelay" property="maxDelay" javaType="Double"/>
+        <result column="avgDelay" property="avgDelay" javaType="Double"/>
+        <result column="minLoseRate" property="minLoseRate" javaType="Double"/>
+        <result column="maxLoseRate" property="maxLoseRate" javaType="Double"/>
+        <result column="avgLoseRate" property="avgLoseRate" javaType="Double"/>
+        <result column="goodRate" property="goodRate" javaType="Double"/>
+        <result column="useRate" property="useRate" javaType="Double"/>
+        <result column="a_long_lat_value" jdbcType="VARCHAR" property="aLongLatValue"/>
+        <result column="z_long_lat_value" jdbcType="VARCHAR" property="zLongLatValue"/>
+        <association property="specialFault" javaType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+            <result column="brokenTime" property="brokenTime" javaType="Long"/>
+            <result column="degradationTime" property="degradationTime" javaType="Long"/>
+            <result column="lrDegradationTime" property="lrDegradationTime" javaType="Long"/>
+            <result column="totalDegradationTime" property="totalDegradationTime" javaType="Long"/>
+            <result column="brokenCount" property="brokenCount" javaType="Integer"/>
+            <result column="degradationCount" property="degradationCount" javaType="Integer"/>
+            <result column="loseDeCount" property="loseDeCount" javaType="Integer"/>
+            <result column="sumDegrCount" property="sumDegrCount" javaType="Integer"/>
+            <result column="cutTime" property="cutTime" javaType="Long"/>
+            <result column="powerDownTime" property="powerDownTime" javaType="Long"/>
+            <result column="busyTime" property="busyTime" javaType="Long"/>
+            <result column="runTime" property="runTime" javaType="Long"/>
+            <result column="brokenAvgTime" property="brokenAvgTime" javaType="Double"/>
+            <result column="degradationAvgTime" property="degradationAvgTime" javaType="Double"/>
+        </association>
+    </resultMap>
+
+    <resultMap id="specialResultTwo" type="com.wdkj.plugs.model.vo.VSpecialIndex">
+        <result column="special_id" property="id" javaType="Integer"/>
+        <result column="link_ids" property="linkIds" javaType="String"/>
+        <result column="name" property="name" javaType="String"/>
+        <result column="special_num" property="specialNum" javaType="String"/>
+        <result column="special_A_ip" property="specialAIp" javaType="String"/>
+        <result column="special_Z_ip" property="specialZIp" javaType="String"/>
+        <result column="dev_A_ip" property="devAIp" javaType="String"/>
+        <result column="dev_Z_ip" property="devZIp" javaType="String"/>
+        <result column="upstream_bandwidth" property="upstreamBandwidth" javaType="String"/>
+        <result column="downstream_bandwidth" property="downstreamBandwidth" javaType="String"/>
+        <result column="operator" property="operator" javaType="Integer"/>
+        <result column="special_Z_ip_name" property="specialZIpName" javaType="String"/>
+        <result column="display_id" property="displayId" javaType="String"/>
+        <result column="data_source" property="dataSource" javaType="Integer"/>
+        <result column="org_name" property="orgName" javaType="String"/>
+        <result column="minDelay" property="minDelay" javaType="Double"/>
+        <result column="maxDelay" property="maxDelay" javaType="Double"/>
+        <result column="avgDelay" property="avgDelay" javaType="Double"/>
+        <result column="minLoseRate" property="minLoseRate" javaType="Double"/>
+        <result column="maxLoseRate" property="maxLoseRate" javaType="Double"/>
+        <result column="avgLoseRate" property="avgLoseRate" javaType="Double"/>
+        <result column="goodRate" property="goodRate" javaType="Double"/>
+        <result column="useRate" property="useRate" javaType="Double"/>
+        <result column="a_long_lat_value" jdbcType="VARCHAR" property="aLongLatValue"/>
+        <result column="z_long_lat_value" jdbcType="VARCHAR" property="zLongLatValue"/>
+        <collection property="specialFault" ofType="com.wdkj.plugs.model.vo.VSpecialFaultTime"
+                    resultMap="specialFaultTwo"/>
+    </resultMap>
+
+    <resultMap id="specialFaultTwo" type="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        <result column="brokenTime" property="brokenTime" javaType="Long"/>
+        <result column="degradationTime" property="degradationTime" javaType="Long"/>
+        <result column="lrDegradationTime" property="lrDegradationTime" javaType="Long"/>
+        <result column="totalDegradationTime" property="totalDegradationTime" javaType="Long"/>
+        <result column="brokenCount" property="brokenCount" javaType="Integer"/>
+        <result column="degradationCount" property="degradationCount" javaType="Integer"/>
+        <result column="loseDeCount" property="loseDeCount" javaType="Integer"/>
+        <result column="sumDegrCount" property="sumDegrCount" javaType="Integer"/>
+        <result column="cutTime" property="cutTime" javaType="Long"/>
+        <result column="powerDownTime" property="powerDownTime" javaType="Long"/>
+        <result column="busyTime" property="busyTime" javaType="Long"/>
+        <result column="runTime" property="runTime" javaType="Long"/>
+        <result column="brokenAvgTime" property="brokenAvgTime" javaType="Double"/>
+        <result column="degradationAvgTime" property="degradationAvgTime" javaType="Double"/>
+    </resultMap>
+
+
+    <resultMap id="specialOperate" type="com.wdkj.plugs.model.vo.VSpecialExOperator">
+        <result column="specialId" property="specialId" javaType="Integer"/>
+        <result column="brokenTime" property="brokenTime" javaType="Long"/>
+        <result column="degradationTime" property="degradationTime" javaType="Long"/>
+        <result column="lrDegradationTime" property="lrDegradationTime" javaType="Long"/>
+        <result column="totalDegradationTime" property="totalDegradationTime" javaType="Long"/>
+        <result column="brokenCount" property="brokenCount" javaType="Integer"/>
+        <result column="degradationCount" property="degradationCount" javaType="Integer"/>
+        <result column="loseDeCount" property="loseDeCount" javaType="Integer"/>
+        <result column="sumDegrCount" property="sumDegrCount" javaType="Integer"/>
+        <result column="cutTime" property="cutTime" javaType="Long"/>
+        <result column="powerDownTime" property="powerDownTime" javaType="Long"/>
+        <result column="busyTime" property="busyTime" javaType="Long"/>
+        <result column="runTime" property="runTime" javaType="Long"/>
+    </resultMap>
+
+
+    <resultMap id="specialListResult" type="com.wdkj.plugs.model.vo.VSpecialIndex">
+        <result column="special_id" property="id" javaType="Integer"/>
+        <result column="link_ids" property="linkIds" javaType="String"/>
+        <result column="name" property="name" javaType="String"/>
+        <result column="special_num" property="specialNum" javaType="String"/>
+        <result column="special_A_ip" property="specialAIp" javaType="String"/>
+        <result column="special_Z_ip" property="specialZIp" javaType="String"/>
+        <result column="operator" property="operator" javaType="Integer"/>
+        <result column="special_Z_ip_name" property="specialZIpName" javaType="String"/>
+        <result column="display_id" property="displayId" javaType="String"/>
+        <result column="data_source" property="dataSource" javaType="Integer"/>
+        <result column="clientName" property="clientName" javaType="String"/>
+        <result column="minDelay" property="minDelay" javaType="Double"/>
+        <result column="maxDelay" property="maxDelay" javaType="Double"/>
+        <result column="avgDelay" property="avgDelay" javaType="Double"/>
+        <result column="minLoseRate" property="minLoseRate" javaType="Double"/>
+        <result column="maxLoseRate" property="maxLoseRate" javaType="Double"/>
+        <result column="avgLoseRate" property="avgLoseRate" javaType="Double"/>
+        <association property="specialFault" javaType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+            <result column="brokenTime" property="brokenTime" javaType="Long"/>
+            <result column="degradationTime" property="degradationTime" javaType="Long"/>
+            <result column="lrDegradationTime" property="lrDegradationTime" javaType="Long"/>
+            <result column="totalDegradationTime" property="totalDegradationTime" javaType="Long"/>
+            <result column="brokenCount" property="brokenCount" javaType="Integer"/>
+            <result column="degradationCount" property="degradationCount" javaType="Integer"/>
+            <result column="loseDeCount" property="loseDeCount" javaType="Integer"/>
+            <result column="sumDegrCount" property="sumDegrCount" javaType="Integer"/>
+            <result column="cutTime" property="cutTime" javaType="Long"/>
+            <result column="powerDownTime" property="powerDownTime" javaType="Long"/>
+            <result column="busyTime" property="busyTime" javaType="Long"/>
+            <result column="runTime" property="runTime" javaType="Long"/>
+        </association>
+    </resultMap>
+    <!-- ********************************* -->
+
+    <select id="getFlowSpeeds" resultType="com.wdkj.plugs.model.po.SpecialFlowInfoPo">
+
+        SELECT
+        sb.special_id as specialId ,
+        round(MAX(if(sb.flow_into_speed=-1,null,sb.flow_into_speed)),2) maxFlowIntoSpeed,
+        round(AVG(if(sb.flow_into_speed=-1,null,sb.flow_into_speed)),2) avgFlowIntoSpeed,
+        round(MAX(if(sb.flow_out_speed=-1,null,sb.flow_out_speed)) ,2) maxFlowOutSpeed,
+        round(AVG(if(sb.flow_out_speed=-1,null,sb.flow_out_speed)),2) avgFlowOutSpeed,
+        round(AVG(IF(sb.into_bandwith_rate=-1,NULL,sb.into_bandwith_rate)),2) intoBandwithRate,
+        round(AVG(IF(sb.out_bandwith_rate=-1,NULL,sb.out_bandwith_rate)),2) outBandwithRate
+        FROM special_bandwidth_rate sb
+        WHERE sb.create_ts > toUnixTimestamp(#{startTime})
+        AND sb.create_ts &lt;= toUnixTimestamp(#{endTime})
+        <if test="specialIdList != null and specialIdList.size() > 0">
+            and sb.special_id in
+            <foreach close=")" collection="specialIdList" index="" item="item" open="(" separator=",">
+                ${item}
+            </foreach>
+        </if>
+        GROUP BY sb.special_id
+    </select>
+
+    <!--
+           sum(if (run_time>0 and (has (error_types,1)), run_time ,0)) AS broken_event_time,
+         sum(if (run_time>0 and (has (error_types,2) or has (error_types,3) or has (error_types,4)), run_time ,0)) AS
+         degradation_event_time,
+         ifNull(groupBitmap(if( eventAlarmId>0 and recover_flag=0 AND (has (error_types,2) or has (error_types,3) or has
+         (error_types,4)) ,eventAlarmId,null)),0) +
+         ifNull(groupBitmap(if( delayEventAlarmId>0 and delay_recover_flag=0 AND (has (error_types,2) or has
+        (error_types,3) or has (error_types,4)),delayEventAlarmId,null)),0) AS degradationCount,
+        ifNull(groupBitmap(if( eventAlarmId>0 and recover_flag=0 AND (has (error_types,1)) ,eventAlarmId,null)),0) +
+        ifNull(groupBitmap(if( delayEventAlarmId>0 and delay_recover_flag=0 AND (has
+        (error_types,1)),delayEventAlarmId,null)),0) AS brokenCount ,
+-->
+    <select id="getSpecialHealthData" resultMap="specialResultTwo">
+
+        SELECT
+        a.special_id as special_id,
+        a.upstream_bandwidth,
+        a.downstream_bandwidth,
+        a.minDelay as minDelay ,
+        a.maxDelay as maxDelay,
+        a.avgDelay as avgDelay,
+        a.maxLoseRate as maxLoseRate,
+        a.minLoseRate as minLoseRate,
+        a.avgLoseRate as avgLoseRate,
+        b.broken_event_time as brokenTime,
+        b.degradation_event_time as totalDegradationTime,
+        if( (run.run_time==0 OR run.run_time is null),
+        0,
+        ROUND(((run.run_time- b.broken_event_time - b.degradation_event_time)/run.run_time)*100,2)) as goodRate,
+        if((run.run_time == 0 OR run.run_time is null ),
+        0,
+        ROUND(((run.run_time- b.broken_event_time)/run.run_time)*100,2)) as useRate,
+        run.run_time as runTime,
+        b.cutTime as cutTime,
+        b.powerDownTime as powerDownTime,
+        b.busyTime as busyTime
+
+        FROM (
+        select
+        special_id as special_id,
+        if(any(upstream_bandwidth) &lt; 0,null,any(upstream_bandwidth)) as upstream_bandwidth,
+        if(any(downstream_bandwidth) &lt; 0,null,any(downstream_bandwidth)) as downstream_bandwidth,
+        IF ( min( min_delay ) &lt; 0, NULL, min( min_delay )) as minDelay,
+        round( IF ( max( max_delay ) =-1, NULL,toFloat64(max( max_delay ))),2) as maxDelay,
+        if(sum(delay_count)>0,round(sum(IF(sum_delay &lt; 0,0,sum_delay))/sum(delay_count),2),NULL) as avgDelay,
+        IF(min( min_lose_rate ) &lt; 0,null,min( min_lose_rate )) as minLoseRate,
+        IF(max( max_lose_rate ) &lt; 0,null,max( max_lose_rate )) as maxLoseRate,
+        if(sum(lose_count)>0,round(sum(sum_lose)/sum(lose_count),2),NULL) as avgLoseRate
+        from extract_special_data
+        where data_source = 5
+        <if test="query.startTime!=null">
+            and create_ts > toUnixTimestamp(#{query.startTime})
+        </if>
+        <if test="query.endTime!=null">
+            and create_ts &lt;= toUnixTimestamp(#{query.endTime})
+        </if>
+        <if test="query.idList != null and query.idList.size() > 0">
+            and special_id in
+            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        group by special_id
+        ) a
+        left join (
+        SELECT
+        task_id AS task_id,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS broken_event_time,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        ( has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradation_event_time,
+
+        sum(if(cut_flag = 0 ,0,run_time)) cutTime,
+        sum(if(power_down_flag = 0 ,0,run_time)) powerDownTime,
+        sum(if(busy_flag = 0 ,0,run_time)) busyTime
+
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        MAX( run_time ) run_time,
+        MAX( maxEventId ) eventId,
+        MAX( maxDelayEventId ) delayEventId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( max_recover_flag ) recover_flag,
+        MAX( max_delay_recover_flag ) delay_recover_flag,
+        MAX( max_pack_recover_flag ) pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM(
+
+        SELECT
+        task_id ,
+        report_ts ,
+        groupUniqArray(if((event_id > 0 or delay_event_id > 0) , error_type , -1)) error_types,
+        MAX(true_run_time) run_time ,
+        MAX(event_id) maxEventId,
+        MAX(delay_event_id) maxDelayEventId,
+        MAX(recover_flag) max_recover_flag,
+        MAX(delay_recover_flag) max_delay_recover_flag,
+        MAX(pack_recover_flag) max_pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        <if test="query.startTime!=null">
+            and report_ts > toUnixTimestamp(#{query.startTime})
+        </if>
+        <if test="query.endTime!=null">
+            and report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        </if>
+        <if test="query.idList != null and query.idList.size() > 0">
+            AND task_id IN
+            <foreach collection="query.idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        task_id,
+        delay_event_id,
+        event_id,
+        report_ts
+        )
+        where
+        (max_recover_flag = 0 OR max_delay_recover_flag = 0 OR max_pack_recover_flag = 0)
+        group by task_id,report_ts
+        )  t
+        WHERE
+        (eventId >0 OR delayEventId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        GROUP BY
+        t.task_id
+        ) b on a.special_id = b.task_id
+        left join (
+
+        SELECT
+        task_id ,
+        sum( if(run_time &lt; 0,null,run_time) ) AS run_time
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND replenish_flag = 0
+        <if test="query.startTime!=null">
+            and report_ts > toUnixTimestamp(#{query.startTime})
+        </if>
+        <if test="query.endTime!=null">
+            and report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        </if>
+        <if test="query.idList != null and query.idList.size() > 0">
+            AND task_id IN
+            <foreach collection="query.idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        task_id
+        ) run ON run.task_id= b.task_id
+
+    </select>
+
+
+    <!--    <select id="getSpecialHealthData" resultMap="specialResultTwo">-->
+
+    <!--        SELECT-->
+    <!--        a.special_id as special_id,-->
+    <!--        a.upstream_bandwidth,-->
+    <!--        a.downstream_bandwidth,-->
+    <!--        a.minDelay as minDelay ,-->
+    <!--        a.maxDelay as maxDelay,-->
+    <!--        a.avgDelay as avgDelay,-->
+    <!--        a.maxLoseRate as maxLoseRate,-->
+    <!--        a.minLoseRate as minLoseRate,-->
+    <!--        a.avgLoseRate as avgLoseRate,-->
+    <!--        c.brokenCount as brokenCount,-->
+    <!--        c.degradationCount as sumDegrCount,-->
+    <!--        b.broken_event_time as brokenTime,-->
+    <!--        b.degradation_event_time as totalDegradationTime,-->
+    <!--        if(a.run_time>0,ROUND(((a.run_time- b.broken_event_time - b.degradation_event_time)/a.run_time)*100,2),0) as-->
+    <!--        goodRate,-->
+    <!--        if(a.run_time>0,ROUND(((a.run_time- b.broken_event_time)/a.run_time)*100,2),0) as useRate,-->
+    <!--        if(c.brokenCount>0,ROUND( b.broken_event_time / c.brokenCount, 2 ),0) brokenAvgTime,-->
+    <!--        if(c.degradationCount>0,ROUND( b.degradation_event_time / c.degradationCount,2 ),0) degradationAvgTime,-->
+    <!--        a.run_time as runTime,-->
+    <!--        b.cut_time as cutTime,-->
+    <!--        b.power_down_time as powerDownTime,-->
+    <!--        b.busy_time as busyTime-->
+
+    <!--        FROM (-->
+    <!--        select-->
+    <!--        special_id as special_id,-->
+    <!--        if(any(upstream_bandwidth) &lt; 0,null,any(upstream_bandwidth)) as upstream_bandwidth,-->
+    <!--        if(any(downstream_bandwidth) &lt; 0,null,any(downstream_bandwidth)) as downstream_bandwidth,-->
+    <!--        sum( if(run_time &lt; 0,null,run_time) ) AS run_time,-->
+    <!--        IF ( min( min_delay ) &lt; 0, NULL, min( min_delay )) as minDelay, round( IF ( max( max_delay ) =-1, NULL,-->
+    <!--        toFloat64(max( max_delay ))),2) as maxDelay,-->
+    <!--        if(sum(delay_count)>0,round(sum(IF(sum_delay &lt; 0,0,sum_delay))/sum(delay_count),2),NULL) as avgDelay,-->
+    <!--        IF(min( min_lose_rate ) &lt; 0,null,min( min_lose_rate )) as minLoseRate,-->
+    <!--        IF(max( max_lose_rate ) &lt; 0,null,max( max_lose_rate )) as maxLoseRate,-->
+    <!--        if(sum(lose_count)>0,round(sum(sum_lose)/sum(lose_count),2),NULL) as avgLoseRate-->
+    <!--        from extract_special_data-->
+    <!--        where data_source = 5-->
+    <!--        <if test="query.startTime!=null">-->
+    <!--            and create_ts > toUnixTimestamp(#{query.startTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!=null">-->
+    <!--            and create_ts &lt;= toUnixTimestamp(#{query.endTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.idList != null and query.idList.size() > 0">-->
+    <!--            and special_id in-->
+    <!--            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        group by special_id-->
+    <!--        ) a-->
+    <!--        left join (-->
+    <!--        select-->
+    <!--        sum(b.broken_event_time) as broken_event_time,-->
+    <!--        sum(b.degradation_event_time) as degradation_event_time,-->
+    <!--        sum(b.broken_fault_time) as broken_fault_time,-->
+    <!--        sum(b.degradation_fault_time) as degradation_fault_time,-->
+    <!--        sum(b.cut_time) as cut_time,-->
+    <!--        sum(b.power_down_time) as power_down_time,-->
+    <!--        sum(b.busy_time) as busy_time,-->
+    <!--        b.biz_data_id as biz_data_id-->
+    <!--        from link_event_data b-->
+    <!--        where b.data_source = 5-->
+    <!--        <if test="query.startTime!=null">-->
+    <!--            and b.report_end_ts > toUnixTimestamp(#{query.startTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!=null">-->
+    <!--            and b.report_end_ts &lt;= toUnixTimestamp(#{query.endTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.idList != null and query.idList.size() > 0">-->
+    <!--            and b.biz_data_id in-->
+    <!--            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        group by b.biz_data_id-->
+    <!--        ) b on a.special_id = b.biz_data_id-->
+    <!--        left join (-->
+    <!--        SELECT-->
+    <!--        COUNT(DISTINCT IF(b.event_type =1, b.event_id, NULL)) AS brokenCount,-->
+    <!--        COUNT(DISTINCT if(b.event_type == 2, b.event_id,null)) + COUNT(DISTINCT if(b.event_type == 3, b.event_id,null))-->
+    <!--        degradationCount,-->
+    <!--        b.biz_data_id AS biz_data_id-->
+    <!--        FROM-->
+    <!--        link_event_data_sublist b-->
+    <!--        WHERE-->
+    <!--        b.data_source = 5-->
+    <!--        <if test="query.startTime!=null">-->
+    <!--            and b.report_end_ts > toUnixTimestamp(#{query.startTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!=null">-->
+    <!--            and b.report_end_ts &lt;= toUnixTimestamp(#{query.endTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.idList != null and query.idList.size() > 0">-->
+    <!--            and b.biz_data_id in-->
+    <!--            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        b.biz_data_id-->
+    <!--        ) c on a.special_id = c.biz_data_id-->
+
+
+    <!--    </select>-->
+
+
+    <select id="getProbeSpecialOpt" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultMap="specialOperate">
+        SELECT
+        a.special_id as specialId,
+        b.broken_event_time as brokenTime,
+        b.degradation_event_time as totalDegradationTime,
+        if((a.run_time==0 OR a.run_time is null ) ,
+        100,
+        ROUND(((a.run_time- b.broken_event_time - b.degradation_event_time)/a.run_time)*100,2)) as goodRate,
+        if((a.run_time == 0  OR a.run_time is null ),
+        100,
+        ROUND(((a.run_time- b.broken_event_time)/a.run_time)*100,2)) as useRate,
+        a.run_time as runTime,
+        b.cutTime as cutTime,
+        b.powerDownTime as powerDownTime,
+        b.busyTime as busyTime
+
+        FROM (
+        SELECT
+        task_id  as special_id,
+        sum( if(run_time &lt; 0,null,run_time) ) AS run_time
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND replenish_flag = 0
+        <if test="query.startTime!=null">
+            and report_ts > toUnixTimestamp(#{query.startTime})
+        </if>
+        <if test="query.endTime!=null">
+            and report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        </if>
+        <if test="query.idList != null and query.idList.size() > 0">
+            AND task_id IN
+            <foreach collection="query.idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        task_id
+        ) a
+        left join (
+
+        SELECT
+        task_id AS task_id,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS broken_event_time,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        ( has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradation_event_time,
+
+        sum(if(cut_flag = 0 ,0,run_time)) cutTime,
+        sum(if(power_down_flag = 0 ,0,run_time)) powerDownTime,
+        sum(if(busy_flag = 0 ,0,run_time)) busyTime
+
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( maxEventId ) eventId,
+        MAX( maxDelayEventId ) delayEventId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( max_recover_flag ) recover_flag,
+        MAX( max_delay_recover_flag ) delay_recover_flag,
+        MAX( max_pack_recover_flag ) pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM(
+
+        SELECT
+        task_id ,
+        report_ts ,
+        groupUniqArray(if((event_id > 0 or delay_event_id > 0) , error_type , -1)) error_types,
+        MAX(true_run_time) run_time ,
+        MAX(event_id) maxEventId,
+        MAX(delay_event_id) maxDelayEventId,
+        MAX(recover_flag) max_recover_flag,
+        MAX(delay_recover_flag) max_delay_recover_flag,
+        MAX(pack_recover_flag) max_pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        <if test="query.startTime!=null">
+            and report_ts > toUnixTimestamp(#{query.startTime})
+        </if>
+        <if test="query.endTime!=null">
+            and report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        </if>
+        <if test="query.idList != null and query.idList.size() > 0">
+            AND task_id IN
+            <foreach collection="query.idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        task_id,
+        event_id,
+        delay_event_id,
+        report_ts
+        )
+        where
+        (max_recover_flag=0 OR max_delay_recover_flag=0 or max_pack_recover_flag = 0)
+        group by task_id,report_ts
+        )
+        t
+        WHERE
+        (eventId >0 OR delayEventId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        GROUP BY
+        t.task_id
+
+        ) b on a.special_id = b.task_id
+    </select>
+
+    <!-- 之前的写法-->
+    <!--    <select id="getProbeSpecialOpt" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"-->
+    <!--            resultMap="specialOperate">-->
+    <!--        SELECT-->
+    <!--        a.special_id as specialId,-->
+    <!--        a.minDelay as minDelay ,a.maxDelay as maxDelay,a.avgDelay as avgDelay,-->
+    <!--        a.maxLoseRate as maxLoseRate,a.minLoseRate as minLoseRate,a.avgLoseRate as avgLoseRate,-->
+    <!--        c.brokenCount as brokenCount,-->
+    <!--        c.degradationCount as sumDegrCount,-->
+    <!--        b.broken_event_time as brokenTime,-->
+    <!--        b.degradation_event_time as totalDegradationTime,-->
+    <!--        if(a.run_time>0,ROUND(((a.run_time- b.broken_event_time - b.degradation_event_time)/a.run_time)*100,2),0) as-->
+    <!--        goodRate,-->
+    <!--        if(a.run_time>0,ROUND(((a.run_time- b.broken_event_time)/a.run_time)*100,2),0) as useRate,-->
+    <!--        if(c.brokenCount>0,ROUND( b.broken_event_time / c.brokenCount, 2 ),0) brokenAvgTime,-->
+    <!--        if(c.degradationCount>0,ROUND( b.degradation_event_time / c.degradationCount,2 ),0) degradationAvgTime,-->
+    <!--        a.run_time as runTime,-->
+    <!--        b.cut_time as cutTime,-->
+    <!--        b.power_down_time as powerDownTime,-->
+    <!--        b.busy_time as busyTime-->
+
+    <!--        FROM (-->
+    <!--        select-->
+    <!--        special_id as special_id,-->
+    <!--        if(any(upstream_bandwidth) &lt; 0,null,any(upstream_bandwidth)) as upstream_bandwidth,-->
+    <!--        if(any(downstream_bandwidth) &lt; 0,null,any(downstream_bandwidth)) as downstream_bandwidth,-->
+    <!--        sum( if(run_time &lt; 0,null,run_time) ) AS run_time,-->
+    <!--        IF ( min( min_delay ) &lt; 0, NULL, min( min_delay )) as minDelay, round( IF ( max( max_delay ) =-1, NULL,-->
+    <!--        toFloat64(max( max_delay ))),2) as maxDelay,-->
+    <!--        if(sum(delay_count)>0,round(sum(IF(sum_delay &lt; 0,0,sum_delay))/sum(delay_count),2),NULL) as avgDelay,-->
+    <!--        IF(min( min_lose_rate ) &lt; 0,null,min( min_lose_rate )) as minLoseRate,-->
+    <!--        IF(max( max_lose_rate ) &lt; 0,null,max( max_lose_rate )) as maxLoseRate,-->
+    <!--        if(sum(lose_count)>0,round(sum(IF(sum_lose&lt;0,0,sum_lose))/sum(lose_count),2),NULL) as avgLoseRate-->
+    <!--        from extract_special_data-->
+    <!--        where data_source = 5-->
+    <!--        <if test="query.startTime!=null">-->
+    <!--            and create_ts > toUnixTimestamp(#{query.startTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!=null">-->
+    <!--            and create_ts &lt;= toUnixTimestamp(#{query.endTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.idList != null and query.idList.size() > 0">-->
+    <!--            and special_id in-->
+    <!--            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        group by special_id-->
+    <!--        ) a-->
+    <!--        left join (-->
+    <!--        select sum(b.broken_event_time) as broken_event_time, sum(b.degradation_event_time) as degradation_event_time,-->
+    <!--        sum(b.broken_fault_time) as broken_fault_time, sum(b.degradation_fault_time) as-->
+    <!--        degradation_fault_time,b.biz_data_id as biz_data_id ,-->
+    <!--        sum(b.cut_time) as cut_time,sum(b.power_down_time) as power_down_time,sum(b.busy_time) as busy_time-->
+    <!--        from link_event_data b-->
+    <!--        where b.data_source = 5-->
+    <!--        <if test="query.startTime!=null">-->
+    <!--            and b.report_end_ts > toUnixTimestamp(#{query.startTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!=null">-->
+    <!--            and b.report_end_ts &lt;= toUnixTimestamp(#{query.endTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.idList != null and query.idList.size() > 0">-->
+    <!--            and b.biz_data_id in-->
+    <!--            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        group by b.biz_data_id-->
+    <!--        ) b on a.special_id = b.biz_data_id-->
+    <!--        left join (-->
+    <!--        SELECT-->
+    <!--        COUNT(DISTINCT IF(b.event_type =1, b.event_id, NULL)) AS brokenCount,-->
+    <!--        COUNT(DISTINCT if(b.event_type == 2, b.event_id,null)) + COUNT(DISTINCT if(b.event_type == 3, b.event_id,null))-->
+    <!--        degradationCount,-->
+    <!--        b.biz_data_id AS biz_data_id-->
+    <!--        FROM-->
+    <!--        link_event_data_sublist b-->
+    <!--        WHERE-->
+    <!--        b.data_source = 5-->
+    <!--        <if test="query.startTime!=null">-->
+    <!--            and b.report_end_ts > toUnixTimestamp(#{query.startTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!=null">-->
+    <!--            and b.report_end_ts &lt;= toUnixTimestamp(#{query.endTime})-->
+    <!--        </if>-->
+    <!--        <if test="query.idList != null and query.idList.size() > 0">-->
+    <!--            and b.biz_data_id in-->
+    <!--            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        b.biz_data_id-->
+    <!--        ) c on a.special_id = c.biz_data_id-->
+
+    <!--    </select>-->
+
+    <!-- 0 天 ， 1 小时 -->
+    <select id="getSpecialData" resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+
+        select
+        <choose>
+            <when test="level == 0">
+                ad.dateTime
+            </when>
+            <otherwise>
+                formatDateTime(date_sub(toDateTime(ad.dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dataTime,
+        ad.runTime as runTime,
+        ad.broken_event_time as brokenTime,
+        ad.degradation_event_time as degradationTime,
+        if(ad.cut_time>0,ad.cut_time,0) as cutTime,
+        if(ad.busy_time>0,ad.busy_time,0) as busyTime,
+        if(ad.power_down_time>0,ad.power_down_time,0) as powerDownTime
+        from (
+        SELECT
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d')
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dateTime,
+        sum(if (run_time>0 , run_time ,null)) AS runTime,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS broken_event_time,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradation_event_time,
+
+        sum(if(cut_flag = 0 ,0,run_time)) cut_time,
+        sum(if(power_down_flag = 0 ,0,run_time)) power_down_time,
+        sum(if(busy_flag = 0 ,0,run_time)) busy_time
+
+        FROM (
+        SELECT
+        route_id ,
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND route_id in (${linkIds})
+        <if test="startTime!= null and startTime != ''">
+            and report_ts > toUnixTimestamp(toDateTime(#{startTime}))
+        </if>
+        <if test="endTime!= null and endTime != ''">
+            and report_ts &lt;= toUnixTimestamp(toDateTime(#{endTime}))
+        </if>
+        GROUP BY route_id,report_ts
+        ) t
+        WHERE (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        group by route_id,dateTime
+        ) ad
+
+
+    </select>
+
+
+
+    <select id="getSpecialRunTime" resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+
+        select
+        <choose>
+            <when test="level == 0">
+                dataTime
+            </when>
+            <otherwise>
+                formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dataTime,
+        runTime
+        from (
+        SELECT
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d')
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dataTime,
+        sum(run_time) runTime
+        FROM
+        task_run_time
+        WHERE
+        replenish_flag = 0
+        and task_type = 5
+        AND route_id in (${linkIds})
+        <if test="startTime!= null and startTime != ''">
+            and report_ts > toUnixTimestamp(toDateTime(#{startTime}))
+        </if>
+        <if test="endTime!= null and endTime != ''">
+            and report_ts &lt;= toUnixTimestamp(toDateTime(#{endTime}))
+        </if>
+        GROUP BY dataTime
+        ) ORDER BY dataTime asc
+
+    </select>
+
+
+    <!-- 获取时延-->
+    <select id="getSpecialIndexDelayLoss" resultType="java.util.Map">
+        SELECT
+        round(avg(IF(delay &lt; 0, NULL, delay)),2) avgDelay,
+        round(avg(IF(lose_rate &lt; 0, NULL, lose_rate))/100,2) avgLoseRate
+        FROM
+        (${query.sql}) t
+    </select>
+
+
+    <!--运营商snmp专线-->
+    <select id="getOptSnmpSpecial" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialOperator">
+        SELECT
+        sd.id,
+        sd.operator,
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        AND extra_flag = 0
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        special_data sd force index(client_id)
+        inner join ${tableName} t force index(pre_ip,cur_ip,create_ts) on
+        (( INET_ATON(sd.special_Z_ip) = t.cur_ip and INET_ATON(sd.special_A_ip) = t.pre_ip )
+        or ( INET_ATON(sd.special_A_ip) = t.cur_ip and INET_ATON(sd.special_Z_ip) = t.pre_ip ))
+        and t.data_source=1
+        and t.create_ts>UNIX_TIMESTAMP(#{startTime})
+        and t.create_ts&lt;=UNIX_TIMESTAMP(#{endTime})
+        <where>
+            <if test="clientId!=null">
+                and sd.client_id = #{clientId}
+            </if>
+            <if test="clientIds!=null">
+                and sd.client_id in (${clientIds})
+            </if>
+            <if test="operator!=null">
+                and sd.operator = #{operator}
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+        <choose>
+            <when test="state!=null">
+                <if test="state == 1">
+                    HAVING brokenState is null
+                    and degrState is null
+                    and loseState is null
+                </if>
+                <if test="state == 2">
+                    HAVING brokenState = 0
+                </if>
+                <if test="state == 3">
+                    HAVING (degrState = 0 or loseState = 0)
+                </if>
+                <if test="state == 4">
+                    HAVING
+                    (brokenState = 1 and degrState is null and loseState is null)
+                    or (degrState = 1 and brokenState is null and loseState is null)
+                    or (loseState = 1 and brokenState is null and degrState is null)
+                    or (brokenState = 1 and degrState =1 and loseState is null)
+                    or (degrState = 1 and brokenState =1 and loseState is null)
+                    or (loseState = 1 and brokenState =1 and degrState is null)
+                    or (brokenState = 1 and degrState is null and loseState =1)
+                    or (degrState = 1 and brokenState is null and loseState =1)
+                    or (loseState = 1 and brokenState is null and degrState =1)
+                    or (brokenState = 1 and degrState = 1 and loseState = 1)
+                </if>
+            </when>
+        </choose>
+    </select>
+
+    <!--  查询专线snmp的故障  -->
+    <select id="getSpecialSnmpFaultTime" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT special_data_id                             specialDataId,
+               sum(broken_time)                            brokenTime,
+               sum(degradation_time)                       degradationTime,
+               sum(lr_degradation_time)                    lrDegradationTime,
+               sum(total_degradation_time)                 totalDegradationTime,
+               sum(broken_count)                           brokenCount,
+               sum(degradation_count)                      degradationCount,
+               sum(lose_de_count)                          loseDeCount,
+               sum(lose_de_count) + sum(degradation_count) sumDegrCount,
+               sum(cut_time)                               cutTime,
+               sum(power_down_time)                        powerDownTime,
+               sum(busy_time)                              busyTime,
+               t.runTime
+        FROM special_line_event_hour sh
+                 left join (SELECT link_id,
+                                   sum(run_time) runTime
+                            FROM stat_link_hour_run_time sl
+                            WHERE DATE_FORMAT(str_to_date(CONCAT(sl."day", sl."hour"), '%Y%m%d%H'), '%Y%m%d%H') >
+                                  DATE_FORMAT(#{startTime}, '%Y%m%d%H')
+                              AND DATE_FORMAT(str_to_date(CONCAT(sl."day", sl."hour"), '%Y%m%d%H'), '%Y%m%d%H') &lt;=
+                                  DATE_FORMAT(#{endTime}, '%Y%m%d%H')
+                            GROUP BY sl.link_id) t
+                           on sh.link_id = t.link_id
+        WHERE sh.special_data_id > 0
+          AND sh.data_source = 1
+          AND DATE_FORMAT(str_to_date(CONCAT(sh."day", sh."hour"), '%Y%m%d%H'), '%Y%m%d%H') >
+              DATE_FORMAT(#{startTime}, '%Y%m%d%H')
+          AND DATE_FORMAT(str_to_date(CONCAT(sh."day", sh."hour"), '%Y%m%d%H'), '%Y%m%d%H') &lt;=
+              DATE_FORMAT(#{endTime}, '%Y%m%d%H')
+        GROUP BY sh.special_data_id
+    </select>
+
+    <!--  查询专线探针的故障  -->
+    <select id="getSpecialProbeFaultTime" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT special_data_id                             specialDataId,
+               sum(broken_time)                            brokenTime,
+               sum(degradation_time)                       degradationTime,
+               sum(lr_degradation_time)                    lrDegradationTime,
+               sum(total_degradation_time)                 totalDegradationTime,
+               sum(broken_count)                           brokenCount,
+               sum(degradation_count)                      degradationCount,
+               sum(lose_de_count)                          loseDeCount,
+               sum(lose_de_count) + sum(degradation_count) sumDegrCount,
+               sum(cut_time)                               cutTime,
+               sum(power_down_time)                        powerDownTime,
+               sum(busy_time)                              busyTime,
+               t.runTime
+        FROM special_line_event_hour sh
+                 left join (SELECT link_id,
+                                   sum(run_time) runTime
+                            FROM stat_link_hour_run_time sl
+                            WHERE DATE_FORMAT(str_to_date(CONCAT(sl."day", sl."hour"), '%Y%m%d%H'), '%Y%m%d%H') >
+                                  DATE_FORMAT(#{startTime}, '%Y%m%d%H')
+                              AND DATE_FORMAT(str_to_date(CONCAT(sl."day", sl."hour"), '%Y%m%d%H'), '%Y%m%d%H') &lt;=
+                                  DATE_FORMAT(#{endTime}, '%Y%m%d%H')
+                            GROUP BY sl.link_id) t
+                           on sh.link_id = t.link_id
+        WHERE sh.special_data_id > 0
+          AND sh.data_source != 1
+            AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')>DATE_FORMAT(#{startTime}
+            , '%Y%m%d%H')
+          AND DATE_FORMAT(str_to_date(CONCAT(sh."day"
+            , sh."hour")
+            , '%Y%m%d%H')
+            , '%Y%m%d%H') &lt;=DATE_FORMAT(#{endTime}
+            , '%Y%m%d%H')
+        GROUP BY sh.special_data_id
+    </select>
+
+    <!--查询snmp专线列表正向查找-->
+    <select id="getSpecialJustSnmpList" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialIndex">
+        SELECT
+        sd.id,
+        sd."name",
+        sd.client_id clientId,
+        sd.special_num specialNum,
+        sd.special_A_ip specialAIp,
+        sd.special_Z_ip specialZIp,
+        sd.operator,
+        1 dataSource,
+        sd.special_Z_ip_name specialZIpName,
+        case when (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_A_ip AND dest_ip = sd.special_Z_ip limit 1) is not null
+        then (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_A_ip AND dest_ip = sd.special_Z_ip limit 1)
+        else (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_Z_ip AND dest_ip = sd.special_A_ip limit 1
+        ) end displayId,
+        sc."name" clientName,
+        GROUP_CONCAT(DISTINCT t.link_id) linkIds,
+        min(t.min_delay) minDelay,
+        max(t.max_delay) maxDelay,
+        round(avg(t.delay),2) avgDelay,
+        TRUNCATE( min( t.min_lose_rate_substract/100 ), 2 ) minLoseRate,
+        TRUNCATE( max( t.max_lose_rate_substract/100 ), 2 ) maxLoseRate,
+        TRUNCATE( avg(t.lose_rate_substract/100), 2 ) avgLoseRate,
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        AND extra_flag = 0
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        special_data sd
+        inner JOIN ${tableName} t on
+        INET_ATON(sd.special_Z_ip) = t.cur_ip
+        and INET_ATON(sd.special_A_ip) = t.pre_ip
+        and t.data_source=1
+        and t.create_ts>UNIX_TIMESTAMP(#{startTime})
+        and t.create_ts&lt;=UNIX_TIMESTAMP(#{endTime})
+        LEFT JOIN sys_client sc ON sd.client_id = sc.id
+        <where>
+            <if test="clientId!=null">
+                and sd.client_id = #{clientId}
+            </if>
+            <if test="clientIds!=null">
+                and sd.client_id in (${clientIds})
+            </if>
+            <if test="operator!=null">
+                and sd.operator = #{operator}
+            </if>
+            <if test="keywords != null">
+                and (sd.special_num like #{keywords}
+                or sd."name" like #{keywords}
+                or sd.special_A_ip like #{keywords}
+                or sd.special_Z_ip like #{keywords}
+                or sd.special_Z_ip_name like #{keywords} )
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+        <choose>
+            <when test="state!=null">
+                <if test="state == 1">
+                    HAVING brokenState is null
+                    and degrState is null
+                    and loseState is null
+                </if>
+                <if test="state == 2">
+                    HAVING brokenState = 0
+                </if>
+                <if test="state == 3">
+                    HAVING (degrState = 0 or loseState = 0)
+                </if>
+                <if test="state == 4">
+                    HAVING
+                    (brokenState = 1 and degrState is null and loseState is null)
+                    or (degrState = 1 and brokenState is null and loseState is null)
+                    or (loseState = 1 and brokenState is null and degrState is null)
+                    or (brokenState = 1 and degrState =1 and loseState is null)
+                    or (degrState = 1 and brokenState =1 and loseState is null)
+                    or (loseState = 1 and brokenState =1 and degrState is null)
+                    or (brokenState = 1 and degrState is null and loseState =1)
+                    or (degrState = 1 and brokenState is null and loseState =1)
+                    or (loseState = 1 and brokenState is null and degrState =1)
+                    or (brokenState = 1 and degrState = 1 and loseState = 1)
+                </if>
+            </when>
+        </choose>
+    </select>
+
+    <!--查询snmp专线列表反向查找-->
+    <select id="getSpecialReverseSnmpList" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialIndex">
+        SELECT
+        sd.id,
+        sd."name",
+        sd.client_id clientId,
+        sd.special_num specialNum,
+        sd.special_A_ip specialAIp,
+        sd.special_Z_ip specialZIp,
+        sd.operator,
+        1 dataSource,
+        sd.special_Z_ip_name specialZIpName,
+        case when (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_A_ip AND dest_ip = sd.special_Z_ip limit 1) is not null
+        then (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_A_ip AND dest_ip = sd.special_Z_ip limit 1)
+        else (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_Z_ip AND dest_ip = sd.special_A_ip limit 1
+        ) end displayId,
+        sc."name" clientName,
+        GROUP_CONCAT(DISTINCT t.link_id) linkIds,
+        min(t.min_delay) minDelay,
+        max(t.max_delay) maxDelay,
+        round(avg(t.delay),2) avgDelay,
+        TRUNCATE( min( t.min_lose_rate_substract/100 ), 2 ) minLoseRate,
+        TRUNCATE( max( t.max_lose_rate_substract/100 ), 2 ) maxLoseRate,
+        TRUNCATE( avg(t.lose_rate_substract/100), 2 ) avgLoseRate,
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        AND extra_flag = 0
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        special_data sd
+        inner JOIN ${tableName} t
+        on INET_ATON(sd.special_A_ip) = t.cur_ip
+        and INET_ATON(sd.special_Z_ip) = t.pre_ip
+        and t.data_source=1
+        and t.create_ts>UNIX_TIMESTAMP(#{startTime})
+        and t.create_ts&lt;=UNIX_TIMESTAMP(#{endTime})
+        LEFT JOIN sys_client sc ON sd.client_id = sc.id
+        <where>
+            <if test="specialIds!=null and specialIds!=''">
+                and sd.id not in (${specialIds})
+            </if>
+            <if test="clientId!=null">
+                and sd.client_id = #{clientId}
+            </if>
+            <if test="clientIds!=null">
+                and sd.client_id in (${clientIds})
+            </if>
+            <if test="operator!=null">
+                and sd.operator = #{operator}
+            </if>
+            <if test="keywords != null">
+                and (sd.special_num like #{keywords}
+                or sd."name" like #{keywords}
+                or sd.special_A_ip like #{keywords}
+                or sd.special_Z_ip like #{keywords}
+                or sd.special_Z_ip_name like #{keywords} )
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+        <choose>
+            <when test="state!=null">
+                <if test="state == 1">
+                    HAVING brokenState is null
+                    and degrState is null
+                    and loseState is null
+                </if>
+                <if test="state == 2">
+                    HAVING brokenState = 0
+                </if>
+                <if test="state == 3">
+                    HAVING (degrState = 0 or loseState = 0)
+                </if>
+                <if test="state == 4">
+                    HAVING
+                    (brokenState = 1 and degrState is null and loseState is null)
+                    or (degrState = 1 and brokenState is null and loseState is null)
+                    or (loseState = 1 and brokenState is null and degrState is null)
+                    or (brokenState = 1 and degrState =1 and loseState is null)
+                    or (degrState = 1 and brokenState =1 and loseState is null)
+                    or (loseState = 1 and brokenState =1 and degrState is null)
+                    or (brokenState = 1 and degrState is null and loseState =1)
+                    or (degrState = 1 and brokenState is null and loseState =1)
+                    or (loseState = 1 and brokenState is null and degrState =1)
+                    or (brokenState = 1 and degrState = 1 and loseState = 1)
+                </if>
+            </when>
+        </choose>
+    </select>
+    <!--查询探针专线列表-->
+    <select id="getSpecialProbeList" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialIndex">
+        SELECT
+        sd.*,
+        0 dataSource,
+        min(d.min_delay) minDelay,
+        max(d.max_delay) maxDelay,
+        round(avg(d.delay),2) avgDelay,
+        TRUNCATE( min( d.min_lose_rate_substract/100 ), 2 ) minLoseRate,
+        TRUNCATE( max( d.max_lose_rate_substract/100 ), 2 ) maxLoseRate,
+        TRUNCATE( avg(d.lose_rate_substract/100), 2 ) avgLoseRate,
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.specialZIp and FIND_IN_SET(l.link_id,sd.linkIds)
+        AND extra_flag = 0
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.specialZIp and FIND_IN_SET(l.link_id,sd.linkIds)
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.specialZIp and FIND_IN_SET(l.link_id,sd.linkIds)
+        and l.start_ts &lt; UNIX_TIMESTAMP(#{endTime})
+        and l.last_active_ts> UNIX_TIMESTAMP(#{startTime})
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        (SELECT
+        sd.id,
+        sd."name",
+        sd.client_id clientId,
+        sd.special_num specialNum,
+        sd.special_A_ip specialAIp,
+        sd.special_Z_ip specialZIp,
+        sd.operator,
+        sd.special_Z_ip_name specialZIpName,
+        sd.display_id displayId,
+        sc."name" clientName,
+        (select GROUP_CONCAT(sys_link_id) from sys_dial_config WHERE parent_Id=sdc.id) linkIds
+        FROM
+        special_data sd
+        LEFT JOIN sys_dial_config sdc ON sd.display_id = sdc.task_num
+        LEFT JOIN sys_client sc ON sd.client_id = sc.id
+        <where>
+            <if test="specialIds!=null and specialIds!=''">
+                and sd.id not in (${specialIds})
+            </if>
+            <if test="clientId != null">
+                and sd.client_id = #{clientId}
+            </if>
+            <if test="clientIds!=null">
+                and sd.client_id in (${clientIds})
+            </if>
+            <if test="operator != null">
+                and sd.operator = #{operator}
+            </if>
+            <if test="keywords != null">
+                and (sd.special_num like #{keywords}
+                or sd."name" like #{keywords}
+                or sd.special_A_ip like #{keywords}
+                or sd.special_Z_ip like #{keywords}
+                or sd.special_Z_ip_name like #{keywords} )
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+
+        ) sd
+        left join ${tableName} as d
+        on INET_ATON(sd.specialZIp) = d.cur_ip
+        and FIND_IN_SET(d.link_id,sd.linkIds)
+        and d.delay != -1
+        and d.create_ts>UNIX_TIMESTAMP(#{startTime})
+        and d.create_ts&lt;=UNIX_TIMESTAMP(#{endTime})
+        and d.data_source!=1
+        GROUP BY sd.specialAIp,sd.specialZIp
+        <if test="state!=null">
+            <if test="state == 1">
+                HAVING brokenState is null
+                and degrState is null
+                and loseState is null
+            </if>
+            <if test="state == 2">
+                HAVING brokenState = 0
+            </if>
+            <if test="state == 3">
+                HAVING (degrState = 0 or loseState = 0)
+            </if>
+            <if test="state == 4">
+                HAVING
+                (brokenState = 1 and degrState is null and loseState is null)
+                or (degrState = 1 and brokenState is null and loseState is null)
+                or (loseState = 1 and brokenState is null and degrState is null)
+                or (brokenState = 1 and degrState =1 and loseState is null)
+                or (degrState = 1 and brokenState =1 and loseState is null)
+                or (loseState = 1 and brokenState =1 and degrState is null)
+                or (brokenState = 1 and degrState is null and loseState =1)
+                or (degrState = 1 and brokenState is null and loseState =1)
+                or (loseState = 1 and brokenState is null and degrState =1)
+                or (brokenState = 1 and degrState = 1 and loseState = 1)
+            </if>
+        </if>
+    </select>
+    <!--查询数据上报时间-->
+    <select id="getSpecialDataTime" parameterType="map" resultType="string">
+        SELECT
+        <choose>
+            <when test="level == 0">
+                toStartOfDay(toDateTime(create_ts)) dataTime
+            </when>
+            <otherwise>
+                toStartOfHour(toDateTime(create_ts)) dataTime
+            </otherwise>
+        </choose>
+        FROM
+        ${tableName}
+        WHERE
+        link_id in (${linkIds})
+        AND (IPv4StringToNum(#{specialZIp}) = cur_ip or
+        (IPv4StringToNum(#{specialZIp}) = cur_ip and IPv4StringToNum(#{specialAIp}) = pre_ip)
+        or (IPv4StringToNum(#{specialAIp}) = cur_ip and IPv4StringToNum(#{specialZIp}) = pre_ip))
+        AND create_ts > toUnixTimestamp(#{startTime})
+        AND create_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY
+        dataTime
+        ORDER BY
+        dataTime
+    </select>
+
+    <!--查询流量信息-->
+    <select id="devFlowSpeed" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery" resultType="java.util.HashMap">
+        SELECT sf.dev_ip,
+               sf.interface_ip,
+               MAX(sf.flow_into_speed) max_flow_into_speed,
+               AVG(sf.flow_into_speed) avg_flow_into_speed,
+               MAX(sf.flow_out_speed)  max_flow_out_speed,
+               AVG(sf.flow_out_speed)  avg_flow_out_speed
+        FROM  ${snmpFlowTableName}  sf
+        WHERE sf.create_ts > toUnixTimestamp(#{startTime})
+          AND sf.create_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY sf.dev_ip,
+                 sf.interface_ip
+        ORDER BY sf.dev_ip,
+                 sf.interface_ip ASC
+
+    </select>
+
+    <!--查询流量信息-->
+    <select id="getFlowSpeed" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery" resultType="java.util.HashMap">
+
+        SELECT
+            sb.special_id as specialId ,
+        any(sb.dev_ip) dev_ip,
+        any(sb.interface_ip) interface_ip,
+        round(MAX(if(sb.flow_into_speed=-1,null,sb.flow_into_speed)),2) max_flow_into_speed,
+        round(AVG(if(sb.flow_into_speed=-1,null,sb.flow_into_speed)),2) avg_flow_into_speed,
+        round(MAX(if(sb.flow_out_speed=-1,null,sb.flow_out_speed)) ,2) max_flow_out_speed,
+        round(AVG(if(sb.flow_out_speed=-1,null,sb.flow_out_speed)),2)  avg_flow_out_speed,
+        round(AVG(IF(sb.into_bandwith_rate=-1,NULL,sb.into_bandwith_rate)),2)  into_bandwith_rate,
+        round(AVG(IF(sb.out_bandwith_rate=-1,NULL,sb.out_bandwith_rate)),2)  out_bandwith_rate
+        FROM special_bandwidth_rate sb
+        WHERE sb.create_ts > toUnixTimestamp(#{specialIndexQuery.startTime})
+        AND sb.create_ts &lt;= toUnixTimestamp(#{specialIndexQuery.endTime})
+        and sb.special_id = #{specialIndexQuery.specialId}
+         AND( sb.flow_into_speed != -1 OR sb.flow_out_speed != -1)
+        GROUP BY sb.special_id
+    </select>
+
+    <select id="getSpecialHealthDataUsingRawData" resultMap="specialResult">
+
+        select
+
+        if(epd.runTime>0,ROUND(((epd.runTime- dl.brokenDuration - dl.degradationDuration)/epd.runTime)*100,2),0) as
+        goodRate,
+        if(epd.runTime>0,ROUND(((epd.runTime- dl.brokenDuration)/epd.runTime)*100,2),0) as useRate,
+        if(dl.brokenCount>0,ROUND( dl.brokenDuration / dl.brokenCount, 2 ),0) brokenAvgTime,
+        if(dl.degradationCount>0,ROUND( dl.degradationDuration / dl.degradationCount,2 ),0) degradationAvgTime,
+        dl.degradationCount as sumDegrCount,
+        dl.degradationDuration as totalDegradationTime,
+        dl.brokenDuration as brokenTime,
+        dl.*,
+        epd.*
+        from
+        (
+        select
+        any(data_source) as data_source ,
+        link_id as link_id,
+        sum( run_time ) AS runTime,
+        IF
+        (
+        min( min_delay )=- 1,
+        NULL,
+        min( min_delay )) minDelay,
+        round( IF
+        (
+        max( max_delay ) &lt; 0,
+        NULL,
+        toFloat64(max( max_delay ))),2) maxDelay,
+        round( IF ( avg( delay ) &lt; 0, NULL, avg( delay )), 2 ) avgDelay,
+        min( min_lose_rate ) minLoseRate,
+        max( max_lose_rate ) maxLoseRate,
+        if(TRUNCATE ( avg( lose_rate ), 2 ) &lt; 0,null,TRUNCATE ( avg( lose_rate ), 2 )) avgLoseRate
+        from ${tableName}
+        <where>
+            <if test="query.startTime!=null">
+                create_ts > toUnixTimestamp(#{query.startTime})
+            </if>
+            <if test="query.endTime!=null">
+                and create_ts &lt;= toUnixTimestamp(#{query.endTime})
+            </if>
+        </where>
+        group by link_id
+        ) epd
+        left join (
+        SELECT
+        t.link_id as link_id,
+        a.times as brokenCount,
+        e.times as degradationCount,
+        t.brokenDuration as brokenDuration,
+        t.degradationDuration as degradationDuration
+        FROM (
+        SELECT
+        any(data_source),
+        any(event_type) event_type,
+        biz_data_id,
+        sum(broken_event_time) as brokenDuration,
+        sum(degradation_event_time) as degradationDuration
+        FROM
+        link_event_data
+        <where>
+            data_source=5
+            <if test="query.startTime!=null">
+                and report_end_ts > toUnixTimestamp(#{query.startTime})
+            </if>
+            <if test="query.endTime!=null">
+                and report_end_ts &lt;= toUnixTimestamp(#{query.endTime})
+            </if>
+            <if test="query.idList != null and query.idList.size() > 0">
+                and biz_data_id in
+                <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        group by link_id
+        ) t
+        left join (
+
+        select
+        <if test="eventType==1">
+            COUNT(DISTINCT if(event_type == 1, event_id,null)) times,
+        </if>
+        <if test="eventType!=1">
+            COUNT(DISTINCT if(event_type == 2, event_id,null)) + COUNT(DISTINCT if(event_type == 3, event_id,null))
+            times,
+        </if>
+        link_id as link_id
+        from link_event_data_sublist
+        where data_source = 5
+        and event_type =1
+        <if test="query.startTime!=null">
+            and report_end_ts > toUnixTimestamp(#{query.startTime})
+        </if>
+        <if test="query.endTime!=null">
+            and report_end_ts &lt;= toUnixTimestamp(#{query.endTime})
+        </if>
+        <if test="query.idList != null and query.idList.size() > 0">
+            and biz_data_id in
+            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        group by b.link_id
+        ) a on t.link_id = a.link_id
+        left join (
+        select
+        <if test="eventType==1">
+            COUNT(DISTINCT if(event_type == 1, event_id,null)) times,
+        </if>
+        <if test="eventType!=1">
+            COUNT(DISTINCT if(event_type == 2, event_id,null)) + COUNT(DISTINCT if(event_type == 3, event_id,null))
+            times,
+        </if>
+        link_id as link_id
+        from link_event_data_sublist
+        where data_source = 5
+        and (event_type =2 or event_type =3)
+        <if test="query.startTime!=null">
+            and report_end_ts > toUnixTimestamp(#{query.startTime})
+        </if>
+        <if test="query.endTime!=null">
+            and report_end_ts &lt;= toUnixTimestamp(#{query.endTime})
+        </if>
+        <if test="query.idList != null and query.idList.size() > 0">
+            and biz_data_id in
+            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        group by b.link_id
+        ) e on t.link_id = e.link_id
+        WHERE t.data_source = 5
+        ) dl on dl.link_id = epd.link_id
+    </select>
+
+    <select id="getDelayLoss" resultType="map">
+        SELECT round(avg(IF(delay &lt; 0, NULL, delay)),2) avgDelay,
+               round(avg(IF(lose_rate &lt; 0, NULL, lose_rate))/100,2) avgLoseRate
+        from ${tableName}
+        WHERE link_id = #{linkId}
+          AND create_ts > toUnixTimestamp(#{query.startTime})
+          AND create_ts &lt;= toUnixTimestamp(#{query.endTime})
+    </select>
+
+    <!--    <select id="getSpecialDataTimePeriod" resultType="java.lang.String">-->
+    <!--        SELECT-->
+    <!--        <choose>-->
+    <!--            <when test="level == 0">-->
+    <!--                formatDateTime( toDate(CONCAT( toString(sl.day),toString(sl.hour))),'%Y-%m-%d') as dataTime-->
+    <!--            </when>-->
+    <!--            <otherwise>-->
+    <!--                formatDateTime(date_sub(toDateTime(report_ts-1),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dataTime-->
+    <!--                &#45;&#45; formatDateTime(toDateTime(report_ts-1), '%Y-%m-%d %H:00:00') as dataTime-->
+    <!--            </otherwise>-->
+    <!--        </choose>-->
+    <!--        FROM-->
+    <!--        link_run_time sl-->
+    <!--        WHERE-->
+    <!--        sl.link_id in (${linkIds})-->
+    <!--        report_ts> toUnixTimestamp(toDateTime(#{startTime}))-->
+    <!--        AND report_ts &lt;= toUnixTimestamp(toDateTime(#{endTime}))-->
+    <!--        GROUP BY-->
+    <!--        dataTime-->
+    <!--    </select>-->
+
+    <select id="getSpecialDataTimePeriod" resultType="java.lang.String">
+        SELECT
+        <choose>
+            <when test="level == 0">
+                formatDateTime( toDate(CONCAT( toString(sl.day),toString(sl.hour))),'%Y-%m-%d')
+            </when>
+            <otherwise>
+                formatDateTime(date_sub(toDateTime(report_ts-1),INTERVAL -1 hour),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dataTime
+        FROM
+        task_run_time sl
+        WHERE
+        task_type = 5
+        AND route_id in (${linkIds})
+        AND report_ts > toUnixTimestamp(toDateTime(#{startTime}))
+        AND report_ts &lt;= toUnixTimestamp(toDateTime(#{endTime}))
+        GROUP BY
+        dataTime
+    </select>
+
+    <select id="getSpecialHourTime" resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        select
+        formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dataTime,
+        brokenTime,
+        degradationTime,cutTime,powerDownTime,busyTime,
+        linkIds from (
+        select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00') dataTime,
+        sum(ad.broken_event_time) brokenTime,
+        sum(ad.degradation_event_time) degradationTime,
+        sum(ad.cut_time) cutTime,
+        sum(ad.power_down_time) powerDownTime,
+        sum(ad.busy_time) busyTime,
+        link_id linkIds
+        from link_event_data ad
+        where ad.biz_data_id =#{specialId}
+        and ad.data_source =5
+        <if test="startTime!= null and startTime != ''">
+            and ad.report_end_ts > toUnixTimestamp(toDateTime(#{startTime}))
+        </if>
+        <if test="endTime!= null and endTime != ''">
+            and ad.report_end_ts &lt;= toUnixTimestamp(toDateTime(#{endTime}))
+        </if>
+        group by link_id,formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00') )
+    </select>
+
+
+
+
+
+    <select id="getSpecialGoodUsable"  resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT
+        le.brokenDuration brokenTime,
+        le.degradationDuration totalDegradationTime,
+        le.cutTime cutTime,
+        le.powerDownTime powerDownTime,
+        le.busyTime busyTime,
+        <choose>
+            <when test="query.level == 0">
+                ad.dataTime
+            </when>
+            <otherwise>
+                formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dataTime
+        FROM
+        (
+        SELECT
+        <choose>
+            <when test="query.level == 0">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d')
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dataTime,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS brokenDuration,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration,
+
+        sum(if(cut_flag = 0 ,0,run_time)) cutTime,
+        sum(if(power_down_flag = 0 ,0,run_time)) powerDownTime,
+        sum(if(busy_flag = 0 ,0,run_time)) busyTime
+
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND route_id in (${query.linkIds})
+        AND report_ts >= #{query.startTimeStamp}
+        AND report_ts &lt;= #{query.endTimeStamp}
+        GROUP BY
+        report_ts
+        ) t
+        WHERE
+        (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        GROUP BY dataTime
+        ORDER BY dataTime
+        ) le
+    </select>
+
+
+
+    <select id="getOldRunTimeDataList" resultType="com.wdkj.plugs.model.vo.VRunTime">
+        select
+        formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dataTime,
+        runTime
+        from (
+        SELECT
+        formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:00:00') dataTime,
+        sum(run_time) runTime
+        FROM
+        task_run_time_hour
+        WHERE
+        task_type  = 5
+        <if test = "query.specialIdList !=null and query.specialIdList.size() >0 " >
+            AND task_id IN
+            <foreach collection = "query.specialIdList" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{query.startTimeStamp} ]]>
+        <![CDATA[ AND report_ts < #{query.endTimeStamp} ]]>
+        GROUP BY
+        dataTime
+        ) t
+
+    </select>
+
+
+    <select id="getOldGoodUsablePointsHourTemp" resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        select
+        formatDateTime(date_sub(toDateTime(time),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dataTime,
+        brokenDuration brokenTime,
+        degradationDuration totalDegradationTime,
+        cutFlag cutTime,
+        powerDownFlag powerDownTime,
+        busyFlag busyTime
+        from (
+        SELECT
+        formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:00:00') time,
+        sum(broken_duration) brokenDuration ,
+        sum(degradation_duration) degradationDuration,
+        sum(cut_time) cutFlag,
+        sum(power_down_time) powerDownFlag,
+        sum(busy_time) busyFlag
+        FROM
+        task_run_time_hour
+        WHERE
+        task_type  = 5
+        <if test = "query.specialIdList !=null and query.specialIdList.size() >0 " >
+            AND task_id IN
+            <foreach collection = "query.specialIdList" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{query.startTimeStamp} ]]>
+        <![CDATA[ AND report_ts < #{query.endTimeStamp} ]]>
+        GROUP BY
+        time
+        ) t
+    </select>
+
+
+
+    <select id="getSpecialRunDataTime" resultType="com.wdkj.plugs.model.vo.VRunTime">
+        SELECT
+        <choose>
+            <when test="query.level == 0">
+                dataTime
+            </when>
+            <otherwise>
+                formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dataTime,
+        runTime
+        FROM (
+        SELECT
+        <choose>
+            <when test="query.level == 0">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d')
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00')
+            </otherwise>
+        </choose>
+        as dataTime,
+        sum(run_time) runTime
+        FROM
+        task_run_time
+        WHERE
+        route_id in (${query.linkIds})
+        AND replenish_flag = 0
+        AND report_ts >= #{query.startTimeStamp}
+        AND report_ts &lt;= #{query.endTimeStamp}
+        GROUP BY dataTime
+        ORDER BY dataTime
+        )
+    </select>
+
+</mapper>

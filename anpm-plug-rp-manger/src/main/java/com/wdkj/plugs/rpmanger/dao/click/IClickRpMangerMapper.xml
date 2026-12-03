@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.rpmanger.dao.click.IClickRpMangerDao">
+    <delete id="deleteRepeatRunTime" >
+        ALTER TABLE task_run_time DELETE WHERE task_id in
+        <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+            and task_type= 1
+    </delete>
+</mapper>

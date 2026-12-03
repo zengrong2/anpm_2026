@@ -1,0 +1,818 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.wdkj.plugs.alarm.degradation.path.dao.mysql.GenerateReportMapper">
+
+    <select id="queryEngineLinkRouteResultDataByRouteId"
+            resultType="com.wdkj.plugs.model.po.route.EngineLinkRouteResultPo">
+
+        SELECT
+            link.next_node_ip as "ip" ,
+            rl.dev_id as "devId",
+            rl.link_id as "linkId",
+            rl.route_id as "routeId"
+        FROM engine_link_route rl
+                 LEFT JOIN engine_link link on link.id =rl.link_id
+        where rl.route_id = #{routeId}
+          and rl.layer_flag = 1
+          and rl.dev_id > 0
+    </select>
+
+    <select id="findDevicesByIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        id,
+        voucher_id voucherId,
+        device_code deviceCode,
+        device_name deviceName,
+        device_ip deviceIp,
+        device_type deviceType,
+        factory,
+        device_model deviceModel,
+        org_id orgId
+        from device
+        where
+        <if test="devIds != null and devIds.size() > 0">
+            id in
+            <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                #{devId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getAlarmDataList" resultType="com.wdkj.plugs.model.bo.analysis.AlarmData">
+        (
+        SELECT
+            alarm_id alarmId ,
+            id ,
+            alarm_type alarmType ,
+            data_source taskType ,
+            rel_id routeId,
+            biz_data_id taskId ,
+            alarm_start_time alarmStartTime ,
+            (SELECT recovery_time FROM engine_event e WHERE e.id = event_id ) alarmRecoveryTime,
+            recovery_time eventRecoveryTime ,
+            event_id eventId ,
+            alarm_ip alarmIp ,
+            (SELECT display_id FROM engine_route r WHERE r.id = rel_id) displayId
+
+        FROM engine_alarm_derive
+        where
+        <![CDATA[ alarm_start_time < #{endTime}
+        and recovery_time > #{startTime} ]]>
+        and status = 0
+        )union all(
+        SELECT
+            alarm_id alarmId ,
+            id ,
+            alarm_type alarmType ,
+            data_source taskType ,
+            rel_id routeId,
+            biz_data_id taskId ,
+            alarm_start_time alarmStartTime ,
+            (SELECT recovery_time FROM engine_event_history e WHERE e.id = event_id ) alarmRecoveryTime,
+            recovery_time eventRecoveryTime ,
+            event_id eventId ,
+            alarm_ip alarmIp ,
+            (SELECT display_id FROM engine_route r WHERE r.id = rel_id) displayId
+
+        FROM engine_alarm_derive_history
+        where
+        <![CDATA[ alarm_start_time < #{endTime}
+        and recovery_time > #{startTime} ]]>
+        and status = 0
+        );
+    </select>
+
+    <update id="updateReportPath" >
+        update checkout_report set file_access_path = #{path} where id = #{recordId};
+    </update>
+
+    <update id="updateReportStatus" >
+        update checkout_report set status = #{status},fail_info=#{failInfo} where id = #{recordId};
+    </update>
+
+    <select id="getTaskInfoList" resultType="com.wdkj.plugs.model.bo.analysis.TaskInfoData">
+        SELECT
+        source_ip srcIp ,
+        dest_ip destIp ,
+        dest_name destName ,
+        task_id taskId ,
+        task_type taskType,
+        "interval"
+        FROM v_task_config t
+        <if test="taskIds != null and taskIds.size() > 0">
+            where task_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        UNION ALL
+        SELECT
+        special_a_ip srcIp ,
+        special_z_ip destIp ,
+        name destName ,
+        id taskId ,
+        5 taskType,
+               60 as "interval"
+        FROM v_special_data
+        <if test="taskIds != null and taskIds.size() > 0">
+            where id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ;
+    </select>
+
+    <select id="getEventRoutePath" resultType="java.lang.String">
+        SELECT
+        trace_data
+        FROM log_event_route
+        WHERE id =
+        ( select * from
+        (
+        SELECT
+        log_tracert_id
+        FROM engine_event e
+        where
+        e.id = (SELECT event_id FROM
+        engine_alarm_derive
+        where id = #{alarmId}
+        )
+        )union all
+        (
+        SELECT
+        log_tracert_id
+        FROM engine_event_history e
+        where
+        e.id = (
+        SELECT event_id FROM
+        engine_alarm_derive_history
+        where id = #{alarmId}
+        )
+        ) limit 0,1
+        );
+    </select>
+
+
+    <select id="getDialGroupIdList" resultType="com.wdkj.plugs.model.bo.analysis.GroupIdData">
+        SELECT
+        ROW_NUMBER
+        ( ) OVER ( ORDER BY group_id ) AS order,
+        group_id groupId,
+        (SELECT name FROM group_info g WHERE g.id = d.group_id) groupName ,
+        string_agg(task_id, ',') taskIdStr
+        FROM probe_task_r_group d
+        where 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and d.task_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size() > 0">
+            and d.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by group_id
+        ;
+    </select>
+
+    <select id="getRepeatGroupInfo" resultType="com.wdkj.plugs.model.bo.analysis.RepeatIdData">
+        SELECT
+        sr.id id,
+        d.group_ids groupId
+        FROM
+        snmp_repeat sr
+        LEFT JOIN device d ON d.id = sr.dev_id
+        where 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and sr.id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ;
+    </select>
+
+    <select id="getGroupName" resultType="java.lang.String">
+        SELECT name FROM group_info g WHERE g.id = #{groupId}
+    </select>
+    
+    <update id="updateTime">
+        update checkout_report set estimated_time=#{time} where id = #{recordId}
+    </update>
+
+    <select id="getRepeatGroupIdList" resultType="com.wdkj.plugs.model.bo.analysis.GroupIdData">
+        SELECT
+        ROW_NUMBER
+        ( ) OVER ( ORDER BY group_id ) AS order,
+        group_id groupId,
+        (SELECT name FROM group_info g WHERE g.id = d.group_id) groupName ,
+        string_agg(task_id, ',') taskIdStr
+        FROM snmp_task_r_group d
+        where 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and d.task_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size() > 0">
+            and d.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by group_id
+        ;
+    </select>
+
+    <select id="getRunTimeDataList" resultType="com.wdkj.plugs.model.po.RunTimeDataPo">
+        select
+            data_id dataId ,
+            event_id_str eventIds,
+            alarm_id_str alarmIds,
+            pack_loss_duration packLossDuration,
+            broken_duration brokenDuration ,
+            delay_duration delayDuration ,
+            alarm_pack_loss_duration alarmPackLossDuration ,
+            alarm_broken_duration alarmBrokenDuration ,
+            alarm_delay_duration alarmDelayDuration ,
+            degradation_duration degradationDuration,
+            alarm_degradation_duration alarmDegradationDuration
+        from
+            run_time_data r
+        where r.type = #{type}
+        <if test="taskIds != null and taskIds.size() > 0">
+            and r.data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[ and r.end_time > #{query.oldStartTime} ]]>
+        <![CDATA[ and r.end_time <= #{query.oldEndTime}
+        ]]>
+    </select>
+    <select id="getFlowAlarmList" resultType="com.wdkj.plugs.model.bo.analysis.FlowAlarmData">
+        (
+        SELECT
+        alarm_start_time "startTime",
+        biz_data_id "taskId" ,
+        id "deriveId" ,
+        alarm_id as "alarmId",
+        recovery_time "recoveryTime"
+        FROM engine_alarm_derive
+        WHERE alarm_type = 9
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="specialIds != null and specialIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="specialIds" item="specialId" index="" open="(" separator="," close=")">
+                #{specialId}
+            </foreach>
+        </if>
+        <if test="query.startTime != null">
+            and create_time >= #{query.startTime}
+        </if>
+        <if test="query.endTime != null">
+            <![CDATA[ and create_time <= #{query.endTime}]]>
+        </if>
+        )union all
+        (
+        SELECT
+        alarm_start_time "startTime",
+        biz_data_id "taskId" ,
+        id "deriveId" ,
+        alarm_id as "alarmId",
+        recovery_time "recoveryTime"
+        FROM engine_alarm_derive_history
+        WHERE alarm_type = 9
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="specialIds != null and specialIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="specialIds" item="specialId" index="" open="(" separator="," close=")">
+                #{specialId}
+            </foreach>
+        </if>
+        <if test="query.startTime != null">
+            and create_time >= #{query.startTime}
+        </if>
+        <if test="query.endTime != null">
+            <![CDATA[ and create_time <= #{query.endTime}]]>
+        </if>
+        )
+        order by "startTime" asc
+        limit 20
+    </select>
+
+    <select id="getSpecialData" resultType="com.wdkj.plugs.model.bo.analysis.ReportTaskData">
+        SELECT
+        special_z_ip as destIp,
+        special_z_ip_name as destName,
+        special_a_ip as srcIp ,
+        id as dataId
+        FROM special_data a
+        where a.id in
+        <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="getRepeatData" resultType="com.wdkj.plugs.model.bo.analysis.ReportTaskData">
+        SELECT
+        dest_ip as destIp,
+        repeat_name as destName,
+        src_ip srcIp,
+        id as dataId
+        FROM snmp_repeat a
+        where a.id in
+        <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="getDialTaskData" resultType="com.wdkj.plugs.model.bo.analysis.ReportTaskData">
+        SELECT
+        dest_ip as destIp,
+        dest_ip_name as destName,
+        id as dataId
+        FROM sys_dial_config a
+        where a.id in
+        <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="getAllAlarmCount" resultType="java.lang.Integer">
+        select  count(*) from   (
+        (
+        select biz_data_id FROM engine_alarm_derive d
+        where d.data_source = #{dataType}
+        <![CDATA[ and d.alarm_start_time > #{query.startTime}
+          and d.alarm_start_time < #{query.endTime}
+          and (d.recovery_time < #{query.endTime} or d.recovery_time is null)
+         ]]>
+        <if test="alarmTypeList != null and alarmTypeList.size() > 0">
+            and d.alarm_type in
+            <foreach collection="alarmTypeList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and d.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by biz_data_id
+        )union all(
+        select biz_data_id FROM engine_alarm_derive_history d
+        where d.data_source = #{dataType}
+        <![CDATA[ and d.alarm_start_time > #{query.startTime}
+          and d.alarm_start_time < #{query.endTime}
+          and (d.recovery_time < #{query.endTime} or d.recovery_time is null)
+         ]]>
+        <if test="alarmTypeList != null and alarmTypeList.size() > 0">
+            and d.alarm_type in
+            <foreach collection="alarmTypeList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and d.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by biz_data_id
+        )
+        ) t
+    </select>
+
+    <!--<select id="getAlarmCountByTask" resultType="java.lang.Integer">
+        SELECT count(*) alarmCount FROM engine_alarm_derive d
+        where d.data_source = #{taskType}
+        <![CDATA[
+          and d.alarm_start_time < #{query.endTime}
+          and (d.recovery_time > #{query.startTime} or d.recovery_time is null)
+         ]]>
+        and d.biz_data_id =#{taskId}
+        and d.alarm_type = #{alarmType}
+        group by biz_data_id
+    </select>-->
+    <select id="getAlarmCountByTask" resultType="java.lang.Integer">
+        SELECT count(*) from(
+        (
+        SELECT biz_data_id "bizDataId"  FROM engine_alarm_derive d
+        where d.data_source = #{taskType}
+        <![CDATA[
+          and d.alarm_start_time < #{query.endTime}
+          and (d.recovery_time > #{query.startTime} or d.recovery_time is null)
+         ]]>
+        and d.biz_data_id =#{taskId}
+        and d.alarm_type = #{alarmType}
+        )union all(
+        SELECT biz_data_id "bizDataId" FROM engine_alarm_derive_history d
+        where d.data_source = #{taskType}
+        <![CDATA[
+          and d.alarm_start_time < #{query.endTime}
+          and (d.recovery_time > #{query.startTime} or d.recovery_time is null)
+         ]]>
+        and d.biz_data_id =#{taskId}
+        and d.alarm_type = #{alarmType}
+        ))
+        group by "bizDataId"
+    </select>
+
+    <select id="getAlarmCount" resultType="com.wdkj.plugs.model.bo.analysis.AlarmCountData">
+        (
+        SELECT biz_data_id taskId,count(*) alarmCount FROM engine_alarm_derive d
+        where d.data_source = #{dataType}
+        <![CDATA[
+        and d.alarm_start_time < ${query.endTime}
+        and ((d.recovery_time > ${query.startTime} and d.recovery_time < ${query.endTime}) or d.recovery_time is null)
+         ]]>
+        <if test="alarmTypeList != null and alarmTypeList.size() > 0">
+            and d.alarm_type in
+            <foreach collection="alarmTypeList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="idList != null and idList.size() > 0">
+            and d.biz_data_id in
+            <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by biz_data_id
+        )union all(
+        SELECT biz_data_id taskId,count(*) alarmCount FROM engine_alarm_derive_history d
+        where d.data_source = #{dataType}
+        <![CDATA[
+        and d.alarm_start_time < ${query.endTime}
+        and ((d.recovery_time > ${query.startTime} and d.recovery_time < ${query.endTime}) or d.recovery_time is null)
+         ]]>
+        <if test="alarmTypeList != null and alarmTypeList.size() > 0">
+            and d.alarm_type in
+            <foreach collection="alarmTypeList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="idList != null and idList.size() > 0">
+            and d.biz_data_id in
+            <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by biz_data_id
+        )
+    </select>
+
+
+    <select id="getOrgName" resultType="java.lang.String">
+        SELECT
+            org_name
+        FROM sys_org a
+        where a.id = #{orgId}
+    </select>
+
+    <select id="getTaskIdList" resultType="java.lang.Integer">
+        select id from sys_dial_config a
+        <if test="orgIds != null and orgIds.size() > 0">
+            where org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size() > 0">
+            and EXISTS(SELECT id FROM probe_task_r_group g where g.task_id = a.id
+            and g.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+        and is_paisheng <![CDATA[ <> ]]> 2
+    </select>
+
+    <select id="getTaskCount" resultType="java.lang.Integer">
+        select count(1) from sys_dial_config a
+        <if test="orgIds != null and orgIds.size() > 0">
+            where org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size() > 0">
+            and EXISTS(SELECT id FROM probe_task_r_group g where g.task_id = a.id
+            and g.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+and is_paisheng <![CDATA[ <> ]]> 2
+    </select>
+
+    <select id="getRepeatCount" resultType="java.lang.Integer">
+        select count(1) from snmp_repeat
+        <if test="orgIds != null and orgIds.size() > 0">
+            where org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+and status <![CDATA[ <> ]]> 3
+        </if>
+    </select>
+
+    <select id="getRepeatIdList" resultType="java.lang.Integer">
+        select id from snmp_repeat
+        <if test="orgIds != null and orgIds.size() > 0">
+            where org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        and status <![CDATA[ <> ]]> 3
+    </select>
+
+    <select id="getSpecialIdList" resultType="java.lang.Integer">
+        select id from special_data
+        <if test="orgIds != null and orgIds.size() > 0">
+            where org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        and state <![CDATA[ <> ]]> 3
+    </select>
+
+    <select id="getSpecialCount" resultType="java.lang.Integer">
+        select count(1) from special_data
+        <if test="orgIds != null and orgIds.size() > 0">
+            where org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+and state <![CDATA[ <> ]]> 3
+    </select>
+
+    <select id="getDialTaskInfo" resultType="com.wdkj.plugs.model.bo.analysis.DialTaskInfoData">
+        SELECT ROW_NUMBER
+        ( ) OVER ( ORDER BY ID ) AS ORDER,
+        ( SELECT org_name FROM sys_org o WHERE o.ID = A.org_id ) orgName,
+        (SELECT string_agg(name, ',') from group_info g where g.id in (SELECT group_id from probe_task_r_group  r where r.task_id = a.id)) groupName ,
+        (CASE 1
+        WHEN dest_ip is null THEN
+        '--'
+        ELSE
+        dest_ip
+        END) destIp,
+        (CASE 1
+        WHEN dest_ip_name is null THEN
+        '--'
+        ELSE
+        dest_ip_name
+        END) destName,
+        a.dest_type destType
+        /*( SELECT lable FROM sys_data_table T WHERE T.VALUE = A.dest_type AND T.KEY = 'netDeviceType' ) destType*/
+        FROM
+        sys_dial_config A
+        where 1=1
+        <if test="orgIds != null and orgIds.size() > 0">
+             and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size() > 0">
+            and EXISTS(SELECT id FROM probe_task_r_group g where g.task_id = a.id
+            and g.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+        and is_paisheng <![CDATA[ <> ]]> 2
+        order by create_time asc
+        limit 0,50
+    </select>
+
+    <select id="getSpecialTaskInfo" resultType="com.wdkj.plugs.model.bo.analysis.SpecialTaskInfoData">
+        SELECT
+        ROW_NUMBER
+        ( ) OVER ( ORDER BY ID ) AS ORDER,
+        "operator" as "operator",
+        (CASE 1
+        WHEN name is null THEN
+        '--'
+        ELSE
+        name
+        END) NAME,
+        special_a_ip specialAIp,
+        special_z_ip specialZIp
+        FROM
+        special_data
+        <if test="orgIds != null and orgIds.size() > 0">
+            where org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        and state <![CDATA[ <> ]]> 3
+        order by create_time asc limit 0,50
+    </select>
+
+    <select id="getRepeatTaskInfo" resultType="com.wdkj.plugs.model.bo.analysis.RepeatTaskInfoData">
+        SELECT
+        ROW_NUMBER
+        ( ) OVER ( ORDER BY sr.ID ) AS ORDER,
+        ( SELECT org_name FROM sys_org o WHERE o.ID = sr.org_id ) orgName,
+        string_agg ( DISTINCT sdbi.sysname, ',' ) name,
+        sr.src_ip srcIp ,
+        string_agg ( DISTINCT tosdbi.sysname, ',' ) destName ,
+        sr.dest_ip destIp
+        FROM snmp_repeat sr
+        left join snmp_dev_base_info sdbi on (sdbi.dev_ip = sr.dev_ip)
+        left join snmp_dev_base_info tosdbi on (tosdbi.dev_ip = sr.peer_ip)
+        <if test="orgIds != null and orgIds.size() > 0">
+            where sr.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        and status <![CDATA[ <> ]]> 3
+        group by sr.id
+        order by sr.create_time asc limit 0,50
+    </select>
+
+    <select id="getWifiInfo" resultType="com.wdkj.plugs.model.bo.analysis.WifiInfoData">
+        SELECT
+        ROW_NUMBER
+        ( ) OVER ( ORDER BY ID ) AS ORDER,
+        ( SELECT org_name FROM sys_org o WHERE o.ID = A.org_id ) orgName,
+        src_name name ,
+        src_ip srcIp ,
+        dest_name destName ,
+        dest_ip destIp
+        FROM snmp_repeat a
+        <if test="orgIds != null and orgIds.size() > 0">
+            where org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getRouteIdList" resultType="java.lang.Integer">
+        select  id from engine_route where biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+    </select>
+
+
+    <select id="selectLinkIp" resultType="java.lang.String">
+        SELECT concat(current_node_ip,'-',next_node_ip) FROM engine_link WHERE id = #{linkId}
+    </select>
+
+    <!--<select id="getAlarmIp" resultType="java.lang.String">
+        SELECT ip FROM engine_event WHERE id = #{eventId}
+    </select>-->
+    <select id="getAlarmIp" resultType="java.lang.String">
+        select ip from(
+        (
+        SELECT ip FROM engine_event WHERE id = #{eventId}
+        )union all(
+        SELECT ip FROM engine_event_history WHERE id = #{eventId}
+        )
+        )
+        LIMIT 1
+    </select>
+
+    <select id="getAlarmPreIp" resultType="java.lang.String">
+        select pre_furthest_ip from(
+        (
+            SELECT pre_furthest_ip FROM engine_event WHERE id = #{eventId}
+        )union all(
+            SELECT pre_furthest_ip FROM engine_event_history WHERE id = #{eventId}
+        )
+        )
+        LIMIT 1
+    </select>
+    <select id="getGroupIds" resultType="java.lang.Integer">
+select id from group_info where org_id in
+        <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="getSpecialIpList" resultType="java.lang.String">
+        SELECT "special_z_ip" FROM special_data WHERE biz_link_id = #{routeId}
+    </select>
+    <select id="queryLinkId" resultType="java.lang.Integer">
+        SELECT id FROM engine_link WHERE id in (SELECT link_id FROM engine_link_route
+                                               WHERE route_id = ${routeId}) and next_node_ip = #{alarmIp} limit 0,1
+    </select>
+    <select id="findGatherCodeBy" resultType="java.lang.String">
+        SELECT gether_code FROM sys_dial_config WHERE id = #{taskId}
+    </select>
+
+    <select id="getLinkIdList" resultType="java.lang.Integer">
+        select  link_id from engine_link_route where route_id in
+            <foreach collection="routeIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+    </select>
+
+    <select id="findAllAlarmEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select *,link.dest_ip as "destIp" from (
+        (
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ead.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ead.rel_id "eadRelId"
+        from
+        engine_alarm_derive ead
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime}]]>
+        </if>
+        )union all
+        (
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ead.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ead.rel_id "eadRelId"
+        from
+        engine_alarm_derive_history ead
+        left join engine_event_history ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime}]]>
+        </if>
+        )
+        )de
+        LEFT JOIN engine_route link ON de."eadRelId" = link.id
+    </select>
+    <select id="getRouteIdByEventId" resultType="java.lang.Integer">
+        select rel_id from(
+            (
+                SELECT rel_id FROM engine_event WHERE id = #{eventId}
+            )union all(
+                SELECT rel_id FROM engine_event_history WHERE id = #{eventId}
+            )
+        )
+        LIMIT 1
+    </select>
+
+
+</mapper>

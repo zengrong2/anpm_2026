@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.wifi.dao.mysql.WifiCheckReportDetailsMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.WifiCheckReportDetailsPO">
+        <id column="id" property="id"/>
+        <result column="user_report_phone" property="userReportPhone"/>
+        <result column="org_id" property="orgId"/>
+        <result column="brand" property="brand"/>
+        <result column="device" property="device"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="ip" property="ip"/>
+        <result column="ssid_count" property="ssidCount"/>
+        <result column="longitude" property="longitude"/>
+        <result column="latitude" property="latitude"/>
+        <result column="ext_data" property="extData"/>
+        <result column="create_time" property="createTime"/>
+        <result column="creator_id" property="creatorId"/>
+        <result column="update_id" property="updateId"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="point_name" property="pointName"/>
+        <result column="room_num" property="roomNum"/>
+        <result column="ssid" property="ssid"/>
+        <result column="problem_statistics" property="problemStatistics"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, user_report_phone, org_id, brand, device, start_time, end_time, ip, ssid_count, longitude, latitude, ext_data, create_time, creator_id, update_id, update_time, point_name, room_num, ssid, problem_statistics
+    </sql>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.userReportPhone != null ">
+                and user_report_phone = #{record.userReportPhone}
+            </if>
+            <if test="record.startTime != null ">
+                and start_time = #{record.startTime}
+            </if>
+            <if test="record.endTime != null ">
+                and end_time = #{record.endTime}
+            </if>
+            <if test="record.pointName != null ">
+                and point_name = #{record.pointName}
+            </if>
+            <if test="record.roomNum != null ">
+                and room_num = #{record.roomNum}
+            </if>
+            <if test="record.ssid != null ">
+                and ssid = #{record.ssid}
+            </if>
+            <if test="record.problemStatistics != null ">
+                and problem_statistics > 0
+            </if>
+            <if test="record.keyword != null ">
+                and (
+                room_num Ilike CONCAT('%', #{record.keyword, jdbcType=VARCHAR}, '%')
+                OR
+                point_name Ilike CONCAT('%', #{record.keyword, jdbcType=VARCHAR}, '%')
+                OR
+                ssid Ilike CONCAT('%', #{record.keyword, jdbcType=VARCHAR}, '%')
+                )
+            </if>
+
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+
+            <if test="record.createTimeGtEq != null and record.createTimeLtEq != null">
+                and create_time BETWEEN #{record.createTimeGtEq} AND #{record.createTimeLtEq}
+            </if>
+
+            <if test="record.start_time != null and record.start_time != ''">
+                <![CDATA[ AND  to_char(to_timestamp(start_time / 1000), 'yyyy-mm-dd hh24:mi:ss') >= (#{record.start_time}) ]]>
+            </if>
+            <if test="record.end_time != null and record.end_time != ''">
+                <![CDATA[ AND  to_char(to_timestamp(start_time / 1000), 'yyyy-mm-dd hh24:mi:ss') <= (#{record.end_time}) ]]>
+            </if>
+        </where>
+    </sql>
+
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from wifi_check_report_details
+        where id = #{id}
+    </select>
+
+    <delete id="deleteByPrimaryKey">
+        <!--@mbg.generated-->
+        delete
+        from wifi_check_report_details
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.wdkj.plugs.model.po.WifiCheckReportDetailsPO"
+            useGeneratedKeys="true">
+        <!--@mbg.generated-->
+        insert into wifi_check_report_details (
+        user_report_phone , org_id , brand , device , start_time , end_time , ip , ssid_count , longitude , latitude ,
+        ext_data , create_time , creator_id , update_id , update_time , point_name , room_num , ssid ,
+        problem_statistics ) values (
+        #{record.userReportPhone} , #{record.orgId} , #{record.brand} , #{record.device} , #{record.startTime} ,
+        #{record.endTime} , #{record.ip} , #{record.ssidCount} , #{record.longitude} , #{record.latitude} ,
+        #{record.extData} , #{record.createTime} , #{record.creatorId} , #{record.updateId} , #{record.updateTime} ,
+        #{record.pointName} , #{record.roomNum} , #{record.ssid} , #{record.problemStatistics} )
+
+    </insert>
+
+
+    <update id="updateByPrimaryKeyBySelective" parameterType="com.wdkj.plugs.model.po.WifiCheckReportDetailsPO">
+        <!--@mbg.generated-->
+        update wifi_check_report_details
+        <set>
+            <if test="record.userReportPhone != null ">
+                user_report_phone = #{record.userReportPhone} ,
+            </if>
+            <if test="record.orgId != null ">
+                org_id = #{record.orgId} ,
+            </if>
+            <if test="record.brand != null ">
+                brand = #{record.brand} ,
+            </if>
+            <if test="record.device != null ">
+                device = #{record.device} ,
+            </if>
+            <if test="record.startTime != null ">
+                start_time = #{record.startTime} ,
+            </if>
+            <if test="record.endTime != null ">
+                end_time = #{record.endTime} ,
+            </if>
+            <if test="record.ip != null ">
+                ip = #{record.ip} ,
+            </if>
+            <if test="record.ssidCount != null ">
+                ssid_count = #{record.ssidCount} ,
+            </if>
+            <if test="record.longitude != null ">
+                longitude = #{record.longitude} ,
+            </if>
+            <if test="record.latitude != null ">
+                latitude = #{record.latitude} ,
+            </if>
+            <if test="record.extData != null ">
+                ext_data = #{record.extData} ,
+            </if>
+            <if test="record.createTime != null ">
+                create_time = #{record.createTime} ,
+            </if>
+            <if test="record.creatorId != null ">
+                creator_id = #{record.creatorId} ,
+            </if>
+            <if test="record.updateId != null ">
+                update_id = #{record.updateId} ,
+            </if>
+            <if test="record.updateTime != null ">
+                update_time = #{record.updateTime} ,
+            </if>
+            <if test="record.pointName != null ">
+                point_name = #{record.pointName} ,
+            </if>
+            <if test="record.roomNum != null ">
+                room_num = #{record.roomNum} ,
+            </if>
+            <if test="record.ssid != null ">
+                ssid = #{record.ssid} ,
+            </if>
+            <if test="record.problemStatistics != null ">
+                problem_statistics = #{record.problemStatistics}
+            </if>
+        </set>
+        where id = #{record.id}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.WifiCheckReportDetailsPO">
+        <!--@mbg.generated-->
+        update wifi_check_report_details
+        set
+        user_report_phone = #{record.userReportPhone}, org_id = #{record.orgId}, brand = #{record.brand}, device
+        = #{record.device}, start_time = #{record.startTime}, end_time = #{record.endTime}, ip = #{record.ip},
+        ssid_count = #{record.ssidCount}, longitude = #{record.longitude}, latitude = #{record.latitude},
+        ext_data = #{record.extData}, create_time = #{record.createTime}, creator_id = #{record.creatorId},
+        update_id = #{record.updateId}, update_time = #{record.updateTime}, point_name = #{record.pointName},
+        room_num = #{record.roomNum}, ssid = #{record.ssid}, problem_statistics = #{record.problemStatistics}
+        where id = #{record.id}
+    </update>
+
+    <select id="countBySelective" parameterType="com.wdkj.plugs.model.po.WifiCheckReportDetailsQuery"
+            resultType="java.lang.Integer">
+        select count(*) from wifi_check_report_details
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+    <select id="selectBySelective" parameterType="com.wdkj.plugs.model.po.WifiCheckReportDetailsQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from wifi_check_report_details
+        <include refid="Example_Where_Clause"/>
+        ORDER BY start_time DESC
+    </select>
+
+    <select id="selectExtDateBySelective" parameterType="com.wdkj.plugs.model.po.WifiCheckReportDetailsQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select id, ext_data
+        from wifi_check_report_details
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+    <select id="getParamListByKey" resultType="com.wdkj.plugs.core.model.po.DataTable">
+        select
+            sct.lable,
+            sct.value
+        from
+            sys_data_table sct
+        where
+            sct.status = 1
+        and
+            sct.key = #{key}
+    </select>
+
+    <select id="getParamListByKeyEn" resultType="com.wdkj.plugs.core.model.po.DataTable">
+        select
+            slc.value lable,
+            sct.value
+        from
+            sys_data_table sct
+            left join sys_language_config slc on slc.key = sct.fn_key
+        where
+            sct.status = 1
+        and
+            sct.key = #{key}
+    </select>
+
+    <select id="getSysParam" resultType="com.wdkj.plugs.model.po.SysParamPO">
+        SELECT
+            key,value
+        FROM
+            sys_param
+        WHERE
+            key = #{apiKey};
+    </select>
+
+</mapper>

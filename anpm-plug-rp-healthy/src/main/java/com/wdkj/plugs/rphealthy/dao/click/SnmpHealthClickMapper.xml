@@ -1,0 +1,582 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.rphealthy.dao.click.ISnmpHealthClickDao">
+
+    <!--查询snmp报表数据-->
+    <select id="getSnmpHealthData" parameterType="com.wdkj.plugs.model.bo.SnmpHealthQuery"
+            resultType="com.wdkj.plugs.model.vo.VSnmpHealthData">
+        SELECT
+        tt.*,
+        FLOOR((runTime-brokenDuration-degradationDuration)/runTime*100,2) as goodRate,
+        FLOOR((runTime-brokenDuration)/runTime*100,2) as usableRate
+        FROM (
+        SELECT
+        any(t.id) id,
+        sum(t.brokenDuration) brokenDuration,
+        sum(t.degradationDuration) as degradationDuration,
+        0 as brokenCount,
+        0 as totalDegradationCount,
+        0 as avgBrokenTime,
+        0 as avgDegradationTime,
+        sum(t.runTime) as runTime,
+        any(t.linkId) as linkId,
+        any(t.clientName) as clientName,
+        t.operator as operator,
+        t.srcIp as srcIp,
+        any(t.destIp) as destIp,
+        toDecimal64(IF(max(t.maxDelay)=-1,NULL,max(t.maxDelay)),2) as maxDelay,
+        toDecimal64(IF(avg(t.avgDelay)=-1,NULL,max(t.avgDelay)) ,2) as avgDelay,
+        toDecimal64(max(t.maxLossRate) ,2) as maxLossRate,
+        toDecimal64(avg(t.avgLossRate) ,2) as avgLossRate,
+        toDecimal64(max(t.maxInDataTraffic) ,2) as maxInDataTraffic,
+        toDecimal64(avg(t.avgInDataTraffic) ,2) as avgInDataTraffic,
+        toDecimal64(max(t.maxOutDataTraffic) ,2) as maxOutDataTraffic,
+        toDecimal64(avg(t.avgOutDataTraffic) ,2) as avgOutDataTraffic,
+        any(t.relayName) as relayName,
+        any(t.srcName) as srcName,
+        any(t.destName) as destName,
+        any(t.devFactory) as devFactory,
+        any(t.destDevFactory) as destDevFactory,
+        t.devIp as devIp,
+        any(t.devName) as devName,
+        any(t.destDevName) as destDevName,
+        any(t.destDevIp) as destDevIp,
+        any(t.devPort) as devPort,
+        any(t.destPort) as destPort
+        FROM
+        (
+        SELECT
+        toDateTime(create_ts) dataTime,
+        any(link_id) as id,
+        FLOOR(max(broken_duration),0) as brokenDuration,
+        FLOOR(max(degradation_duration),0) as degradationDuration,
+        FLOOR(max(run_time),0) as runTime,
+        any(link_id) as linkId,
+        any(org_name) as clientName,
+        operator as operator,
+        IPv4NumToString(src_ip) as srcIp,
+        IPv4NumToString(any(dest_ip)) as destIp,
+        toDecimal64(max(max_delay),2) as maxDelay,
+        toDecimal64(avg(avg_delay) ,2) as avgDelay,
+        toDecimal64(max(max_loss_rate)/100 ,2) as maxLossRate,
+        toDecimal64(avg(avg_loss_rate)/100 ,2) as avgLossRate,
+        toDecimal64(max(max_flow_into_speed) ,2) as maxInDataTraffic,
+        toDecimal64(avg(flow_into_speed) ,2) as avgInDataTraffic,
+        toDecimal64(max(max_flow_out_speed) ,2) as maxOutDataTraffic,
+        toDecimal64(avg(flow_out_speed) ,2) as avgOutDataTraffic,
+        any(relay_name) as relayName,
+        any(src_name) as srcName,
+        any(dest_name) as destName,
+        any(dev_factory) as devFactory,
+        any(dest_dev_factory) as destDevFactory,
+        IPv4NumToString(dev_ip) as devIp,
+        any(dev_name) as devName,
+        any(dest_dev_name) as destDevName,
+        any(dest_dev_ip) as destDevIp,
+        any(dev_port) as devPort,
+        any(dest_port) as destPort
+        FROM
+        snmp_day
+        <where>
+            <if test="snmpHealthQuery.startTime != null and snmpHealthQuery.startTime != ''">
+                <![CDATA[ AND create_ts > toUnixTimestamp(#{snmpHealthQuery.startTime})]]>
+            </if>
+            <if test="snmpHealthQuery.endTime != null and snmpHealthQuery.endTime != ''">
+                <![CDATA[ AND create_ts <= toUnixTimestamp(#{snmpHealthQuery.endTime})]]>
+            </if>
+            <if test="snmpHealthQuery.orgId != null and snmpHealthQuery.orgId > 0">
+                and org_id = #{snmpHealthQuery.orgId}
+            </if>
+            <if test="snmpHealthQuery.operator != null and snmpHealthQuery.operator >0 ">
+                and operator = #{snmpHealthQuery.operator}
+            </if>
+            <if test="snmpHealthQuery.devIds != null and snmpHealthQuery.devIds.size() > 0 ">
+                and dev_id in
+                <foreach collection="snmpHealthQuery.devIds" item="devId" index="index" open="(" close=")"
+                         separator=",">
+                    #{devId}
+                </foreach>
+            </if>
+            <if test="snmpHealthQuery.queryKey != null and snmpHealthQuery.queryKey != ''">
+                and ( relay_name like concat(#{snmpHealthQuery.queryKey},'%') or IPv4NumToString(dest_ip) like
+                concat(#{snmpHealthQuery.queryKey},'%')
+                or IPv4NumToString(src_ip) like concat(#{snmpHealthQuery.queryKey},'%') or dest_name like
+                concat(#{snmpHealthQuery.queryKey},'%')
+                or IPv4NumToString(dev_ip) like concat(#{snmpHealthQuery.queryKey},'%'))
+            </if>
+            <if test="snmpHealthQuery.orgIds != null and snmpHealthQuery.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="snmpHealthQuery.orgIds" item="orgid" index="index" open="(" close=")"
+                         separator=",">
+                    #{orgid}
+                </foreach>
+            </if>
+            <if test="snmpHealthQuery.userId != null and snmpHealthQuery.userId >0 ">
+                and creator_id = #{snmpHealthQuery.userId}
+            </if>
+        </where>
+        GROUP BY dev_ip, src_ip,operator,dataTime
+        order by dataTime desc
+        ) t GROUP BY t.devIp, t.srcIp,t.operator
+        )tt
+        HAVING 1=1
+        <if test="snmpHealthQuery.usableRate != null">
+            and usableRate &lt;=#{snmpHealthQuery.usableRate}
+        </if>
+        <if test="snmpHealthQuery.goodRate != null">
+            and goodRate &lt;=#{snmpHealthQuery.goodRate}
+        </if>
+    </select>
+
+    <!--查询抽取表信息-->
+    <select id="getHealthPathData" resultType="com.wdkj.plugs.model.vo.VSnmpHealthData">
+
+        SELECT da.* from(
+        SELECT
+        epd.snmp_id AS id,
+        IF(runTime == 0
+        OR brokenDuration IS NULL
+        OR degradationDuration IS NULL,
+        100,
+        ROUND(((runTime-brokenDuration-degradationDuration)/runTime) * 100, 2 )
+        ) AS goodRate,
+        IF(runTime == 0
+        OR brokenDuration IS NULL
+        OR degradationDuration IS NULL,
+        100,
+        ROUND(((runTime-e.brokenDuration )/runTime) * 100,2)
+        ) AS usableRate,
+        epd.max_delay AS maxDelay,
+        ROUND( epd.delay, 2 ) AS avgDelay,
+        epd.max_lose_rate AS maxLossRate,
+        ROUND( epd.lose_rate, 2 ) AS avgLossRate,
+        epd.max_flow_into_speed AS maxInDataTraffic,
+        epd.avg_flow_into_speed AS avgInDataTraffic,
+        epd.max_flow_out_speed AS maxOutDataTraffic,
+        epd.avg_flow_out_speed AS avgOutDataTraffic,
+        e.brokenDuration AS brokenDuration,
+        e.degradationDuration AS degradationDuration,
+        dataRunTime.run_time AS runTime
+        FROM
+        (
+        SELECT
+        epd.snmp_id AS snmp_id,
+        IF( max( epd.max_delay ) &lt; 0, NULL, max( epd.max_delay ) ) AS max_delay,
+        IF(
+        sum( delay_count ) > 0,
+        round( sum( IF ( sum_delay &lt; 0, 0, sum_delay ) ) / sum( delay_count ), 2 ),
+        NULL
+        ) AS delay,
+        IF(max(epd.max_lose_rate ) &lt; 0, NULL, max(epd.max_lose_rate)) AS max_lose_rate,
+        IF(sum(lose_count )>0, round(sum( sum_lose )/sum(lose_count),2), NULL) AS lose_rate,
+        IF(max(epd.max_flow_into_speed) &lt; 0, NULL,max(epd.max_flow_into_speed)) AS max_flow_into_speed,
+        IF(sum( into_speed_count)>0,
+        round( sum(IF(sum_into_speed &lt;0,0,sum_into_speed))/sum( into_speed_count),2),
+        NULL
+        ) AS avg_flow_into_speed,
+        IF(max(epd.max_flow_out_speed) &lt; 0, NULL, max(epd.max_flow_out_speed)) AS max_flow_out_speed,
+        IF(
+        sum(out_speed_count) > 0,
+        round(sum(IF(sum_out_speed &lt; 0, 0, sum_out_speed))/sum(out_speed_count), 2 ),
+        NULL
+        ) AS avg_flow_out_speed,
+        sum( epd.run_time ) AS run_time
+        FROM
+        extract_snmp_data epd
+        <where>
+            <if test="ids !=null and ids.size >0 ">
+                epd.snmp_id IN
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="healthQuery.startTime !=null and healthQuery.startTime != ''">
+                <![CDATA[AND epd.create_ts > toUnixTimestamp(#{healthQuery.startTime})]]>
+            </if>
+            <if test="healthQuery.endTime !=null and healthQuery.endTime != ''">
+                <![CDATA[AND epd.create_ts <= toUnixTimestamp(#{healthQuery.endTime})]]>
+            </if>
+        </where>
+        GROUP BY epd.snmp_id
+        ) epd
+        LEFT JOIN (
+        SELECT
+        task_id AS taskId,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        ( has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventIds ) eventId,
+        MAX( delayEventIds ) delayEventId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        groupUniqArray ( IF (( event_id > 0 OR delay_event_id > 0 ), error_type,-1 ) ) error_types,
+        MAX(event_id) eventIds,
+        MAX(delay_event_id) delayEventIds,
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        <![CDATA[AND report_ts > toUnixTimestamp(#{healthQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{healthQuery.endTime})]]>
+        <if test="ids != null and ids.size() > 0">
+            AND task_id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{ item }
+            </foreach>
+        </if>
+        GROUP BY task_id, event_id,delay_event_id , report_ts
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventId >0 OR delayEventId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag=0)
+        GROUP BY
+        t.task_id
+        ) e ON epd.snmp_id = e.taskId
+        LEFT JOIN
+        (
+        SELECT
+        task_id ,
+        sum(run_time) run_time
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        <if test="ids !=null and ids.size() >0 ">
+            AND task_id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[ AND report_ts > toUnixTimestamp(#{healthQuery.startTime})]]>
+        <![CDATA[ AND report_ts <= toUnixTimestamp(#{healthQuery.endTime})]]>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+        ) dataRunTime ON e.taskId=dataRunTime.task_id
+        )da
+        <where>
+            <if test="healthQuery.goodRate !=null">
+                and #{healthQuery.goodRate} >= da.goodRate
+            </if>
+            <if test="healthQuery.usableRate !=null">
+                and #{healthQuery.usableRate} >= da.usableRate
+            </if>
+        </where>
+    </select>
+    <!--查询snmp报表数据-->
+    <select id="getExtractTime" resultType="com.wdkj.plugs.model.bo.SnmpHealthQuery">
+        select
+        max(epd.create_ts) endTime,
+        min(epd.create_ts) startTime
+        from
+        extract_snmp_data epd
+        <where>
+            <if test="ids !=null and ids.size >0 ">
+                 epd.snmp_id in
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="healthQuery.startTime !=null and healthQuery.startTime != ''">
+                <![CDATA[ AND epd.create_ts > toUnixTimestamp(#{healthQuery.startTime}) ]]>
+            </if>
+            <if test="healthQuery.endTime !=null and healthQuery.endTime != ''">
+                <![CDATA[ AND epd.create_ts <= toUnixTimestamp(#{healthQuery.endTime}) ]]>
+            </if>
+        </where>
+
+    </select>
+
+
+    <select id="queryRunTimeData" resultType="com.wdkj.plugs.model.po.SnmpHealthRunTimeData">
+        SELECT
+        task_id as id,
+        sum(run_time) as runTime
+        FROM
+        task_run_time
+        WHERE
+        <![CDATA[ report_ts > toUnixTimestamp(#{healthQuery.startTime})]]>
+        <![CDATA[ AND report_ts <= toUnixTimestamp(#{healthQuery.endTime})]]>
+        AND task_type = 1
+        AND replenish_flag = 0
+        <if test="healthQuery.taskIds !=null and healthQuery.taskIds.size() >0 ">
+            AND task_id IN
+            <foreach collection="healthQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY task_id
+    </select>
+
+
+
+    <select id="queryRunTimeDataTemp" resultType="com.wdkj.plugs.model.po.SnmpHealthRunTimeData">
+        SELECT
+        task_id as id,
+        sum(run_time) as runTime
+        FROM
+        task_run_time
+        WHERE
+        <![CDATA[ report_ts > #{healthQuery.startTimeLong} ]]>
+        <![CDATA[ AND report_ts <= #{healthQuery.endTimeLong} ]]>
+        AND task_type = 1
+        AND replenish_flag = 0
+        <if test="taskIds !=null and taskIds.size() >0 ">
+            AND task_id IN
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY task_id
+    </select>
+
+
+
+    <select id="querySnmpExtractData" resultType="com.wdkj.plugs.model.po.SnmpHealthExtractInfoData">
+
+        SELECT
+        epd.snmp_id AS id,
+        IF( max( epd.max_delay ) &lt; 0, NULL, max( epd.max_delay ) ) AS maxDelay,
+        IF(sum( delay_count ) > 0, round( sum( IF ( sum_delay &lt; 0, 0, sum_delay ) ) / sum( delay_count ), 2 ),
+        NULL
+        ) AS delay,
+        IF(max(epd.max_lose_rate ) &lt; 0, NULL, max(epd.max_lose_rate)) AS maxLoseRate,
+        IF(sum(lose_count )>0, round(sum( sum_lose )/sum(lose_count),2), NULL) AS loseRate,
+        IF(max(epd.max_flow_into_speed) &lt; 0, NULL,max(epd.max_flow_into_speed)) AS maxFlowIntoSpeed,
+        IF(sum( into_speed_count)>0,
+        round( sum(IF(sum_into_speed &lt;0,0,sum_into_speed))/sum( into_speed_count),2),
+        NULL
+        ) AS avgFlowIntoSpeed,
+        IF(max(epd.max_flow_out_speed) &lt; 0, NULL, max(epd.max_flow_out_speed)) AS maxFlowOutSpeed,
+        IF(
+        sum(out_speed_count) > 0,
+        round(sum(IF(sum_out_speed &lt; 0, 0, sum_out_speed))/sum(out_speed_count), 2 ),
+        NULL
+        ) AS avgFlowOutSpeed,
+        sum( epd.run_time ) AS runTime
+        FROM
+        extract_snmp_data epd
+        <where>
+            <![CDATA[ epd.create_ts > toUnixTimestamp(#{healthQuery.startTime})]]>
+            <![CDATA[AND epd.create_ts <= toUnixTimestamp(#{healthQuery.endTime})]]>
+            <if test="healthQuery.taskIds !=null and healthQuery.taskIds.size >0 ">
+                AND epd.snmp_id IN
+                <foreach collection="healthQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY epd.snmp_id
+    </select>
+
+    <select id="querySnmpEventData" resultType="com.wdkj.plugs.model.po.SnmpHealthEventInfoData">
+
+        SELECT
+        task_id AS id,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+        /*SUM (IF(run_time > 0 AND
+        ( (has( error_types, 2 ) or has( error_types, 4 )) AND delay_recover_flag = 0),run_time,0)) AS degradationDuration,
+        SUM (IF(run_time > 0 AND
+        ( (has( error_types, 3 ) or has( error_types, 4 )) AND pack_recover_flag = 0),run_time,0)) AS packetLossDegradationDuration,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationDuration*/
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationDuration,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationDuration,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration
+
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventIds ) eventId,
+        MAX( delayEventIds ) delayEventId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        groupUniqArray ( IF (( event_id > 0 OR delay_event_id > 0 ), error_type,-1 ) ) error_types,
+        MAX(event_id) eventIds,
+        MAX(delay_event_id) delayEventIds,
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        <![CDATA[AND report_ts > toUnixTimestamp(#{healthQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{healthQuery.endTime})]]>
+        <if test="healthQuery.taskIds != null and healthQuery.taskIds.size() > 0">
+            AND task_id IN
+            <foreach collection="healthQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{ item }
+            </foreach>
+        </if>
+        and (event_id >0 or delay_event_id > 0)
+        GROUP BY task_id, event_id,delay_event_id , report_ts
+        HAVING
+        ( (
+        recoverFlag = 0
+        and event_id > 0
+        and has(error_types,1)
+        ) OR (delayRecoverFlag = 0 and delay_event_id > 0 ) OR (packRecoverFlag = 0 and event_id > 0
+        and has(error_types,3)
+        ))
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventId >0 OR delayEventId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag=0)
+        GROUP BY
+        t.task_id
+
+    </select>
+
+
+    <select id="querySnmpEventDataTemp" resultType="com.wdkj.plugs.model.po.SnmpHealthEventInfoData">
+
+        SELECT
+        task_id AS id,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationDuration,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationDuration,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration
+
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventIds ) eventId,
+        MAX( delayEventIds ) delayEventId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        groupUniqArray ( IF (( event_id > 0 OR delay_event_id > 0 ), error_type,-1 ) ) error_types,
+        MAX(event_id) eventIds,
+        MAX(delay_event_id) delayEventIds,
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        <![CDATA[ AND report_ts > #{healthQuery.startTimeLong } ]]>
+        <![CDATA[ AND report_ts <= #{healthQuery.endTimeLong } ]]>
+        <if test="healthQuery.taskIds != null and healthQuery.taskIds.size() > 0">
+            AND task_id IN
+            <foreach collection="healthQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{ item }
+            </foreach>
+        </if>
+        and (event_id >0 or delay_event_id > 0)
+        GROUP BY task_id, event_id,delay_event_id , report_ts
+        HAVING
+        ( (
+        recoverFlag = 0
+        and event_id > 0
+        and has(error_types,1)
+        ) OR (delayRecoverFlag = 0 and delay_event_id > 0 ) OR (packRecoverFlag = 0 and event_id > 0
+        and has(error_types,3)
+        ))
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventId >0 OR delayEventId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag=0)
+        GROUP BY
+        t.task_id
+
+    </select>
+
+
+
+
+    <select id="getOldRunTimeTaskListTemp" resultType="com.wdkj.plugs.model.po.SnmpHealthRunTimeData">
+        SELECT
+        task_id id,
+        sum(run_time) runTime
+        FROM
+        task_run_time_day
+        WHERE
+        task_type = 1
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{queryStartTimeLong} ]]>
+        <![CDATA[ AND report_ts < #{queryEndTimeLong} ]]>
+        GROUP BY
+        task_id
+    </select>
+
+
+</mapper>

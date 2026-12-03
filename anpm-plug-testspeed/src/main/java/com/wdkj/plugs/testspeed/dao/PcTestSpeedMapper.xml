@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.testspeed.dao.PcTestSpeedMapper">
+    <select id="getList" resultType="com.wdkj.plugs.model.po.PcServer">
+        select
+            pc.id id,
+            pc.name name,
+            pc.ip ip,
+            pc.code code,
+            pc.remarks remarks,
+            pc.status status,
+            org.org_name orgName,
+            pc.last_active_ts lastActiveTs,
+            pc.org_id orgId,
+            pc.creator_id creatorId
+        from
+            pc_server pc
+        left join
+            sys_org org
+        on
+            pc.org_id = org.id and org.is_delete = 0
+        <where>
+            <if test="orgIds != null and orgIds != ''">
+                and pc.org_id in
+                <foreach collection="orgIds" item="orgId" separator="," open="(" close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="orgs != null and orgs.size > 0">
+                and pc.org_id in
+                <foreach collection="orgs" item="orgId" separator="," open="(" close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="userId != null and userId != ''">
+                and pc.creator_id = #{userId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and (
+                    pc.name like CONCAT('%',#{keyword},'%')
+                    or
+                    pc.code like CONCAT('%',#{keyword},'%')
+                )
+            </if>
+        </where>
+        order by pc.create_time desc
+    </select>
+
+    <insert id="addPcServer" parameterType="com.wdkj.plugs.model.po.PcServer">
+        insert into
+            pc_server
+        (
+         name,
+         ip,
+         code,
+         org_id,
+         remarks,
+         creator_id,
+         create_time
+        )
+        values
+        (
+         #{name},
+         #{ip},
+         #{code},
+         #{orgId},
+         #{remarks},
+         #{creatorId},
+         #{createTime}
+        )
+    </insert>
+
+    <update id="updatePcServer" parameterType="com.wdkj.plugs.model.po.PcServer">
+        update
+            pc_server
+        set
+            name = #{name}
+            ,ip = #{ip}
+            <if test="remarks != null and remarks != ''">
+                ,remarks = #{remarks}
+            </if>
+        where
+            id = #{id}
+    </update>
+
+    <select id="checkIsRun" resultType="java.lang.Integer">
+        select
+            count(*)
+        from
+            pc_test_task task
+        left join
+            pc_server pc
+        on
+            pc.code = task.pc_code
+        where
+            pc.id = #{id}
+        and
+            task.status in (0,1)
+    </select>
+
+    <select id="checkPcIsRunByCode" resultType="java.lang.String">
+        select
+            pc_code
+        from
+            pc_test_task
+        where
+            pc_code in
+            <foreach collection="codeList" item="code" open="(" separator="," close=")">
+                #{code}
+            </foreach>
+        and
+            status in (0,1)
+    </select>
+
+
+    <delete id="delPcServer">
+        delete from
+            pc_server
+        where
+            id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="delTestSpeedRecord">
+        delete from
+            testspeed_record
+        where
+            pc_code in (
+                select
+                    pc.code
+                from
+                    pc_server pc
+                where
+                    pc.id in
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            )
+    </delete>
+    <delete id="delTestSpeedTask">
+        delete from
+            pc_test_task
+        where
+            pc_code in (
+                select
+                    pc.code
+                from
+                    pc_server pc
+                where
+                    pc.id in
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            )
+    </delete>
+
+    <select id="checkRepeat" parameterType="com.wdkj.plugs.model.po.PcServer" resultType="java.lang.Integer">
+        select
+            count(*)
+        from
+            pc_server
+        where
+            name = #{name}
+        and
+            org_id = #{orgId}
+        <if test="id != null and id != ''">
+            and
+                id &lt;&gt; #{id}
+        </if>
+    </select>
+
+    <select id="checkPcStatus" resultType="java.lang.String">
+        select
+            code
+        from
+            pc_server
+        where
+            status = 1
+        and
+            code in
+            <foreach collection="codeList" item="code" open="(" separator="," close=")">
+                #{code}
+            </foreach>
+    </select>
+
+    <insert id="makeTask" parameterType="com.wdkj.plugs.model.po.PcTestSpeedTask">
+        insert into
+            pc_test_task
+            (
+                pc_code,
+                server_ip,
+                server_code,
+                server_port,
+                create_time
+            )
+        values
+            (
+             #{pcCode},
+             #{serverIp},
+             #{serverCode},
+             #{serverPort},
+             #{createTime}
+            )
+    </insert>
+
+    <select id="getRules" resultType="com.wdkj.plugs.model.po.TestspeedRules">
+        select
+            id,
+            server_id serverId,
+            duration,
+            start_date startDate,
+            end_date endDate,
+            testspeed_times testspeedTimes,
+            period,
+            remarks,
+            org_id orgId,
+            create_time createTime,
+            creator_id creatorId,
+            del_flag delFlag,
+            is_start isStart,
+            terminal_type terminalType,
+            pc_code pcCode
+        from
+            testspeed_rules
+        where
+            pc_code = #{pcCode}
+        and
+            del_flag = 0
+    </select>
+
+    <update id="updateRules" parameterType="com.wdkj.plugs.model.po.TestspeedRules">
+        update
+            testspeed_rules
+        set
+            server_id = #{serverId},
+            duration = #{duration},
+            start_date = #{startDate},
+            end_date = #{endDate},
+            testspeed_times = #{testspeedTimes},
+            period = #{period},
+            is_start = #{isStart},
+            org_id = #{orgId}
+        where
+            pc_code = #{pcCode}
+    </update>
+
+    <insert id="addRules" parameterType="com.wdkj.plugs.model.po.TestspeedRules">
+        insert into
+            testspeed_rules
+            (
+                server_id,
+                duration,
+                start_date,
+                end_date,
+                testspeed_times,
+                period,
+                remarks,
+                org_id,
+                create_time,
+                creator_id,
+                is_start,
+                terminal_type,
+                pc_code
+            )
+        values
+            (
+             #{serverId},
+             #{duration},
+             #{startDate},
+             #{endDate},
+             #{testspeedTimes},
+             #{period},
+             #{remarks},
+             #{orgId},
+             #{createTime},
+             #{creatorId},
+             #{isStart},
+             #{terminalType},
+             #{pcCode}
+            )
+    </insert>
+
+    <select id="getPcListById" resultType="com.wdkj.plugs.model.po.PcServer">
+        select
+            id,
+            name,
+            ip,
+            code,
+            remarks,
+            status,
+            last_active_ts lastActiveTs,
+            create_time createTime,
+            org_id orgId
+        from
+            pc_server
+        where
+            id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <update id="delTestSpeedPlan">
+        update
+            testspeed_rules
+        set
+            del_flag = 1
+        where
+            pc_code in (
+                select
+                    code
+                from
+                    pc_server
+                where
+                    id in
+                    <foreach collection="ids" item="id" open="(" separator="," close=")">
+                        #{id}
+                    </foreach>
+                )
+    </update>
+
+    <select id="getPcById" resultType="com.wdkj.plugs.model.po.PcServer">
+        select
+            id,
+            name,
+            ip,
+            code,
+            remarks,
+            status,
+            last_active_ts lastActiveTs,
+            create_time createTime,
+            org_id orgId
+        from
+            pc_server
+        where
+            id = #{id}
+    </select>
+
+    <select id="getSpeedServerById" resultType="com.wdkj.plugs.model.po.TestspeedServer">
+        SELECT
+            a.id as id,
+            a.name as name,
+            a.server_ip as serverIp,
+            a.server_port as serverPort,
+            a.server_code as serverCode,
+            a.org_id as orgId,
+            a.creator_id as creatorId
+        FROM
+            testspeed_server a
+        WHERE
+            a.del_flag = 0
+          AND
+            a.id = #{serverId}
+    </select>
+
+    <select id="checkPcCode" resultType="java.lang.Integer">
+        select
+            count(*)
+        from
+            pc_server
+        where
+            code = #{pcCode}
+    </select>
+
+    <select id="checkOrg" resultType="java.lang.Integer">
+        select
+            count(*)
+        from
+            sys_org
+        where
+            is_delete = 0
+        and
+            id = #{orgId}
+    </select>
+
+    <update id="updateRuleStatus">
+        update
+            testspeed_rules
+        set
+            is_start = 0
+        where
+            pc_code = #{pcCode}
+    </update>
+
+</mapper>

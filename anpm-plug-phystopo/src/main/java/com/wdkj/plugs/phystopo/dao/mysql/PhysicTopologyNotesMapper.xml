@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.phystopo.dao.mysql.PhysicTopologyNotesMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.PhysicTopologyNotesPO">
+        <id column="id" property="id"/>
+        <result column="key" property="key"/>
+        <result column="notes" property="notes"/>
+        <result column="user_id" property="userId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="coordinate_x" property="coordinateX"/>
+        <result column="coordinate_y" property="coordinateY"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, key, notes, user_id, create_time,coordinate_x,coordinate_y
+    </sql>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.key != null ">
+                and "key" = #{record.key}
+            </if>
+            <if test="record.notes != null ">
+                and notes = #{record.notes}
+            </if>
+            <if test="record.userId != null ">
+                and user_id = #{record.userId}
+            </if>
+            <if test="record.createTime != null ">
+                and create_time = #{record.createTime}
+            </if>
+        </where>
+    </sql>
+
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from physic_topology_notes
+        where id = #{id}
+    </select>
+
+    <delete id="deleteByPrimaryKey">
+        <!--@mbg.generated-->
+        delete
+        from physic_topology_notes
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.wdkj.plugs.model.po.PhysicTopologyNotesPO"
+            useGeneratedKeys="true">
+        <!--@mbg.generated-->
+        insert into physic_topology_notes (
+        key , notes , user_id , create_time,coordinate_x,coordinate_y ) values (
+        #{record.key} , #{record.notes} , #{record.userId} , #{record.createTime}, #{record.coordinateX}, #{record.coordinateY} )
+
+    </insert>
+
+
+    <update id="updateByPrimaryKeyBySelective" parameterType="com.wdkj.plugs.model.po.PhysicTopologyNotesPO">
+        <!--@mbg.generated-->
+        update physic_topology_notes
+        <set>
+            <if test="record.key != null ">
+                key = #{record.key} ,
+            </if>
+            <if test="record.notes != null ">
+                notes = #{record.notes} ,
+            </if>
+            <if test="record.userId != null ">
+                user_id = #{record.userId} ,
+            </if>
+            <if test="record.createTime != null ">
+                create_time = #{record.createTime},
+            </if>
+            <if test="record.coordinateX != null ">
+                coordinate_x = #{record.coordinateX},
+            </if>
+            <if test="record.coordinateY != null ">
+                coordinate_y = #{record.coordinateY},
+            </if>
+        </set>
+        where id = #{record.id}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.PhysicTopologyNotesPO">
+        <!--@mbg.generated-->
+        update physic_topology_notes
+        set
+        key = #{record.key}, notes = #{record.notes}, user_id = #{record.userId}, create_time =
+        #{record.createTime} where id = #{record.id}
+    </update>
+
+    <select id="countBySelective" parameterType="com.wdkj.plugs.model.bo.PhysicTopologyNotesQuery"
+            resultType="java.lang.Integer">
+        select count(*) from physic_topology_notes
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+    <select id="selectBySelective" parameterType="com.wdkj.plugs.model.bo.PhysicTopologyNotesQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from physic_topology_notes
+        <include refid="Example_Where_Clause"/>
+    </select>
+    <select id="list" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from physic_topology_notes
+        <include refid="Example_Where_Clause"/>
+        order by create_time desc
+    </select>
+    <select id="selectByPrimaryBySelective" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from physic_topology_notes
+        <include refid="Example_Where_Clause"/>
+        order by create_time desc
+        limit 1
+    </select>
+
+</mapper>

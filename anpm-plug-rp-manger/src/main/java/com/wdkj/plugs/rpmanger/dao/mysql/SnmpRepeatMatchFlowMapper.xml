@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.rpmanger.dao.mysql.SnmpRepeatMatchFlowMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowPO">
+        <id column="id" property="id"/>
+        <result column="snmp_repeat_id" property="snmpRepeatId"/>
+        <result column="matching_type" property="matchingType"/>
+        <result column="dev_ip" property="devIp"/>
+        <result column="interface_ip" property="interfaceIp"/>
+        <result column="dev_id" property="devId"/>
+        <result column="interface_id" property="interfaceId"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, snmp_repeat_id, matching_type, dev_ip, interface_ip, dev_id, interface_id, create_time
+    </sql>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.snmpRepeatId != null ">
+                and snmp_repeat_id = #{record.snmpRepeatId}
+            </if>
+            <if test="record.matchingType != null ">
+                and matching_type = #{record.matchingType}
+            </if>
+            <if test="record.devIp != null ">
+                and dev_ip = #{record.devIp}
+            </if>
+            <if test="record.interfaceIp != null ">
+                and interface_ip = #{record.interfaceIp}
+            </if>
+            <if test="record.devId != null ">
+                and dev_id = #{record.devId}
+            </if>
+            <if test="record.interfaceId != null ">
+                and interface_id = #{record.interfaceId}
+            </if>
+            <if test="record.createTime != null ">
+                and create_time = #{record.createTime}
+            </if>
+        </where>
+    </sql>
+
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from snmp_repeat_match_flow
+        where id = #{id}
+    </select>
+
+    <delete id="deleteByPrimaryKey">
+        <!--@mbg.generated-->
+        delete
+        from snmp_repeat_match_flow
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="insert" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowPO"
+            useGeneratedKeys="true">
+        <!--@mbg.generated-->
+        insert into snmp_repeat_match_flow (
+        snmp_repeat_id , matching_type , dev_ip , interface_ip , dev_id , interface_id , create_time ) values (
+        #{record.snmpRepeatId} , #{record.matchingType} , #{record.devIp} , #{record.interfaceIp} , #{record.devId} ,
+        #{record.interfaceId} , #{record.createTime} )
+
+    </insert>
+
+
+    <update id="updateByPrimaryKeyBySelective" parameterType="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowPO">
+        <!--@mbg.generated-->
+        update snmp_repeat_match_flow
+        <set>
+            <if test="record.snmpRepeatId != null ">
+                snmp_repeat_id = #{record.snmpRepeatId} ,
+            </if>
+            <if test="record.matchingType != null ">
+                matching_type = #{record.matchingType} ,
+            </if>
+            <if test="record.devIp != null ">
+                dev_ip = #{record.devIp} ,
+            </if>
+            <if test="record.interfaceIp != null ">
+                interface_ip = #{record.interfaceIp} ,
+            </if>
+            <if test="record.devId != null ">
+                dev_id = #{record.devId} ,
+            </if>
+            <if test="record.interfaceId != null ">
+                interface_id = #{record.interfaceId} ,
+            </if>
+            <if test="record.createTime != null ">
+                create_time = #{record.createTime}
+            </if>
+        </set>
+        where id = #{record.id}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowPO">
+        <!--@mbg.generated-->
+        update snmp_repeat_match_flow
+        set
+        snmp_repeat_id = #{record.snmpRepeatId}, matching_type = #{record.matchingType}, dev_ip = #{record.devIp},
+        interface_ip = #{record.interfaceIp}, dev_id = #{record.devId}, interface_id = #{record.interfaceId},
+        create_time = #{record.createTime} where id = #{record.id}
+    </update>
+
+    <select id="countBySelective" parameterType="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowQuery"
+            resultType="java.lang.Integer">
+        select count(*) from snmp_repeat_match_flow
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+    <select id="selectBySelective" parameterType="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from snmp_repeat_match_flow
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+
+    <delete id="deleteMatchFlow">
+        delete from snmp_repeat_match_flow
+        <where>
+            <if test="snmpRepeatIds != null and snmpRepeatIds.size() &gt; 0">
+                and snmp_repeat_id in
+                <foreach close=")" collection="snmpRepeatIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+
+    <sql id="baseData">
+    id, voucher_id voucherId,device_code deviceCode,device_name deviceName,device_ip deviceIp,device_type deviceType,factory,device_model deviceModel,org_id orgId,
+    group_ids groupIds,gether_code getherCode,maintain_level maintainLevel,port_num portNum,status,del_flag delFlag,creator_id creatorId,create_time createTime
+    </sql>
+
+    <select id="queryDeviceInfo" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        <include refid="baseData"/>
+        from device
+        where del_flag = 0
+        and id = #{deviceId}
+    </select>
+
+
+    <select id="queryDevicePorts" resultType="com.wdkj.plugs.model.po.device.DevPort">
+        SELECT
+        sdp.id ,
+        sdp.if_Name as "ifName",
+        sdp.dev_id as "devId",
+        sdp.if_ip as "ifIp"
+        from
+        snmp_dev_port sdp
+        where sdp.id = #{id}
+    </select>
+
+    <select id="queryMatchFlow" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from snmp_repeat_match_flow
+        where snmp_repeat_id = #{snmpRepeatId}
+        limit 1
+    </select>
+
+</mapper>

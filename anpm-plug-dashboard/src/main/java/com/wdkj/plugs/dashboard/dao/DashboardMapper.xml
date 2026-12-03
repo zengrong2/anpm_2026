@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.dashboard.dao.IDashboardDao">
+
+    <!-- 故障清单列表 -->
+    <select id="getFaultList" resultType="com.wdkj.plugs.model.to.TencentBigVersionReportResult">
+        SELECT a.id,
+        a.fault_start_time faultStartTime,
+        a.fault_type faultType,
+        a.is_special_line isSpecialLine,
+        a.operator,
+        s.org_name orgName,
+        a.error_ips errorIps,
+        a.error_ips_detail errorIpsDetail,
+        a.fault_desc faultDesc,
+        a.link_num linkNum,
+        a.fault_cause_type faultCauseType,
+        a.deal_status dealStatus,
+        a.data_source dataSource,
+        a.recovery_time faultEndTime,
+        a.error_tracerts tencentIds,
+        a.link_ids linkIds,
+        a.fault_ip_name faultIpName,
+        a.exact_ip exactIp,
+        a.extra_flag extraFlag,
+        a.biz_data_id bizDataId,
+        a.log_event_route_ids logEventRouteIds,
+        sr.dev_ip devIp,
+        sr.src_ip sourceIp,
+        sr.dest_ip destIp,
+        a.recoveryed reportState FROM alarm a
+        LEFT JOIN sys_org s ON a.org_id = s.id
+        LEFT JOIN snmp_repeat sr ON a.biz_data_id = to_char(sr.id)
+        <where>
+            a.data_source != 5
+            <if test="orgIds != null and orgIds.length > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY a.fault_start_time DESC limit #{limitNum}
+    </select>
+
+    <select id="getAlarmType" resultType="java.lang.Integer">
+        SELECT
+        alarm_type
+        FROM
+        engine_alarm_derive
+        WHERE
+        recoveryed = 1
+        AND alarm_type in ( 1,2,3,4,9)
+        AND biz_data_id = #{query.objectId}
+        <if test="query.objectType==1">
+            AND data_source = 5
+        </if>
+        <if test="query.objectType==2">
+            AND data_source = 1
+        </if>
+        <if test="query.objectType==3">
+            AND data_source in (0,4)
+        </if>
+        ORDER BY alarm_type
+        LIMIT 1
+
+    </select>
+    <select id="getSpecialLinkId" resultType="com.wdkj.plugs.model.vo.VDashboardVo">
+        SELECT
+            (CASE WHEN (special_ip IS NULL or special_ip = '' ) THEN  ''  ELSE special_ip END ) "destIp",
+            sl.id "linkId",
+            sd.id "taskId",
+            upstream_bandwidth "upstreamBandwidth",
+            downstream_bandwidth "downstreamBandwidth"
+        FROM
+            special_data sd
+            LEFT JOIN v_special_engine_route_active_time sl on sd.id = sl.biz_data_id
+        WHERE
+            sd.id = #{objectId}
+            and sl.status = 1
+            AND sl.data_source = 5
+          <!-- AND sl.create_time &lt;= #{endTime}
+            AND sl.report_time >= #{startTime}  -->
+            AND sl.create_time &lt;= #{currentEndTime}
+            AND sl.report_time >= #{currentStartTime}
+    </select>
+    <select id="getSnmpLinkId" resultType="com.wdkj.plugs.model.vo.VDashboardVo">
+        SELECT
+            sr.id "taskId",
+            sr.dev_ip "devIp",
+            sr.src_ip "srcIp",
+            sr.dest_ip "destIp",
+            sl.id "linkId"
+        FROM
+            snmp_repeat sr
+            LEFT JOIN v_repeat_engine_route_active_time sl on sr.id = sl.biz_data_id
+        WHERE
+            sr.id = #{objectId}
+            and sl.status = 1
+            AND sl.data_source = 1
+            AND sl.create_time &lt;= #{currentEndTime}
+            AND sl.report_time >= #{currentStartTime}
+    </select>
+
+
+    <select id="getSnmpById" resultType="com.wdkj.plugs.model.vo.VDashboardVo">
+        SELECT
+            sr.id "taskId",
+            sr.dev_ip "devIp",
+            sr.src_ip "srcIp",
+            sr.dest_ip "destIp"
+        FROM
+            snmp_repeat sr
+        WHERE
+            sr.id = #{objectId}
+    </select>
+
+    <select id="getPathLink" resultType="com.wdkj.plugs.model.vo.VDashboardVo">
+        SELECT
+
+          string_agg(DISTINCT sl.biz_data_id,',') "taskId",
+          string_agg(DISTINCT sl.id,',') "linkIds",
+          string_agg(DISTINCT sl.dest_ip,',') as "destIp",
+          string_agg(DISTINCT sl.data_source,',') as  "dataSource"
+        FROM
+            engine_route sl
+        WHERE
+        sl.biz_data_id = #{objectId}
+          AND sl.data_source in (0,4)
+          AND sl.create_time &lt;= #{endTime}
+          AND sl.report_time >= #{startTime}
+        GROUP BY sl.biz_data_id
+    </select>
+    <select id="getTaskType" resultType="java.lang.Integer">
+        SELECT config_type FROM sys_dial_config where id = #{taskId}
+    </select>
+
+    <select id="findTaskIntervalById" resultType="java.lang.Integer">
+            SELECT dial_interval FROM sys_dial_config where id = #{taskId}
+    </select>
+
+    <select id="querySpecialMatchFlow" resultType="com.wdkj.plugs.model.po.SpecialMatchFlow">
+        select
+        id,special_id as "specialId",dev_ip as "devIp",interface_ip as  "interfaceIp",dev_id as "devId",
+        matching_type as "matchingType",inter_org_id as "interOrgId",interface_id as "interfaceId"
+        from special_match_flow
+        where special_id = #{specialId}
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="findSpacialData" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select id,dial_config_id as "dialConfigId" ,snmp_repeat_id as "snmpRepeatId" ,upstream_bandwidth as "upstreamBandwidth" ,downstream_bandwidth as "downstreamBandwidth" FROM special_data where delete_flag = 0 and id = #{specialId} limit 1
+    </select>
+
+    <select id="getRepeatDialInterval" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate "dialInterval",
+        st.rate_unit "dialIntervalUnit"
+        FROM snmp_repeat sr
+        LEFT JOIN snmp_dev_info sdi ON sr.dev_id = sdi.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        <where>
+            st."status" = 0
+            AND st.rate_type = #{rateType}
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and sr.id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getRepeatFlowDialInterval" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate "dialInterval",
+        st.rate_unit "dialIntervalUnit",
+        sr.dev_id "devId",
+        p.bandwidth as "bandwidth",
+        p.type,
+        p.id as "postId"
+        FROM snmp_repeat sr
+        LEFT JOIN snmp_dev_info sdi ON sr.dev_id = sdi.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        left join snmp_dev_port p on sdi.dev_id = p.dev_id
+        <where>
+            st."status" = 0
+            AND st.rate_type = #{rateType}
+            and p.if_idx > 0
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and sr.id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+            and (
+            p.show_if_ip LIKE CONCAT(#{nodeIp},';%')
+            OR p.show_if_ip LIKE CONCAT('%;',#{nodeIp},';%')
+            OR p.show_if_ip LIKE CONCAT('%;',#{nodeIp})
+            OR p.show_if_ip = #{nodeIp}
+            )
+        </where>
+        order by p.id asc
+        limit 1
+    </select>
+
+
+    <select id="getDevicePortDialInterval" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate "dialInterval",
+        st.rate_unit "dialIntervalUnit",
+        p.bandwidth as "bandwidth",
+        p.dev_id as "devId",
+        p.type,
+        p.id as "postId"
+        from snmp_dev_port p
+        left join snmp_dev_info sdi ON sdi.dev_id = p.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        where
+            st.rate_type = #{rateType}
+            and p.id = #{portId}
+        limit 1
+    </select>
+
+    <!-- snmp_task：rate_unit：2 分钟 ，3 小时 4 天 ， rate 具体的频率数据-->
+    <select id="getFlowDialIntervalByDevId" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate dialInterval,
+        st.rate_unit dialIntervalUnit
+        FROM device sr
+        LEFT JOIN snmp_dev_info sdi ON sr.id = sdi.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        <where>
+            st."status" = 0
+            AND st.rate_type = #{rateType}
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and sr.id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <select id="getObjIdsByCommentId" resultType="java.lang.Integer">
+        SELECT
+			distinct obj_id
+		FROM
+			dashboard_monitor_obj
+		WHERE
+			component_id = #{componentId}
+    </select>
+    <select id="findEngineRouteByTaskId" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        SELECT
+        id as "id" ,
+        biz_data_id as "bizDataId",
+        data_source as "dataSource",
+        dest_ip as "destIp"
+        from engine_route
+        WHERE
+        data_source = #{dataSource}
+        and biz_data_id = #{taskId}
+    </select>
+    <select id="getSysDialConfigFlowInterval"
+            resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate "dialInterval",
+        st.rate_unit "dialIntervalUnit",
+        sdi.dev_id "devId",
+        p.bandwidth as "bandwidth",
+        p.type,
+        p.id as "postId"
+        FROM sys_dial_config sr
+        left join sys_gether sg on sr.gether_code = sg.code
+        LEFT JOIN snmp_dev_info sdi ON sg.id = any(string_to_array(sdi.probe_id, ','))
+        left join snmp_task st on sdi.id = st.dev_id
+        left join snmp_dev_port p on sdi.dev_id = p.dev_id
+        where
+        p.if_idx > 0
+        AND st.rate_type = #{rateType}
+        <if test="bizDataIds != null and bizDataIds.size()>0">
+            and sr.id IN
+            <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                #{item}
+            </foreach>
+        </if>
+        and (
+        p.show_if_ip LIKE CONCAT(#{nodeIp},';%')
+        OR p.show_if_ip LIKE CONCAT('%;',#{nodeIp},';%')
+        OR p.show_if_ip LIKE CONCAT('%;',#{nodeIp})
+        OR p.show_if_ip = #{nodeIp}
+        )
+        order by p.id asc
+        limit 1
+    </select>
+
+
+    <!-- snmp_task：rate_unit：2 分钟 ，3 小时 4 天 ， rate 具体的频率数据-->
+    <select id="queryRate" resultType="com.wdkj.plugs.model.vo.RateVo">
+         SELECT rate_unit rateUnit,rate
+         FROM snmp_task task
+         LEFT JOIN snmp_dev_info info on task.dev_id = info.id
+         WHERE info.dev_id = #{devId} and task.rate_type = #{rateType}
+         limit 1
+    </select>
+    <select id="getDevice" resultType="java.lang.Integer">
+         SELECT count(1) from device WHERE id = #{objectId} and del_flag = 0
+    </select>
+    <select id="queryPortBandwidth" resultType="com.wdkj.plugs.model.po.SnmpDevPortBandwidth">
+         SELECT
+        p.bandwidth,
+        type
+        from snmp_dev_port p
+				WHERE id = #{id} LIMIT 1
+    </select>
+
+    <select id="getPathDedicatedLineMatchRules" resultType="java.lang.String">
+        SELECT "value" from sys_data_table WHERE key = 'pathDedicatedLineMatchRules' and status = 1 order by id desc limit 1
+    </select>
+
+    <select id="getSpecialDataList" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select id ,
+        special_z_ip as "specialZIp",
+        special_a_ip as "specialAIp"
+        from special_data
+        where delete_flag = 0
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <select id="querySnmpMatchFlow" resultType="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowPO">
+        select id, snmp_repeat_id as "snmpRepeatId", matching_type as "matchingType", dev_id as "devId", interface_id  as "interfaceId"
+        from snmp_repeat_match_flow
+        where snmp_repeat_id = #{snmpRepeatId}
+        limit 1
+    </select>
+
+    <select id="querySysDialConfig" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT id,dest_ip as "destIp" from sys_dial_config where parent_Id = 0 AND is_paisheng = 0 and id = #{taskId} limit 1
+    </select>
+    <select id="getRepeatDialIntervalToRping" resultType="java.lang.Integer">
+        SELECT rt.dial_interval  dialInterval
+        FROM rping_task rt
+        INNER JOIN  snmp_repeat sr ON rt.task_id = sr.rping_id
+        WHERE  sr.delete_flag = 0 and rt.task_state > 0
+        and sr.id = #{taskId}
+        limit 1
+    </select>
+
+
+</mapper>

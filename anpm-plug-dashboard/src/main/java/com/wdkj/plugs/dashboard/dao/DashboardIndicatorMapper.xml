@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.dashboard.dao.IDashboardIndicatorDao">
+    <select id="getIndicatorIdByAggregationId" resultType="com.wdkj.plugs.model.po.DashboardAggregation">
+        select *
+        from dashboard_aggregation_indicator
+        where component_id = #{componentId,jdbcType=INTEGER}
+    </select>
+
+
+</mapper>

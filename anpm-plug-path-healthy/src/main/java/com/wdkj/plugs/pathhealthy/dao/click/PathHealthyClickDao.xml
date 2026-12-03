@@ -1,0 +1,626 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathhealthy.dao.click.IPathHealthyClickDao">
+
+    <!--查询抽取表信息-->
+    <!--<select id="getPathData" resultType="com.wdkj.plugs.model.vo.VRouteInfo" >
+        select * from (
+        select
+        p.task_id taskId,
+        a.brokenDuration brokenDuration,
+        a.degradationDuration degradationDuration,
+        p.runTime runDuration,
+        if(p.runTime==0 or a.brokenDuration is null or a.degradationDuration is null,100,ROUND(((p.runTime- a.brokenDuration - a.degradationDuration)/p.runTime)*100,2)) as goodRate,
+        if(p.runTime==0 or a.brokenDuration is null ,100,ROUND(((p.runTime- a.brokenDuration)/p.runTime)*100,2)) as useRate,
+        b.brokenCount brokenCount,
+        b.degradationCount degradationCount,
+        ROUND(p.delay,2) as avgDelay,
+        ROUND(p.max_delay,2) as maxDelay,
+        ROUND(p.lose_rate,2) as avgLossRate,
+        ROUND(p.max_lose_rate,2) as maxLossRate
+        from
+        (
+        select
+        task_id ,
+        if(sum(delay_count)>0,round(sum(IF(sum_delay&lt;0,0,sum_delay))/sum(delay_count),2),NULL) as delay,
+        ROUND(if(max(max_delay)==-1,null,max(max_delay)),2) as max_delay,
+        if(sum(lose_count)>0,round(sum(IF(sum_lose&lt;0,0,sum_lose))/sum(lose_count),2),NULL) as lose_rate,
+        ROUND(if(max(max_lose_rate)==-1,null,max(max_lose_rate)),2) as max_lose_rate,
+        sum(run_time) as runTime
+        from extract_path_data
+        where
+        <![CDATA[ create_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND create_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        group by task_id
+        ) p
+        left  join  (
+        SELECT
+        biz_data_id,
+        sum(broken_event_time) as brokenDuration,
+        sum(degradation_event_time) as degradationDuration
+        FROM
+        link_event_data
+        where
+        (data_source = 0 or data_source = 4)
+        <![CDATA[and report_end_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND report_end_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        group by biz_data_id
+        ) a on p.task_id = a.biz_data_id
+        left join (
+        select
+        COUNT(DISTINCT if(b.event_type == 1, b.event_id,null)) as brokenCount,
+        COUNT(DISTINCT if(event_type == 2, event_id,null)) + COUNT(DISTINCT if(event_type == 3, event_id,null)) degradationCount,
+        b.biz_data_id as biz_data_id
+        from link_event_data_sublist b
+        where
+        <![CDATA[ b.report_end_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND b.report_end_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        and (b.data_source = 0 or b.data_source = 4)
+        group by biz_data_id
+        ) b  on b.biz_data_id = a.biz_data_id
+        ) data
+         <if test="routeQuery.orderBy != null and routeQuery.orderBy != '' and routeQuery.fieldName != null and routeQuery.fieldName != ''">
+          order by ${routeQuery.fieldName} ${routeQuery.orderBy}
+         </if>
+    </select>-->
+
+    <select id="getPathData" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        SELECT
+        *
+        FROM
+        (
+        SELECT
+        P.task_id taskId,
+        A.brokenDuration brokenDuration,
+        A.degradationDuration degradationDuration,
+        B.runTime runDuration,
+        IF(B.runTime == 0
+        OR A.brokenDuration IS NULL
+        OR A.degradationDuration IS NULL,
+        100,
+        ROUND((( B.runTime - A.brokenDuration - A.degradationDuration ) / B.runTime ) * 100, 2 )) AS goodRate,
+        IF(B.runTime == 0
+        OR A.brokenDuration IS NULL,
+        100,
+        ROUND((( B.runTime - A.brokenDuration ) / B.runTime ) * 100, 2 )) AS useRate,
+        ROUND( P.delay, 2 ) AS avgDelay,
+        ROUND( P.max_delay, 2 ) AS maxDelay,
+        ROUND( P.lose_rate, 2 ) AS avgLossRate,
+        ROUND( P.max_lose_rate, 2 ) AS maxLossRate
+        FROM
+        (
+        SELECT
+        task_id,
+        IF(SUM ( delay_count ) > 0,
+        round(SUM(IF(sum_delay &lt; 0, 0, sum_delay ))/SUM ( delay_count ), 2 ),
+        NULL ) AS delay,
+        ROUND( IF ( MAX ( max_delay ) ==- 1, NULL, MAX ( max_delay )), 2 ) AS max_delay,
+        IF(SUM ( lose_count ) > 0,
+        round( SUM ( IF ( sum_lose &lt; 0, 0, sum_lose )) / SUM ( lose_count ), 2 ),
+        NULL) AS lose_rate,
+        ROUND( IF ( MAX ( max_lose_rate ) ==- 1, NULL, MAX ( max_lose_rate )), 2 ) AS max_lose_rate,
+        SUM ( run_time ) AS runTime
+        FROM
+        extract_path_data
+        WHERE
+        <![CDATA[ create_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND create_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        GROUP BY
+        task_id
+        ) P
+        LEFT JOIN
+        (
+        SELECT
+        task_id AS taskId,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        ( has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventIds ) eventId,
+        MAX( delayEventIds ) delayEventId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        groupUniqArray ( IF (( event_id > 0 OR delay_event_id > 0 ), error_type,-1 ) ) error_types,
+        MAX(event_id) eventIds,
+        MAX(delay_event_id) delayEventIds,
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type in(0,4)
+        <![CDATA[AND report_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        GROUP BY task_id, event_id,delay_event_id , report_ts
+        )
+        where
+        (recoverFlag = 0 and delayRecoverFlag = 0 and packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventId >0 OR delayEventId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag=0)
+        GROUP BY
+        t.task_id
+        ) A ON P.task_id=A.taskId
+        left join (
+        SELECT
+        task_id ,
+        sum(run_time) runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type in(0,4)
+        <![CDATA[AND report_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+        )B ON B.task_id=A.taskId
+        ) DATA
+        <if test="routeQuery.orderBy != null and routeQuery.orderBy != '' and routeQuery.fieldName != null and routeQuery.fieldName != ''">
+            ORDER BY
+            ${ routeQuery.fieldName } ${ routeQuery.orderBy }
+        </if>
+
+    </select>
+
+    <select id="getPathDataTempError" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        <![CDATA[
+
+        SELECT
+            task_id AS taskId,
+            SUM ( IF ( run_time > 0 AND ( has ( error_types, 1 ) ) AND recover_flag = 0, run_time, 0 ) ) AS brokenDuration,
+
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,3) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationDuration,
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationDuration,
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration
+        FROM
+            (
+                SELECT
+                    task_id,
+                    report_ts,
+                    MAX ( run_time ) run_time,
+                    MAX ( eventAlarmId ) eventAlarmId,
+                    MAX ( delayEventAlarmId ) delayEventAlarmId,
+                    flatten ( groupUniqArray ( error_types ) ) error_types,
+                    MAX ( recoverFlag ) recover_flag,
+                    MAX ( delayRecoverFlag ) delay_recover_flag,
+                    MAX ( packRecoverFlag ) pack_recover_flag
+                FROM
+                    (
+                        SELECT
+                            task_id,
+                            report_ts,
+                            MAX ( true_run_time ) AS run_time,
+                            MAX ( event_id ) AS eventAlarmId,
+                            MAX ( delay_event_id ) AS delayEventAlarmId,
+                            groupUniqArray ( IF ( ( event_id > 0 ) OR ( delay_event_id > 0 ), error_type, - 1 ) ) AS error_types,
+                            MAX ( recover_flag ) AS recoverFlag,
+                            MAX ( delay_recover_flag ) AS delayRecoverFlag,
+                            MAX ( pack_recover_flag ) AS packRecoverFlag,
+                            MAX ( org_id ) AS org_id,
+                            MAX ( task_type ) AS task_type
+                        FROM
+                            task_run_time rtime
+                        WHERE
+                            rtime.task_type IN ( 0, 4 )
+                          AND rtime.report_ts >  #{startTime}
+                          AND rtime.report_ts <=  #{endTime}
+                          AND ( delay_event_id > 0 OR event_id > 0 )
+                        GROUP BY
+                            task_id,
+                            event_id,
+                            delay_event_id,
+                            report_ts
+                         HAVING
+                            ( (
+                            recoverFlag = 0
+                            and event_id > 0
+                            and has(error_types,1)
+                            ) OR (delayRecoverFlag = 0 and delay_event_id > 0 ) OR (packRecoverFlag = 0 and event_id > 0
+                            and has(error_types,3)
+                            ))
+                    )
+                WHERE
+                    ( recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0 )
+                GROUP BY
+                    task_id,
+                    report_ts
+            ) T
+        WHERE
+            ( eventAlarmId > 0 OR delayEventAlarmId > 0 )
+          AND ( recover_flag = 0 OR delay_recover_flag = 0 OR pack_recover_flag = 0 )
+        GROUP BY
+            T.task_id
+        ]]>
+    </select>
+    <select id="getPathDataTemp" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        <![CDATA[
+        SELECT
+        *
+        FROM
+        (
+        SELECT
+        B.runTime runDuration,
+        ROUND( P.delay, 2 ) AS avgDelay,
+        ROUND( P.max_delay, 2 ) AS maxDelay,
+        ROUND( P.lose_rate, 2 ) AS avgLossRate,
+        ROUND( P.max_lose_rate, 2 ) AS maxLossRate,
+               P.task_id taskId
+        FROM
+        (
+        SELECT
+        task_id,
+        IF
+        (
+        SUM ( delay_count ) > 0,
+        round( SUM ( IF ( sum_delay < 0, 0, sum_delay ) ) / SUM ( delay_count ), 2 ),
+        NULL
+        ) AS delay,
+        ROUND( IF ( MAX ( max_delay ) ==- 1, NULL, MAX ( max_delay ) ), 2 ) AS max_delay,
+        IF
+        (
+        SUM ( lose_count ) > 0,
+        round( SUM ( IF ( sum_lose < 0, 0, sum_lose ) ) / SUM ( lose_count ), 2 ),
+        NULL
+        ) AS lose_rate,
+        ROUND( IF ( MAX ( max_lose_rate ) ==- 1, NULL, MAX ( max_lose_rate ) ), 2 ) AS max_lose_rate,
+        SUM ( run_time ) AS runTime
+        FROM
+        extract_path_data
+        WHERE
+        create_ts > toUnixTimestamp ( #{routeQuery.startTime} )
+        AND create_ts <= toUnixTimestamp ( #{routeQuery.endTime} )
+        GROUP BY
+        task_id
+        ) P LEFT JOIN (
+        SELECT
+        task_id,
+        SUM ( run_time ) runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type IN ( 0, 4 )
+        AND report_ts > toUnixTimestamp ( #{routeQuery.startTime} )
+        AND report_ts <= toUnixTimestamp ( #{routeQuery.endTime} )
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+        ) B ON B.task_id = P.task_id
+        ) taskData
+        ]]>
+    </select>
+
+
+    <select id="getPathDataTempOne" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        <![CDATA[
+        SELECT
+        task_id as taskId,
+        SUM ( run_time ) as runDuration
+        FROM
+        task_run_time
+        WHERE
+        task_type IN ( 0, 4 )
+        AND report_ts > toUnixTimestamp ( #{routeQuery.startTime} )
+        AND report_ts <= toUnixTimestamp ( #{routeQuery.endTime} )
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+        ]]>
+    </select>
+
+    <select id="getPathDataTempTwo" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        <![CDATA[
+        SELECT
+            ROUND( P.delay, 2 ) AS avgDelay,
+            ROUND( P.max_delay, 2 ) AS maxDelay,
+            ROUND( P.lose_rate, 2 ) AS avgLossRate,
+            ROUND( P.max_lose_rate, 2 ) AS maxLossRate,
+            P.task_id taskId
+        FROM
+        (
+            SELECT
+            task_id,
+            IF
+            (
+            SUM ( delay_count ) > 0,
+            round( SUM ( IF ( sum_delay < 0, 0, sum_delay ) ) / SUM ( delay_count ), 2 ),
+            NULL
+            ) AS delay,
+            ROUND( IF ( MAX ( max_delay ) ==- 1, NULL, MAX ( max_delay ) ), 2 ) AS max_delay,
+            IF
+            (
+            SUM ( lose_count ) > 0,
+            round( SUM ( IF ( sum_lose < 0, 0, sum_lose ) ) / SUM ( lose_count ), 2 ),
+            NULL
+            ) AS lose_rate,
+            ROUND( IF ( MAX ( max_lose_rate ) ==- 1, NULL, MAX ( max_lose_rate ) ), 2 ) AS max_lose_rate,
+            SUM ( run_time ) AS runTime
+            FROM
+            extract_path_data
+            WHERE
+            create_ts > toUnixTimestamp ( #{routeQuery.startTime} )
+            AND create_ts <= toUnixTimestamp ( #{routeQuery.endTime} )
+            GROUP BY
+            task_id
+        ) as P
+        ]]>
+    </select>
+
+
+    <select id="getLinkPathData" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        select * from (
+        select
+        p.link_id linkId,
+        a.brokenDuration brokenDuration,
+        a.degradationDuration degradationDuration,
+        p.runTime runDuration,
+        if(p.runTime==0 or a.brokenDuration is null or a.degradationDuration is null,100,ROUND(((p.runTime-
+        a.brokenDuration - a.degradationDuration)/p.runTime)*100,2)) as goodRate,
+        if(p.runTime==0 or a.brokenDuration is null ,100,ROUND(((p.runTime- a.brokenDuration)/p.runTime)*100,2)) as
+        useRate,
+        b.brokenCount brokenCount,
+        b.degradationCount degradationCount,
+        ROUND(p.delay,2) as avgDelay,
+        ROUND(p.delay,2) as avgDelay,
+        ROUND(p.max_delay,2) as maxDelay,
+        ROUND(p.lose_rate,2) as avgLossRate,
+        ROUND(p.max_lose_rate,2) as maxLossRate
+        from
+        (
+        select
+        link_id ,
+        if(sum(delay_count)>0,round(sum(IF(sum_delay&lt;0,0,sum_delay))/sum(delay_count),2),NULL) as delay,
+        ROUND(if(max(max_delay)==-1,null,max(max_delay)),2) as max_delay,
+        if(sum(lose_count)>0,round(sum(IF(sum_lose&lt;0,0,sum_lose))/sum(lose_count),2),NULL) as lose_rate,
+        ROUND(if(max(max_lose_rate)==-1,null,max(max_lose_rate)),2) as max_lose_rate,
+        sum(run_time) as runTime
+        from extract_path_data
+        where
+        <![CDATA[ create_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND create_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        <if test="routeQuery.linkIdList != null and routeQuery.linkIdList.size() > 0">
+            and link_id in
+            <foreach collection="routeQuery.linkIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="routeQuery.taskId != null and routeQuery.taskId!=''">
+            and task_id =#{routeQuery.taskId}
+        </if>
+        group by link_id
+        ) p
+        left join (
+        SELECT
+        link_id,
+        sum(broken_event_time) as brokenDuration,
+        sum(degradation_event_time) as degradationDuration
+        FROM
+        link_event_data
+        where
+        (data_source = 0 or data_source = 4)
+        <![CDATA[and report_end_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND report_end_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        <if test="routeQuery.taskId != null and routeQuery.taskId!=''">
+            and biz_data_id =#{routeQuery.taskId}
+        </if>
+        <if test="routeQuery.linkIdList != null and routeQuery.linkIdList.size() > 0">
+            and link_id in
+            <foreach collection="routeQuery.linkIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by link_id
+        ) a on p.link_id = a.link_id
+        left join (
+        select
+        COUNT(DISTINCT if(b.event_type == 1, b.event_id,null)) as brokenCount,
+        COUNT(DISTINCT if(event_type == 2, event_id,null)) + COUNT(DISTINCT if(event_type == 3, event_id,null))
+        degradationCount,
+        b.link_id as link_id
+        from link_event_data_sublist b
+        where
+        <![CDATA[ b.report_end_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND b.report_end_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        and (b.data_source = 0 or b.data_source = 4)
+        <if test="routeQuery.taskId != null and routeQuery.taskId!=''">
+            and b.biz_data_id =#{routeQuery.taskId}
+        </if>
+        <if test="routeQuery.linkIdList != null and routeQuery.linkIdList.size() > 0">
+            and link_id in
+            <foreach collection="routeQuery.linkIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by link_id
+        ) b on b.link_id = a.link_id
+        )
+    </select>
+
+
+    <!--查询路径时延丢包率信息-->
+    <select id="getDelayLossRateOfRoute" parameterType="com.wdkj.plugs.model.bo.RouteQuery"
+            resultType="com.wdkj.plugs.model.vo.VRouteDelayLossInfo">
+        SELECT
+        toDecimal64(max(max_delay),2) as maxDelay,
+        toDecimal64(avg(delay) ,2) as avgDelay,
+        toDecimal64(max(max_lose_rate)/100 ,2) as maxLossRate,
+        toDecimal64(avg(lose_rate)/100 ,2) as avgLossRate,
+        link_id as linkId,
+        IPv4NumToString(toUInt32(cur_ip)) as destIp
+        FROM ${tableName}
+        <where>
+            data_source !=1
+            <if test="startTime !=null and startTime != ''">
+                <![CDATA[ and create_ts > toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            <if test="endTime !=null and endTime != ''">
+                <![CDATA[ and create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+            <if test="linkIds != null and ids.size() > 0">
+                and biz_data_id in
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY link_id,cur_ip
+    </select>
+
+    <select id="getDelayLossTrend" parameterType="com.wdkj.plugs.model.bo.RouteQuery"
+            resultType="com.wdkj.plugs.model.po.SysDailConfigTrend">
+        SELECT
+        truncate(avg(if(t.delay=-1,null,t.delay)),2) delay,
+        truncate(avg(t.lose_rate/100),2) lossRate,
+        <choose>
+            <when test="level==0">
+                formatDateTime(toDateTime(t.create_ts),'%F') createTs
+            </when>
+            <when test="level==1">
+                formatDateTime(toDateTime(t.create_ts),'%F %H') createTs
+            </when>
+            <when test="level==2">
+                formatDateTime(toDateTime(t.create_ts),'%F %R:00') createTs
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(t.create_ts),'%F %R:%S') createTs
+            </otherwise>
+        </choose>
+        FROM
+        (${sql}) t
+        GROUP BY t.create_ts
+        ORDER BY
+        t.create_ts
+    </select>
+    <select id="getPathDataByKelai" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        select * from (
+        select
+        p.task_id taskId,
+        a.brokenDuration brokenDuration,
+        a.degradationDuration degradationDuration,
+        p.runTime runDuration,
+        if(p.runTime==0 or a.brokenDuration is null or a.degradationDuration is null,100,ROUND(((p.runTime-
+        a.brokenDuration - a.degradationDuration)/p.runTime)*100,2)) as goodRate,
+        if(p.runTime==0 or a.brokenDuration is null ,100,ROUND(((p.runTime- a.brokenDuration)/p.runTime)*100,2)) as
+        useRate,
+        b.brokenCount brokenCount,
+        b.degradationCount degradationCount,
+        ROUND(p.delay,2) as avgDelay,
+        ROUND(p.max_delay,2) as maxDelay,
+        ROUND(p.lose_rate,2) as avgLossRate,
+        ROUND(p.max_lose_rate,2) as maxLossRate
+        from
+        (
+        select
+        task_id ,
+        if(sum(delay_count)>0,round(sum(IF(sum_delay&lt;0,0,sum_delay))/sum(delay_count),2),NULL) as delay,
+        ROUND(if(max(max_delay)==-1,null,max(max_delay)),2) as max_delay,
+        if(sum(lose_count)>0,round(sum(IF(sum_lose&lt;0,0,sum_lose))/sum(lose_count),2),NULL) as lose_rate,
+        ROUND(if(max(max_lose_rate)==-1,null,max(max_lose_rate)),2) as max_lose_rate,
+        sum(run_time) as runTime
+        from extract_path_data
+        where
+        <![CDATA[ create_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND create_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        <if test="ids != null and ids.size() > 0">
+            and task_id in
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by task_id
+        ) p
+        left join (
+        SELECT
+        biz_data_id,
+        sum(broken_event_time) as brokenDuration,
+        sum(degradation_event_time) as degradationDuration
+        FROM
+        link_event_data
+        where
+        (data_source = 0 or data_source = 4)
+        <![CDATA[and report_end_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND report_end_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        group by biz_data_id
+        ) a on p.task_id = a.biz_data_id
+        left join (
+        select
+        COUNT(DISTINCT if(b.event_type == 1, b.event_id,null)) as brokenCount,
+        COUNT(DISTINCT if(event_type == 2, event_id,null)) + COUNT(DISTINCT if(event_type == 3, event_id,null))
+        degradationCount,
+        b.biz_data_id as biz_data_id
+        from link_event_data_sublist b
+        where
+        <![CDATA[ b.report_end_ts > toUnixTimestamp(#{routeQuery.startTime})]]>
+        <![CDATA[AND b.report_end_ts <= toUnixTimestamp(#{routeQuery.endTime})]]>
+        and (b.data_source = 0 or b.data_source = 4)
+        group by biz_data_id
+        ) b on b.biz_data_id = a.biz_data_id
+        )
+    </select>
+
+
+
+    <select id="getPathDataTempOneTemp" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        SELECT
+        task_id as taskId,
+        SUM ( run_time ) as runDuration
+        FROM
+        task_run_time
+        WHERE
+        task_type IN ( 0, 4 )
+        <![CDATA[ AND report_ts > #{startTime} ]]>
+        <![CDATA[ AND report_ts <= #{endTime} ]]>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+    </select>
+
+
+    <select id="getOldRunTimeListTemp" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        SELECT
+        task_id taskId,
+        sum(run_time) runDuration
+        FROM
+        task_run_time_day
+        WHERE
+        task_type in(0,4)
+        <if test = "tasks !=null and tasks.size() >0 " >
+            AND task_id IN
+            <foreach collection = "tasks" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{startTime} ]]>
+        <![CDATA[ AND report_ts < #{endTime} ]]>
+        GROUP BY
+        task_id
+    </select>
+
+</mapper>

@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.datacacherefresh.dao.mysql.IDataCacheRefreshDao">
+
+    <select id="finAllDeviceByOrgIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        d.id,
+        d.device_ip "deviceIp",
+        d.device_type "deviceType",
+        d.device_model deviceModel,
+        d.device_name sysname,
+        d.org_id orgId
+        from
+        device d
+        where d.del_flag = 0
+        and d.device_ip is not null
+        and d.device_type is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order BY d.create_time desc
+    </select>
+    <select id="finAllDeviceByDevIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT
+        p.id,
+        p.if_ip deviceIp,
+        dev.device_type deviceType,
+        dev.org_id orgId
+        from snmp_dev_port p
+        left join (
+        select
+        d.id,
+        d.device_type,
+        d.org_id
+        from
+        device d
+        where d.del_flag = 0
+        and d.device_ip is not null
+        and d.device_type is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ) dev on dev.id = p.dev_id
+        where p.v4_device_id > 0
+        and p.if_ip is not null
+        order by p.if_idx asc
+    </select>
+
+    <select id="findDashboardComponentByTypeCode" resultType="com.wdkj.plugs.model.po.DashboardComponent">
+        select dc.id,dc.task_presentation_type as taskPresentationType,dc.org_id as orgId,dc.alarm_statistics_type as alarmStatisticsType,dc.group_id as groupIds from dashboard_component dc where type_code= #{typeCode}
+    </select>
+
+    <select id="findOnlineStatusUser" resultType="com.wdkj.plugs.core.model.po.User">
+        select
+		su.id,
+		su.user_name as userName,
+		su.status,
+		su.org_id as orgId,
+		su.login_err_count as loginErrCount,
+		su.login_err_time as loginErrTime,
+		su.sex,
+		su.tel,
+		su.mail,
+		su.name,
+		su.description,
+		su.creator_id as creatorId,
+		su.pwd_overtime as pwdOvertime,
+		su.pwd_update_time as pwdUpdateTime,
+		su.online_status as onlineStatus,
+		su.audit_status as auditStatus
+		from sys_user su
+		where
+		1=1
+		and su.online_status = 1
+    </select>
+
+
+    <select id="getAllPorts" resultType="com.wdkj.plugs.model.vo.VLinkRouteVo">
+        SELECT id AS devPortId,bandwidth AS bandwidth FROM snmp_dev_port
+    </select>
+
+    <select id="findAllOrg" resultType="com.wdkj.plugs.core.model.po.Org">
+		select
+		  "id" ,
+          "org_name" as "orgName",
+          "org_alias" as "orgAlias",
+          "org_code" as "orgCode",
+          "parent_id" as "parentId",
+          "tree_number" as "treeNumber",
+          "tree_level" as "treeLevel",
+          "tree_max" as "treeMax",
+          "org_type" as "orgType"
+		from
+		sys_org
+		where
+		is_delete=0
+	</select>
+
+    <select id="findGroupInfos" resultType="com.wdkj.plugs.model.po.ProbeTaskRGroup">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        g.fn_key "fnKey",
+        prg.task_id taskId
+        FROM
+        probe_task_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+    </select>
+
+    <delete id="deleteBySelective">
+        <!--@mbg.generated-->
+        delete
+        from sys_dial_config_import_data_record
+        <include refid="Example_Where_Clause"/>
+    </delete>
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.content != null ">
+                and content = #{record.content}
+            </if>
+            <if test="record.expiredTime != null ">
+                and expired_time = #{record.expiredTime}
+            </if>
+            <if test="record.expiredTimeLessThan != null ">
+                <![CDATA[ AND expired_time < #{record.expiredTimeLessThan} ]]>
+            </if>
+            <if test="record.expiredTimeLessThanEq != null ">
+                <![CDATA[ AND expired_time <= #{record.expiredTimeLessThanEq} ]]>
+            </if>
+        </where>
+    </sql>
+
+    <resultMap id="BaseResultSpecialDataIpMap" type="com.wdkj.plugs.model.po.SpecialDataOperatorCache">
+        <result property="specialAIp" column="special_a_ip" jdbcType="VARCHAR"/>
+        <result property="specialZIp" column="special_z_ip" jdbcType="VARCHAR"/>
+        <result property="operator" column="operator" jdbcType="INTEGER"/>
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="orgId" column="org_id" jdbcType="INTEGER"/>
+    </resultMap>
+    <!-- 获取所有专线Z端ip数据 -->
+    <select id="findSpecialDataOperatorByOrgIds" resultMap="BaseResultSpecialDataIpMap">
+        SELECT
+        id,
+        org_id,
+        operator,
+        special_Z_ip special_z_ip,
+        special_A_ip special_a_ip
+        FROM special_data
+        where delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <select id="queryGether" resultType="com.wdkj.plugs.model.po.SysGether">
+        select
+        er.id as routeId,
+        er.dest_ip as ip,
+        er.org_id as orgId,
+        sg.code
+        from engine_route er
+        INNER JOIN sys_gether sg on sg.id = er.probe_id
+    </select>
+
+
+    <select id="queryVirtHostInfoPO" resultType="com.wdkj.plugs.model.po.VirtHostInfoPO">
+        SELECT
+        vhc.probe_id gentherCodes,
+        vhi.id id, vhi.ip, vhi.vir_switch_names as virSwitchNames,
+        vhc.org_id as orgId
+        from virt_host_config vhc
+        left join virt_host_info vhi on vhi.task_id = vhc.id
+        WHERE 1=1
+        and vhi.ip is not null
+    </select>
+
+    <select id="getPathTopoDelayLossFlowMinute" resultType="java.lang.String">
+        SELECT "value" from sys_data_table WHERE key = 'pathTopoDelayLossFlowMinute' and status = 1;
+    </select>
+
+    <select id="findRoleList" resultType="com.wdkj.plugs.core.model.po.Role">
+        SELECT
+            su3.role_id as roleId,
+            su3.role_range as roleRange,
+            su2.user_id as creatorId
+        from  sys_role su3
+        inner JOIN sys_user_role su2  ON su2.role_id = su3.role_id
+        WHERE su3.status = '1'
+    </select>
+
+
+    <select id="queryOrgByTreeNumber" resultType="com.wdkj.plugs.core.model.po.Org">
+        select
+            id,
+            org_name as orgName,
+            org_code as orgCode,
+            parent_id as parentId,
+            tree_number as treeNumber,
+            tree_level as treeLevel,
+            org_type as orgType
+        from sys_org
+        <where>
+            <if test="treeNumber != null">
+                and tree_number like #{treeNumber}
+            </if>
+
+            <if test="treeLevel != null">
+                and tree_level=#{treeLevel}
+            </if>
+            <if test="parentId != null">
+                and parent_id=#{parentId}
+            </if>
+            <if test="dataScope =='org'">
+                and org_type=1
+            </if>
+            <if test="dataScope =='depart'">
+                and org_type=2
+            </if>
+            <if test="creatorId != null">
+                and creator_id=#{creatorId}
+            </if>
+
+            and is_delete=0
+        </where>
+    </select>
+</mapper>

@@ -1,0 +1,1617 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.alarm.list.dao.mysql.engine.EngineAlarmMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.alarm.EngineAlarmPO">
+        <id column="id" property="id"/>
+        <result column="alarm_type" property="alarmType"/>
+        <result column="alarm_cause_type" property="alarmCauseType"/>
+        <result column="status" property="status"/>
+        <result column="org_id" property="orgId"/>
+        <result column="group_id" property="groupId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="rel_type" property="relType"/>
+        <result column="alarm_start_time" property="alarmStartTime"/>
+        <result column="recovery_time" property="recoveryTime"/>
+        <result column="alarm_end_time" property="alarmEndTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="deal_status" property="dealStatus"/>
+        <result column="recoveryed" property="recoveryed"/>
+        <result column="operator" property="operator"/>
+        <result column="is_special_line" property="isSpecialLine"/>
+        <result column="alarm_ip_details" property="alarmIpDetails"/>
+        <result column="alarm_ip_name" property="alarmIpName"/>
+        <result column="data_source" property="dataSource"/>
+        <result column="clean_flag" property="cleanFlag"/>
+        <result column="deal_duration" property="dealDuration"/>
+        <result column="alarm_desc" property="alarmDesc"/>
+        <result column="wo_no" property="woNo"/>
+        <result column="event_id" property="eventId"/>
+        <result column="link_count" property="linkCount"/>
+    </resultMap>
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseAllResultMap" type="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        <id column="id" property="id"/>
+        <result column="alarm_type" property="alarmType"/>
+        <result column="alarm_cause_type" property="alarmCauseType"/>
+        <result column="status" property="status"/>
+        <result column="org_id" property="orgId"/>
+        <result column="group_id" property="groupId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="rel_type" property="relType"/>
+        <result column="alarm_start_time" property="alarmStartTime"/>
+        <result column="recovery_time" property="recoveryTime"/>
+        <result column="alarm_end_time" property="alarmEndTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="deal_status" property="dealStatus"/>
+        <result column="recoveryed" property="recoveryed"/>
+        <result column="operator" property="operator"/>
+        <result column="is_special_line" property="isSpecialLine"/>
+        <result column="alarm_ip_details" property="alarmIpDetails"/>
+        <result column="alarm_ip_name" property="alarmIpName"/>
+        <result column="data_source" property="dataSource"/>
+        <result column="clean_flag" property="cleanFlag"/>
+        <result column="deal_duration" property="dealDuration"/>
+        <result column="wo_no" property="woNo"/>
+        <result column="alarm_desc" property="alarmDesc"/>
+        <result column="link_count" property="linkCount"/>
+        <result property="alarmId" column="alarm_id" jdbcType="VARCHAR"/>
+        <result property="alarmDeriveId" column="alarm_derive_id" jdbcType="INTEGER"/>
+        <result property="alarmDeriveIds" column="alarm_derive_ids" jdbcType="VARCHAR"/>
+        <result property="errorIps" column="alarm_ip" jdbcType="VARCHAR"/>
+        <result property="linkIds" column="rel_id" jdbcType="VARCHAR"/>
+        <result property="bizDataId" column="biz_data_id" jdbcType="VARCHAR"/>
+        <result property="linkNum" column="link_num" jdbcType="INTEGER"/>
+        <result property="alarmDesc" column="alarm_desc" jdbcType="VARCHAR"/>
+        <result property="errorIpsDetail" column="alarm_ip_details" jdbcType="VARCHAR"/>
+        <result property="totalCount" column="totalCount" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <!-- 字段顺序不要改动 -->
+    <sql id="Base_Column_List">
+        id, org_id,group_id,create_time,operator,data_source, clean_flag,alarm_start_time, recovery_time,
+         alarm_end_time,alarm_cause_type,status,operator_id,rel_type,deal_status, recoveryed,
+         alarm_ip_details, alarm_ip_name, is_special_line, alarm_type, wo_no,alarm_desc,link_count
+    </sql>
+
+    <!-- 计算 故障时长-->
+    <sql id="QUERY_DEAL_DURATION_FIELD">
+        ,
+        (
+        CASE WHEN (alarm_type != 7) THEN
+        (
+            CASE WHEN ( recovery_time IS NOT NULL )
+            THEN recovery_time - alarm_start_time
+            ELSE  EXTRACT(epoch FROM CAST(NOW() AS TIMESTAMPTZ)) - alarm_start_time
+            END
+        ) ELSE 0
+        END
+	) deal_duration
+    </sql>
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.alarmCauseType != null ">
+                and alarm_cause_type = #{record.alarmCauseType}
+            </if>
+            <if test="record.status != null ">
+                and status = #{record.status}
+            </if>
+            <if test="record.orgId != null ">
+                and org_id = #{record.orgId}
+            </if>
+            <if test="record.operatorId != null ">
+                and operator_id = #{record.operatorId}
+            </if>
+            <if test="record.relType != null ">
+                and rel_type = #{record.relType}
+            </if>
+            <if test="record.alarmStartTime != null ">
+                and alarm_start_time = #{record.alarmStartTime}
+            </if>
+            <if test="record.recoveryTime != null ">
+                and recovery_time = #{record.recoveryTime}
+            </if>
+            <if test="record.alarmEndTime != null ">
+                and alarm_end_time = #{record.alarmEndTime}
+            </if>
+            <if test="record.createTime != null ">
+                and create_time = #{record.createTime}
+            </if>
+            <if test="record.dealStatus != null ">
+                and deal_status = #{record.dealStatus}
+            </if>
+            <if test="record.recoveryed != null ">
+                and recoveryed = #{record.recoveryed}
+            </if>
+            <if test="record.operator != null ">
+                and operator = #{record.operator}
+            </if>
+            <if test="record.isSpecialLine != null ">
+                and is_special_line = #{record.isSpecialLine}
+            </if>
+            <if test="record.alarmIpDetails != null ">
+                and alarm_ip_details = #{record.alarmIpDetails}
+            </if>
+            <if test="record.alarmIpName != null ">
+                and alarm_ip_name = #{record.alarmIpName}
+            </if>
+            <if test="record.dataSource != null ">
+                and data_source = #{record.dataSource}
+            </if>
+            <if test="record.cleanFlag != null ">
+                and clean_flag = #{record.cleanFlag}
+            </if>
+
+            <if test="record.createTimeLt != null ">
+                and alarm_start_time &lt;= #{record.createTimeLt}
+            </if>
+            <if test="record.createTimeGt != null ">
+                and alarm_start_time > #{record.createTimeGt}
+            </if>
+            <if test="record.alarmDescLike != null and record.alarmDescLike != '' ">
+                and alarm_desc like CONCAT('%', #{record.alarmDescLike}, '%')
+            </if>
+
+            <if test="record.dataSourceIn != null and record.dataSourceIn.size() > 0">
+                and data_source in
+                <foreach collection="record.dataSourceIn" item="dataSource" index="" open="(" separator=","
+                         close=")">
+                    #{dataSource}
+                </foreach>
+            </if>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+
+        </where>
+    </sql>
+
+
+    <!-- 故障历史查询 -->
+    <sql id="DEAL_DURATION_Where_Clause">
+        <if test="query.compareType == 1">
+            and deal_duration &lt;= #{query.compareTime}
+        </if>
+        <if test="query.compareType == 2">
+            and deal_duration > #{query.compareTime}
+        </if>
+        <if test="query.compareType == 3 ">
+            <if test="query.faultStartTime !=null">
+                and deal_duration >= #{query.faultStartTime}
+            </if>
+            <if test="query.faultEndTime !=null">
+                and deal_duration &lt;= #{query.faultEndTime}
+            </if>
+        </if>
+        <if test="query.alarmIds != null and query.alarmIds.size() > 0">
+            and id in
+            <foreach collection="query.alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                #{alarmId}
+            </foreach>
+        </if>
+        <if test="query.ids != null and query.ids.size() > 0">
+            and id in
+            <foreach collection="query.ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </sql>
+
+    <sql id="BASE_ORDER_BY">
+        <choose>
+            <when test="query.fieldName!=null and query.orderBy!=null and query.fieldName!='' and query.orderBy!=''">
+                order by ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY alarm_start_time DESC
+            </otherwise>
+        </choose>
+    </sql>
+
+
+    <select id="queryByPrimaryKey" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+        )union all (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm_history
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+        )
+    </select>
+
+    <select id="queryEngineAlarmByPrimaryKey" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="queryEngineAlarmHistoryByPrimaryKey" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm_history
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm
+        where id = #{id}
+        )union all (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm_history
+        where id = #{id}
+        )
+    </select>
+
+
+    <select id="selectEngineAlarmByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm
+        where id = #{id}
+    </select>
+
+    <select id="selectEngineAlarmHistoryByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm_history
+        where id = #{id}
+    </select>
+
+    <select id="selectByPrimaryKeys" parameterType="java.util.List" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        (
+        select
+        ea.recoveryed, ea.alarm_cause_type, ea.alarm_type, ead.event_id
+        from engine_alarm ea
+        INNER JOIN engine_alarm_derive ead ON ea.id = ead.alarm_id
+        where ea.id IN
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+        )union all (
+        select
+        eah.recoveryed, eah.alarm_cause_type, eah.alarm_type, ead.event_id
+        from engine_alarm_history eah
+        INNER JOIN engine_alarm_derive_history ead ON eah.id = ead.alarm_id
+        where eah.id IN
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+        )
+    </select>
+
+    <delete id="deleteByPrimaryKey">
+        <!--@mbg.generated-->
+        delete
+        from engine_alarm
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.wdkj.plugs.model.po.alarm.EngineAlarmPO"
+            useGeneratedKeys="true">
+        <!--@mbg.generated-->
+        insert into engine_alarm (
+        alarm_type , alarm_cause_type , status , org_id , group_id , operator_id , rel_type , alarm_start_time ,
+        recovery_time , alarm_end_time , create_time , deal_status , recoveryed , operator , is_special_line ,
+        alarm_ip_details , alarm_ip_name , data_source ) values (
+        #{record.alarmType} , #{record.alarmCauseType} , #{record.status} , #{record.orgId} , #{record.groupId} ,
+        #{record.operatorId} , #{record.relType} , #{record.alarmStartTime} , #{record.recoveryTime} ,
+        #{record.alarmEndTime} , #{record.createTime} , #{record.dealStatus} , #{record.recoveryed} , #{record.operator}
+        , #{record.isSpecialLine} , #{record.alarmIpDetails} , #{record.alarmIpName} , #{record.dataSource} )
+
+    </insert>
+
+
+    <update id="updateByPrimaryKeyBySelective" parameterType="com.wdkj.plugs.model.po.alarm.EngineAlarmPO">
+        <!--@mbg.generated-->
+        update engine_alarm
+        <set>
+            <if test="record.alarmType != null ">
+                alarm_type = #{record.alarmType} ,
+            </if>
+            <if test="record.alarmCauseType != null ">
+                alarm_cause_type = #{record.alarmCauseType} ,
+            </if>
+            <if test="record.status != null ">
+                status = #{record.status} ,
+            </if>
+            <if test="record.orgId != null ">
+                org_id = #{record.orgId} ,
+            </if>
+            <if test="record.groupId != null ">
+                group_id = #{record.groupId} ,
+            </if>
+            <if test="record.operatorId != null ">
+                operator_id = #{record.operatorId} ,
+            </if>
+            <if test="record.relType != null ">
+                rel_type = #{record.relType} ,
+            </if>
+            <if test="record.alarmStartTime != null ">
+                alarm_start_time = #{record.alarmStartTime} ,
+            </if>
+            <if test="record.recoveryTime != null ">
+                recovery_time = #{record.recoveryTime} ,
+            </if>
+            <if test="record.alarmEndTime != null ">
+                alarm_end_time = #{record.alarmEndTime} ,
+            </if>
+            <if test="record.createTime != null ">
+                create_time = #{record.createTime} ,
+            </if>
+            <if test="record.dealStatus != null ">
+                deal_status = #{record.dealStatus} ,
+            </if>
+            <if test="record.recoveryed != null ">
+                recoveryed = #{record.recoveryed} ,
+            </if>
+            <if test="record.operator != null ">
+                operator = #{record.operator} ,
+            </if>
+            <if test="record.isSpecialLine != null ">
+                is_special_line = #{record.isSpecialLine} ,
+            </if>
+            <if test="record.alarmIpDetails != null ">
+                alarm_ip_details = #{record.alarmIpDetails} ,
+            </if>
+            <if test="record.alarmIpName != null ">
+                alarm_ip_name = #{record.alarmIpName} ,
+            </if>
+            <if test="record.dataSource != null ">
+                data_source = #{record.dataSource}
+            </if>
+        </set>
+        where id = #{record.id}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.alarm.EngineAlarmPO">
+        <!--@mbg.generated-->
+        update engine_alarm
+        set
+        alarm_type = #{record.alarmType}, alarm_cause_type = #{record.alarmCauseType}, status = #{record.status},
+        org_id = #{record.orgId}, group_id = #{record.groupId}, operator_id = #{record.operatorId}, rel_type =
+        #{record.relType}, alarm_start_time = #{record.alarmStartTime}, recovery_time = #{record.recoveryTime},
+        alarm_end_time = #{record.alarmEndTime}, create_time = #{record.createTime}, deal_status =
+        #{record.dealStatus}, recoveryed = #{record.recoveryed}, operator = #{record.operator}, is_special_line =
+        #{record.isSpecialLine}, alarm_ip_details = #{record.alarmIpDetails}, alarm_ip_name = #{record.alarmIpName},
+        data_source = #{record.dataSource} where id = #{record.id}
+    </update>
+
+    <select id="countBySelective" resultType="java.lang.Integer">
+        select count(*) from engine_alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+    </select>
+
+    <select id="selectBySelective" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )union all (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm_history
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        <include refid="BASE_ORDER_BY"/>
+    </select>
+
+
+    <select id="selectEngineAlarmBySelective" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        <include refid="BASE_ORDER_BY"/>
+    </select>
+
+    <select id="findEngineAlarmBySelective" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        <include refid="BASE_ORDER_BY"/>
+        LIMIT #{pageSize} OFFSET #{pageStart}
+    </select>
+
+    <select id="findEngineAlarmBySelectiveCount" resultType="java.lang.Integer">
+        select
+        count(1)
+        from engine_alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+    </select>
+
+
+    <select id="findEngineAlarmHistoryRealTimeAndBySelectiveCount" resultType="java.lang.Integer">
+        select count(1)
+        from(
+        select
+        id
+        from engine_alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        union all (
+        select
+        id
+        from engine_alarm_history
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        )
+    </select>
+
+
+    <select id="selectEngineAlarmHistoryBySelective" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm_history
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        <include refid="BASE_ORDER_BY"/>
+    </select>
+
+    <select id="findEngineAlarmHistoryBySelective" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm_history
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        <include refid="BASE_ORDER_BY"/>
+        LIMIT #{pageSize} OFFSET #{pageStart}
+    </select>
+
+    <select id="findEngineAlarmHistoryAndRealTimeBySelective" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm_history
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        union all (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        from engine_alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        <include refid="BASE_ORDER_BY"/>
+        LIMIT #{pageSize} OFFSET #{pageStart}
+    </select>
+
+    <select id="findEngineAlarmHistoryBySelectiveCount" resultType="java.lang.Integer">
+        select
+        count(1)
+        from engine_alarm_history
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+    </select>
+
+    <select id="selectUrgentPageBySelective" resultMap="BaseResultMap">
+        select * from (
+        select
+        <include refid="Base_Column_List"/>
+        from engine_alarm
+        <include refid="Example_Where_Clause"/>
+        ) alarm
+        inner join engine_alarm_extend_urgent urgent on alarm.id = urgent.alarm_id
+        <include refid="BASE_ORDER_BY"/>
+    </select>
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <!-- 归并告警的时候 ， 有一条记录是恢复状态的数据，这个时候会影响 路径数的查询 -->
+    <sql id="Base_Where_List">
+
+        <where>
+            <if test="record.alarmCauseType != null ">
+                and alarm_cause_type = #{record.alarmCauseType}
+            </if>
+            <if test="record.alarmDesc != null and record.alarmDesc != '' ">
+                and alarm_desc = #{record.alarmDesc}
+            </if>
+
+            <if test="record.dataSource != null ">
+                and data_source = #{record.dataSource}
+            </if>
+
+            <if test="record.cleanFlag != null ">
+                and clean_flag = #{record.cleanFlag}
+            </if>
+
+            <if test="record.createTimeLt != null ">
+                and alarm_start_time &lt;= #{record.createTimeLt}
+            </if>
+            <if test="record.createTimeGt != null ">
+                and alarm_start_time > #{record.createTimeGt}
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+
+            <if test="query.alarmIds != null and query.alarmIds.size() > 0">
+                and alarm_id in
+                <foreach collection="query.alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+
+            <if test="query.deriveAlarmIds != null and query.deriveAlarmIds.size() > 0">
+                and id in
+                <foreach collection="query.deriveAlarmIds" item="id" index="" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+
+            <choose>
+                <when test="(query.dialBizDataIds != null and query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0)">
+                    and ((
+                    data_source = 0 and biz_data_id in
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator=","
+                             close=")">
+                        #{bizDataId}
+                    </foreach>
+                    )
+                    <if test="query.alarmIpLike != null and query.alarmIpLike != '' ">
+                        or (
+                        alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                    )
+                </when>
+                <when test="(query.snmpBizDataIds != null and query.snmpBizDataIds.size() > 0 ) and (query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 )">
+                    and ((
+                    data_source = 1 and biz_data_id in
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator=","
+                             close=")">
+                        #{bizDataId}
+                    </foreach>
+                    )
+
+                    <if test="query.alarmIpLike != null and query.alarmIpLike != '' ">
+                        or (
+                        alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                    )
+                </when>
+                <when test="(query.dialBizDataIds != null and query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds != null and query.snmpBizDataIds.size() > 0)">
+                    and (
+                    (
+                    data_source = 0 and biz_data_id in
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator=","
+                             close=")">
+                        #{bizDataId}
+                    </foreach>
+                    )
+                    or
+                    (
+                    data_source = 1 and biz_data_id in
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator=","
+                             close=")">
+                        #{bizDataId}
+                    </foreach>
+                    )
+
+                    <if test="query.alarmIpLike != null and query.alarmIpLike != '' ">
+                        or (
+                        alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+
+                    )
+                </when>
+
+            </choose>
+
+
+
+        </where>
+    </sql>
+
+    <sql id="Base_Field_List">
+            alarm.*,alarm_ip,rel_id,biz_data_id,link_num
+      </sql>
+
+    <sql id="Base_Alarm_Page_Field">
+            ,alarm_ip,rel_id,biz_data_id,link_num,alarm_start_time alarmStartTime
+      </sql>
+
+    <sql id="Base_Field_List_Temp">
+          alarm.*,link_num
+      </sql>
+
+    <sql id="Base_Table_List">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        string_agg ( DISTINCT rel_id, ',' ) rel_id,
+        string_agg ( DISTINCT biz_data_id, ',' ) biz_data_id,
+        COUNT( DISTINCT rel_id ) link_num
+        FROM
+        engine_alarm_derive
+        <include refid="Base_Where_List"/>
+        GROUP BY
+        alarm_id
+    </sql>
+
+    <sql id="Base_Table_List_Temp">
+        SELECT
+        alarm_id,
+        COUNT( DISTINCT rel_id ) link_num
+        FROM
+        engine_alarm_derive
+        <include refid="Base_Where_List"/>
+        GROUP BY
+        alarm_id
+    </sql>
+
+    <sql id="Base_History_Table_List">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        string_agg ( DISTINCT rel_id, ',' ) rel_id,
+        string_agg ( DISTINCT biz_data_id, ',' ) biz_data_id,
+        COUNT( DISTINCT rel_id ) link_num
+        FROM
+        engine_alarm_derive_history
+        <include refid="Base_Where_List"/>
+        GROUP BY
+        alarm_id
+    </sql>
+
+    <sql id="Base_History_Table_List_Temp">
+        SELECT
+        alarm_id,
+        COUNT( DISTINCT rel_id ) link_num
+        FROM
+        engine_alarm_derive_history
+        <include refid="Base_Where_List"/>
+        GROUP BY
+        alarm_id
+    </sql>
+
+    <select id="selectAllBySelective" resultMap="BaseAllResultMap">
+        <!--@mbg.generated-->
+        select
+        id,
+        alarm_type,
+        alarm_cause_type,
+        status,
+        org_id,
+        group_id,
+        operator_id,
+        rel_type,
+        alarm_start_time,
+        recovery_time,
+        alarm_end_time,
+        create_time,
+        deal_status,
+        recoveryed,
+        operator,
+        is_special_line,
+        alarm_ip_details,
+        alarm_ip_name,
+        data_source,
+        clean_flag,
+        alarm_desc,
+        wo_no,
+        verify_status,
+        alarm_ip,
+        alarm_desc,
+        rel_id,
+        biz_data_id,
+        link_num,
+        alarmStartTime alarm_start_time,
+        deal_duration
+        from(
+        (
+        select
+        <include refid="Base_Field_List"/>
+        ,alarm_start_time alarmStartTime
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        INNER JOIN (
+        <!--<include refid="Base_History_Table_List"/>
+        union all-->
+        <include refid="Base_Table_List"/>
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )union all (
+        select
+        <include refid="Base_Field_List"/>
+        ,alarm_start_time alarmStartTime
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm_history alarm
+        INNER JOIN (
+        <include refid="Base_History_Table_List"/>
+        <!-- union all
+         <include refid="Base_Table_List"/>-->
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        )al
+        <where>
+            <choose>
+                <when test="(query.dialBizDataIds != null and query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0)">
+                    (
+                    al.data_source = 0 and
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test="(query.snmpBizDataIds != null and query.snmpBizDataIds.size() > 0 ) and (query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 )">
+                    (
+                    al.data_source = 1 and
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test="(query.dialBizDataIds != null and query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds != null and query.snmpBizDataIds.size() > 0)">
+                    (
+                    (
+                    al.data_source = 0 and
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    or
+                    (
+                    al.data_source = 1 and
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test="(query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0)">
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+            </choose>
+        </where>
+        <choose>
+            <when test="query.fieldName!=null and query.orderBy!=null and query.fieldName!='' and query.orderBy!=''">
+                order by ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY al.alarm_start_time DESC
+            </otherwise>
+        </choose>
+    </select>
+
+
+
+    <select id="selectEngineAlarmAllBySelective" resultMap="BaseAllResultMap">
+
+        select
+        id,
+        alarm_type,
+        alarm_cause_type,
+        status,
+        org_id,
+        group_id,
+        operator_id,
+        rel_type,
+        alarm_start_time,
+        recovery_time,
+        alarm_end_time,
+        create_time,
+        deal_status,
+        recoveryed,
+        operator,
+        is_special_line,
+        alarm_ip_details,
+        alarm_ip_name,
+        data_source,
+        clean_flag,
+        alarm_desc,
+        wo_no,
+        verify_status,
+        alarm_ip,
+        alarm_desc,
+        rel_id,
+        biz_data_id,
+        link_num,
+        alarmStartTime alarm_start_time,
+        deal_duration
+        from(
+        (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="Base_Alarm_Page_Field"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        INNER JOIN (
+        <include refid="Base_Table_List"/>
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        )al
+        <where>
+            <choose>
+                <when test="(query.dialBizDataIds.size() > 0 ) and ( query.snmpBizDataIds.size() == 0)">
+                    (
+                    al.data_source = 0 and
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and (  query.dialBizDataIds.size() == 0  and  query.snmpBizDataIds.size() == 0 )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test=" query.snmpBizDataIds.size() > 0  and query.dialBizDataIds.size() == 0 ">
+                    (
+                    al.data_source = 1 and
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( query.dialBizDataIds.size() == 0  and query.snmpBizDataIds.size() == 0 )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test="( query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds.size() > 0)">
+                    (
+                    (
+                    al.data_source = 0 and
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    or
+                    (
+                    al.data_source = 1 and
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( (  query.dialBizDataIds.size() == 0 ) and ( query.snmpBizDataIds.size() == 0) )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test="( query.dialBizDataIds.size() == 0 ) and ( query.snmpBizDataIds.size() == 0)">
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( (  query.dialBizDataIds.size() == 0 ) and ( query.snmpBizDataIds.size() == 0) )">
+                        (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+            </choose>
+        </where>
+        <choose>
+            <when test="query.fieldName!=null and query.orderBy!=null and query.fieldName!='' and query.orderBy!=''">
+                order by ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY al.alarm_start_time DESC
+            </otherwise>
+        </choose>
+    </select>
+
+
+
+    <select id="selectEngineAlarmHistoryAllBySelective" resultMap="BaseAllResultMap">
+        <!--@mbg.generated-->
+        select
+        id,
+        alarm_type,
+        alarm_cause_type,
+        status,
+        org_id,
+        group_id,
+        operator_id,
+        rel_type,
+        alarm_start_time,
+        recovery_time,
+        alarm_end_time,
+        create_time,
+        deal_status,
+        recoveryed,
+        operator,
+        is_special_line,
+        alarm_ip_details,
+        alarm_ip_name,
+        data_source,
+        clean_flag,
+        alarm_desc,
+        wo_no,
+        verify_status,
+        alarm_ip,
+        alarm_desc,
+        rel_id,
+        biz_data_id,
+        link_num,
+        alarmStartTime alarm_start_time,
+        deal_duration
+        from(
+        (
+        select
+        <include refid="Base_Field_List"/>
+        ,alarm_start_time alarmStartTime
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        INNER JOIN (
+        <!--<include refid="Base_History_Table_List"/>
+        union all-->
+        <include refid="Base_Table_List"/>
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )union all (
+        select
+        <include refid="Base_Field_List"/>
+        ,alarm_start_time alarmStartTime
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm_history alarm
+        INNER JOIN (
+        <include refid="Base_History_Table_List"/>
+        <!-- union all
+         <include refid="Base_Table_List"/>-->
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        )al
+        <where>
+            <choose>
+                <when test="(query.dialBizDataIds != null and query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0)">
+                    (
+                    al.data_source = 0 and
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test="(query.snmpBizDataIds != null and query.snmpBizDataIds.size() > 0 ) and (query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 )">
+                    (
+                    al.data_source = 1 and
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test="(query.dialBizDataIds != null and query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds != null and query.snmpBizDataIds.size() > 0)">
+                    (
+                    (
+                    al.data_source = 0 and
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    or
+                    (
+                    al.data_source = 1 and
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    )
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        and (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+                <when test="(query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0)">
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+            </choose>
+        </where>
+        <choose>
+            <when test="query.fieldName!=null and query.orderBy!=null and query.fieldName!='' and query.orderBy!=''">
+                order by ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY al.alarm_start_time DESC
+            </otherwise>
+        </choose>
+    </select>
+
+
+
+    <select id="selectAllBySelectiveList" resultMap="BaseAllResultMap">
+        <!--@mbg.generated-->
+        WITH combined AS (
+        select
+        id,
+        alarm_type,
+        alarm_cause_type,
+        status,
+        org_id,
+        group_id,
+        operator_id,
+        rel_type,
+        alarm_start_time,
+        recovery_time,
+        alarm_end_time,
+        create_time,
+        deal_status,
+        recoveryed,
+        operator,
+        is_special_line,
+        alarm_ip_details,
+        alarm_ip_name,
+        data_source,
+        clean_flag,
+        alarm_desc,
+        wo_no,
+        verify_status,
+        alarm_ip,
+        alarm_desc,
+        rel_id,
+        biz_data_id,
+        link_num,
+        alarmStartTime alarm_start_time,
+        deal_duration
+        from(
+        (
+        select
+        <include refid="Base_Field_List"/>
+        ,alarm_start_time alarmStartTime
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        INNER JOIN (
+        <!--<include refid="Base_History_Table_List"/>
+        union all-->
+        <include refid="Base_Table_List"/>
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )union all (
+        select
+        <include refid="Base_Field_List"/>
+        ,alarm_start_time alarmStartTime
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm_history alarm
+        INNER JOIN (
+        <include refid="Base_History_Table_List"/>
+        <!-- union all
+         <include refid="Base_Table_List"/>-->
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        )al
+        <where>
+            <choose>
+                <when test="(query.dialBizDataIds != null and query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0)">
+                    (
+                    (
+                    al.data_source = 0 and
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="query.alarmIpLike != null and query.alarmIpLike != '' ">
+                        or (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                    )
+                </when>
+                <when test="(query.snmpBizDataIds != null and query.snmpBizDataIds.size() > 0 ) and (query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 )">
+                    (
+                    (
+                    al.data_source = 1 and
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="query.alarmIpLike != null and query.alarmIpLike != '' ">
+                        or (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                    )
+                </when>
+                <when test="(query.dialBizDataIds != null and query.dialBizDataIds.size() > 0 ) and (query.snmpBizDataIds != null and query.snmpBizDataIds.size() > 0)">
+                    (
+                    (
+                    al.data_source = 0 and
+                    <foreach collection="query.dialBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    or
+                    (
+                    al.data_source = 1 and
+                    <foreach collection="query.snmpBizDataIds" item="bizDataId" index="" open="(" separator="or"
+                             close=")">
+                        #{bizDataId} = any (string_to_array(al.biz_data_id,','))
+                    </foreach>
+                    )
+                    <if test="query.alarmIpLike != null and query.alarmIpLike != '' ">
+                        or (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                    )
+                </when>
+                <when test="(query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0)">
+                    <if test="(query.alarmIpLike != null and query.alarmIpLike != '' ) and ( ( query.dialBizDataIds == null or query.dialBizDataIds.size() == 0 ) and (query.snmpBizDataIds == null or query.snmpBizDataIds.size() == 0) )">
+                        (
+                        al.alarm_ip like CONCAT('%', #{query.alarmIpLike}, '%')
+                        or al.alarm_desc like CONCAT('%', #{query.alarmIpLike}, '%')
+                        )
+                    </if>
+                </when>
+            </choose>
+        </where>
+        <choose>
+            <when test="query.fieldName!=null and query.orderBy!=null and query.fieldName!='' and query.orderBy!=''">
+                order by ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY al.alarm_start_time DESC
+            </otherwise>
+        </choose>
+        )
+        SELECT
+        *,
+        (SELECT COUNT(1) FROM combined) AS totalCount -- 只计算一次总行数
+        FROM
+        combined
+        LIMIT #{pageSize} OFFSET #{pageStart}
+    </select>
+
+
+    <select id="findAlarmDeriveInfoByAlarmIds" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmErrorIpExtPO">
+        SELECT
+        alarm_id as alarmId,
+        <if test="query.queryErrorIp != null and query.queryErrorIp == 1 ">
+            string_agg ( DISTINCT alarm_ip, ',' ) AS errorIps,
+        </if>
+        string_agg ( DISTINCT rel_id, ',' ) as linkIds,
+        string_agg ( DISTINCT biz_data_id, ',' ) as bizDataId
+        FROM
+        engine_alarm_derive
+        <include refid="Base_Where_List"/>
+        GROUP BY
+        alarm_id
+    </select>
+
+
+    <select id="findAlarmDeriveHistoryInfoByAlarmIds" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmErrorIpExtPO">
+        SELECT
+        alarm_id as alarmId,
+        <if test="query.queryErrorIp != null and query.queryErrorIp == 1 ">
+            string_agg ( DISTINCT alarm_ip, ',' ) AS errorIps,
+        </if>
+        string_agg ( DISTINCT rel_id, ',' ) as linkIds,
+        string_agg ( DISTINCT biz_data_id, ',' ) as bizDataId
+        FROM
+        engine_alarm_derive_history
+        <include refid="Base_Where_List"/>
+        GROUP BY
+        alarm_id
+    </select>
+
+
+
+    <sql id="Base_Clear_Field_List">
+        <include refid="Base_Column_List"/>
+        ,0 as rel_id,alarm_ip,link_num
+    </sql>
+
+    <sql id="Base_Clear_Table_List">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        COUNT( DISTINCT rel_id ) link_num
+        FROM
+        engine_alarm_derive
+        <include refid="Base_Where_List"/>
+        GROUP BY
+        alarm_id
+    </sql>
+
+    <sql id="Base_History_Clear_Table_List">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        COUNT( DISTINCT rel_id ) link_num
+        FROM
+        engine_alarm_derive_history
+        <include refid="Base_Where_List"/>
+        GROUP BY
+        alarm_id
+    </sql>
+
+    <sql id="routeChangeSql">
+        select
+        id,
+        org_id,
+        group_id,
+        create_time,
+        operator,
+        data_source,
+        clean_flag,
+        create_time AS alarm_start_time,
+        report_time AS recovery_time,
+        NULL AS alarm_end_time,
+        NULL alarm_cause_type,
+        NULL status,
+        NULL operator_id,
+        NULL rel_type,
+        NULL AS deal_status,
+        NULL AS recoveryed,
+        new_route_path AS alarm_ip_details,
+        NULL AS alarm_ip_name,
+        '0' AS is_special_line,
+        '7' AS alarm_type,
+        NULL as wo_no,
+        description AS alarm_desc,
+        old_route_id as rel_id,
+        old_route_path AS alarm_ip,
+        NULL AS link_num,
+        NULL AS deal_duration
+        from engine_route_change
+        where clean_flag = 1
+        and show_flag = 1
+        <if test="record.orgIds != null and record.orgIds.size() > 0">
+            and org_id in
+            <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </sql>
+
+    <select id="selectClearPageBySelective" resultMap="BaseAllResultMap">
+        <!--@mbg.generated-->
+        (
+        select
+        <include refid="Base_Clear_Field_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        INNER JOIN (
+        <include refid="Base_Clear_Table_List"/>
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        and alarm_type != 12
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        union all(
+        select
+        <include refid="Base_Clear_Field_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm_history alarm
+        INNER JOIN (
+        <include refid="Base_History_Clear_Table_List"/>
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        and alarm_type != 12
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        union all
+        (
+        <include refid="routeChangeSql"/>
+        )
+        union all
+        (
+        select
+        <include refid="Base_Column_List"/>
+        ,null as rel_id,null as alarm_ip,null as link_num
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        <include refid="Example_Where_Clause_no_orgId"/>
+        and alarm_type = 12
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        <include refid="BASE_ORDER_BY"/>
+    </select>
+
+    <select id="selectClearPageBySelectiveList" resultMap="BaseAllResultMap">
+        <!--@mbg.generated-->
+        WITH combined AS (
+        (
+        select
+        <include refid="Base_Clear_Field_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        INNER JOIN (
+        <include refid="Base_Clear_Table_List"/>
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        and alarm_type != 12
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        union all(
+        select
+        <include refid="Base_Clear_Field_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm_history alarm
+        INNER JOIN (
+        <include refid="Base_History_Clear_Table_List"/>
+        ) derive ON alarm.id = derive.alarm_id
+        <include refid="Example_Where_Clause"/>
+        and alarm_type != 12
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        union all
+        (
+        <include refid="routeChangeSql"/>
+        )
+        union all
+        (
+        select
+        <include refid="Base_Column_List"/>
+        ,null as rel_id,null as alarm_ip,null as link_num
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        <include refid="Example_Where_Clause_no_orgId"/>
+        and alarm_type = 12
+        <include refid="DEAL_DURATION_Where_Clause"/>
+        )
+        <include refid="BASE_ORDER_BY"/>
+        )
+        SELECT
+        *,
+        (SELECT COUNT(1) FROM combined) AS totalCount -- 只计算一次总行数
+        FROM
+        combined
+        LIMIT #{pageSize} OFFSET #{pageStart}
+    </select>
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause_no_orgId">
+        <where>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.id != null ">
+                and id = #{record.id}
+            </if>
+            <if test="record.alarmCauseType != null ">
+                and alarm_cause_type = #{record.alarmCauseType}
+            </if>
+            <if test="record.status != null ">
+                and status = #{record.status}
+            </if>
+            <if test="record.orgId != null ">
+                and org_id = #{record.orgId}
+            </if>
+            <if test="record.operatorId != null ">
+                and operator_id = #{record.operatorId}
+            </if>
+            <if test="record.relType != null ">
+                and rel_type = #{record.relType}
+            </if>
+            <if test="record.alarmStartTime != null ">
+                and alarm_start_time = #{record.alarmStartTime}
+            </if>
+            <if test="record.recoveryTime != null ">
+                and recovery_time = #{record.recoveryTime}
+            </if>
+            <if test="record.alarmEndTime != null ">
+                and alarm_end_time = #{record.alarmEndTime}
+            </if>
+            <if test="record.createTime != null ">
+                and create_time = #{record.createTime}
+            </if>
+            <if test="record.dealStatus != null ">
+                and deal_status = #{record.dealStatus}
+            </if>
+            <if test="record.recoveryed != null ">
+                and recoveryed = #{record.recoveryed}
+            </if>
+            <if test="record.operator != null ">
+                and operator = #{record.operator}
+            </if>
+            <if test="record.isSpecialLine != null ">
+                and is_special_line = #{record.isSpecialLine}
+            </if>
+            <if test="record.alarmIpDetails != null ">
+                and alarm_ip_details = #{record.alarmIpDetails}
+            </if>
+            <if test="record.alarmIpName != null ">
+                and alarm_ip_name = #{record.alarmIpName}
+            </if>
+            <if test="record.dataSource != null ">
+                and data_source = #{record.dataSource}
+            </if>
+            <if test="record.cleanFlag != null ">
+                and clean_flag = #{record.cleanFlag}
+            </if>
+
+            <if test="record.createTimeLt != null ">
+                and alarm_start_time &lt;= #{record.createTimeLt}
+            </if>
+            <if test="record.createTimeGt != null ">
+                and alarm_start_time > #{record.createTimeGt}
+            </if>
+            <if test="record.alarmDescLike != null and record.alarmDescLike != '' ">
+                and alarm_desc like CONCAT('%', #{record.alarmDescLike}, '%')
+            </if>
+
+            <if test="record.dataSourceIn != null and record.dataSourceIn.size() > 0">
+                and data_source in
+                <foreach collection="record.dataSourceIn" item="dataSource" index="" open="(" separator="," close=")">
+                    #{dataSource}
+                </foreach>
+            </if>
+            <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+                and alarm_type in
+                <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+
+        </where>
+    </sql>
+
+
+</mapper>

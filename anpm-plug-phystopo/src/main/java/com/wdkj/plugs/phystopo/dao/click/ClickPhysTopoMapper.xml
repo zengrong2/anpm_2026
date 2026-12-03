@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.phystopo.dao.click.IClickPhysTopoDao">
+
+    <!--<select id="getLldpFlowSpeed" resultType="com.wdkj.plugs.model.vo.VLLDPVo">
+        select
+        interface_id as interfaceId,
+        flow_into_speed as flowIntoSpeed,
+        flow_out_speed as flowOutSpeed
+        FROM
+        ${snmpFlowTableName}
+        WHERE
+        (interface_id,partition_time) in (
+        select
+        interface_id ,
+        max(partition_time) as partition_time
+        FROM
+        ${snmpFlowTableName}
+        <where>
+            <if test="interfaceIdAll != null and interfaceIdAll.size() > 0">
+                and interface_id in
+                <foreach collection="interfaceIdAll" item="interfaceId" index="" open="(" separator="," close=")">
+                    #{interfaceId}
+                </foreach>
+            </if>
+        </where>
+        group by interface_id
+        )
+    </select>-->
+
+    <select id="getLldpFlowSpeedBySnmpFlowTableName" resultType="com.wdkj.plugs.model.vo.VLLDPVo">
+        select
+        interface_id as interfaceId,
+        flow_into_speed as flowIntoSpeed,
+        flow_out_speed as flowOutSpeed
+        FROM
+        ${snmpFlowTableName}
+        WHERE
+        (interface_id,partition_time) in (
+        select
+        interface_id ,
+        max(partition_time) as partition_time
+        FROM
+        ${snmpFlowTableName}
+        <where>
+            <if test="interfaceIdAll != null and interfaceIdAll.size() > 0">
+                and interface_id in
+                <foreach collection="interfaceIdAll" item="interfaceId" index="" open="(" separator="," close=")">
+                    #{interfaceId}
+                </foreach>
+            </if>
+        </where>
+        group by interface_id
+        )
+    </select>
+
+    <!--<select id="getLLDPSpeed" resultType="com.wdkj.plugs.model.vo.VLLDPVo">
+        SELECT
+            interface_id interfaceId,
+            anyLast(flow_into_speed) flowIntoSpeed,
+            anyLast(flow_out_speed) flowOutSpeed,
+            MAX(create_ts) createTs
+        from
+            (SELECT * from ${snmpFlowTableName} ORDER BY create_ts ASC)
+        WHERE
+            interface_id = #{topoId}
+        GROUP by
+            interface_id
+    </select>-->
+
+    <select id="getDeviceFlowSpeed" resultType="java.util.Map">
+        select
+        dev_id as "devId",
+        argMax ( create_ts, create_ts ) AS "createTs"
+        FROM
+        snmp_flow
+        <where>
+            <if test="devIds != null and devIds.size() > 0">
+                and dev_id in
+                <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                    #{devId}
+                </foreach>
+            </if>
+        </where>
+        group by dev_id
+    </select>
+</mapper>

@@ -1,0 +1,552 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.home.dao.mysql.IHomeRelayDao">
+
+    <!--获取链路中断次数-->
+    <select id="getLinkBrokenCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        count( DISTINCT link_id ) faultCount
+        FROM(
+        SELECT
+        r.report_id,
+        l.link_id
+        FROM
+        report_2_broken_event r
+        INNER JOIN log_broken_event l ON r.event_id = l.id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source=1
+        LEFT JOIN snmp_repeat rep ON s.biz_data_id = rep.id
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        and rep.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        r.report_id,link_id
+        ) t
+    </select>
+    <!--获取链路劣化次数-->
+    <select id="getLinkDegrCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        count( DISTINCT link_id ) faultCount
+        FROM(
+        SELECT
+        r.report_id,
+        l.link_id
+        FROM
+        report_2_degradation_event r
+        INNER JOIN log_degradation_event l ON r.event_id = l.id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source=1
+        LEFT JOIN snmp_repeat rep ON s.biz_data_id = rep.id
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        and rep.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        r.report_id,link_id
+        UNION
+        SELECT
+        r.report_id,
+        l.link_id
+        FROM
+        report_2_lose_degradation_event r
+        INNER JOIN log_lose_de_event l ON r.event_id = l.id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source=1
+        LEFT JOIN snmp_repeat rep ON s.biz_data_id = rep.id
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        and rep.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        r.report_id,link_id
+        ) t
+    </select>
+    <!--获取故障链路数-->
+    <select id="getLinkNormalCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        select count(1) normalCount from (
+        SELECT
+        l.link_id
+        FROM
+        log_broken_event l
+        INNER JOIN report_2_broken_event r ON l.id = r.event_id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source=1
+        LEFT JOIN snmp_repeat rep ON s.biz_data_id = rep.id
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        and rep.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        union
+        SELECT
+        l.link_id
+        FROM
+        log_degradation_event l
+        INNER JOIN report_2_degradation_event r ON l.id = r.event_id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source=1
+        LEFT JOIN snmp_repeat rep ON s.biz_data_id = rep.id
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        and rep.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        union
+        SELECT
+        l.link_id
+        FROM
+        log_lose_de_event l
+        INNER JOIN report_2_lose_degradation_event r ON l.id = r.event_id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source=1
+        LEFT JOIN snmp_repeat rep ON s.biz_data_id = rep.id
+        WHERE
+        to_timestamp(l.start_ts) &lt; (#{endTime})
+        AND to_timestamp(l.last_active_ts) > (#{startTime})
+        and rep.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        )t
+    </select>
+
+    <!--查询链路告警次数-->
+    <select id="getRelayWarnCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        DATE_FORMAT( l."day", '%Y-%m-%d' ) date,
+        count(DISTINCT r.report_id ) faultCount
+        FROM
+        ${tableName} r
+        INNER JOIN ${tableName2} l ON r.event_id = l.id
+        INNER JOIN sys_link s ON s.id = l.link_id
+        AND s.data_source=1
+        WHERE
+        l."day" >= DATE_FORMAT( #{startTime}, '%Y%m%d' )
+        AND l."day" &lt;= DATE_FORMAT( #{endTime}, '%Y%m%d' )
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        l."day"
+    </select>
+
+
+    <!--获取中继总数-->
+    <select id="getRelayNum" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="java.util.HashMap">
+        SELECT
+        count( sl.id ) linkNum
+        FROM
+        sys_link sl
+        LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+        WHERE
+        to_timestamp(sl.create_ts) &lt; (#{endTime})
+        AND to_timestamp(sl.last_report_ts) > (#{startTime})
+        AND sl.data_source=1
+        and rep.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sl.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and sl.creator_id = #{creatorId}
+        </if>
+    </select>
+
+    <!--获取中继本对端ip-->
+    <select id="getRelaySrcAndDestIp" resultType="java.lang.String">
+        SELECT DISTINCT (src_ip) as ip
+        FROM snmp_repeat
+
+        UNION
+
+        SELECT DISTINCT (dest_ip) as ip
+        FROM snmp_repeat
+    </select>
+    <select id="getSnmpNumber" resultType="java.lang.Integer">
+        SELECT
+        distinct(sr.id) id
+        FROM snmp_repeat sr
+        WHERE sr.delete_flag = 0 and sr.hide_flag=0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="homeQuery.creatorId != null">
+            AND sr.creator_id = #{homeQuery.creatorId}
+        </if>
+
+    </select>
+    <select id="getSnmpNumberByDate" resultType="java.lang.Integer">
+        SELECT
+        count(distinct(sr.id)) num
+        FROM sys_link link
+        LEFT JOIN snmp_repeat sr ON link.biz_data_id = sr.id
+        WHERE sr.delete_flag = 0 AND link.data_source = 1 and sr.hide_flag=0
+        <![CDATA[ AND to_timestamp(link.create_ts) <= (#{homeQuery.endTime}) ]]>
+        <![CDATA[ AND to_timestamp(link.last_report_ts) >= (#{homeQuery.startTime}) ]]>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="homeQuery.creatorId != null">
+            AND sr.creator_id = #{homeQuery.creatorId}
+        </if>
+    </select>
+
+    <!-- 之前的写法 -->
+    <!--    <select id="getErrorSnmpNum" resultType="java.lang.Integer">-->
+    <!--        SELECT COUNT(DISTINCT snmp.id) FROM-->
+    <!--        (-->
+    <!--        SELECT	* FROM-->
+    <!--        snmp_repeat-->
+    <!--        WHERE-->
+    <!--        delete_flag = 0-->
+    <!--        AND status = 1-->
+    <!--        AND hide_flag=0-->
+    <!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+    <!--            AND org_id IN-->
+    <!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+    <!--                #{orgId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        ) snmp,-->
+    <!--        (-->
+    <!--        SELECT * FROM alarm-->
+    <!--        WHERE-->
+    <!--        recoveryed = 0-->
+    <!--        AND data_source = 1-->
+    <!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+    <!--            AND org_id IN-->
+    <!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+    <!--                #{orgId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        ) alarm-->
+    <!--        where snmp.id = ANY (string_to_array(alarm.biz_data_id_fz,','))-->
+    <!--    </select>-->
+
+    <select id="getErrorSnmpNum" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT id) FROM
+        snmp_repeat
+        WHERE
+        delete_flag = 0
+        AND status = 1
+        AND hide_flag=0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        and id in (
+        SELECT DISTINCT alarm.biz_data_id
+        FROM
+        engine_alarm_derive alarm
+        /*LEFT join engine_event ent on alarm.event_id = ent.id*/
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 1
+<!--        <if test="homeQuery.startTime != null and homeQuery.startTime != ''">-->
+<!--            AND to_timestamp(ent.last_active_time) >= (#{homeQuery.startTime})-->
+<!--        </if>-->
+<!--        <if test="homeQuery.endTime != null and homeQuery.endTime != ''">-->
+<!--            AND to_timestamp(ent.start_time) &lt;= (#{homeQuery.endTime})-->
+<!--        </if>-->
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        )
+    </select>
+
+
+    <select id="getAlarmStatisticsNumOptimize" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT id, "alarmType" FROM
+        ((
+        SELECT sr.id,alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive alarm
+        left join snmp_repeat sr on sr.id = alarm.biz_data_id
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 1
+        AND sr.delete_flag = 0
+        AND sr.status = 1
+        AND sr.hide_flag=0
+        AND alarm.alarm_type in (1,2,3)
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sr.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        union all(
+        SELECT sr.id,alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive_history alarm
+        left join snmp_repeat sr on sr.id = alarm.biz_data_id
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 1
+        AND sr.delete_flag = 0
+        AND sr.status = 1
+        AND sr.hide_flag=0
+        AND alarm.alarm_type in (1,2,3)
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sr.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        ))
+
+    </select>
+
+
+    <select id="getAlarmStatisticsNumOptimizeByEngineAlarmDerive" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT sr.id,alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive alarm
+        left join snmp_repeat sr on (sr.id = alarm.biz_data_id and alarm.data_source = 1)
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 1
+        AND sr.delete_flag = 0
+        AND sr.status = 1
+        AND sr.hide_flag=0
+        AND alarm.alarm_type in (1,2,3)
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sr.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getAlarmStatisticsNumOptimizeByEngineAlarmDeriveHistory" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT sr.id,alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive_history alarm
+        left join snmp_repeat sr on (sr.id = alarm.biz_data_id and alarm.data_source = 1)
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 1
+        AND sr.delete_flag = 0
+        AND sr.status = 1
+        AND sr.hide_flag=0
+        AND alarm.alarm_type in (1,2,3)
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sr.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <!-- 之前的写法 -->
+<!--    <select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">-->
+<!--        SELECT COUNT(DISTINCT snmp.id) FROM-->
+<!--        (-->
+<!--        SELECT * FROM-->
+<!--        snmp_repeat-->
+<!--        WHERE-->
+<!--        delete_flag = 0-->
+<!--        AND status = 1-->
+<!--        AND hide_flag=0-->
+<!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+<!--            AND org_id IN-->
+<!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+<!--                #{orgId}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        ) snmp,-->
+<!--        (-->
+<!--        SELECT * FROM-->
+<!--        alarm-->
+<!--        WHERE-->
+<!--        recoveryed = 0-->
+<!--        AND data_source = 1-->
+<!--        <if test="faultType == 1">-->
+<!--            AND fault_type = 1-->
+<!--        </if>-->
+<!--        <if test="faultType == 2">-->
+<!--            AND (fault_type = 2 or fault_type = 3)-->
+<!--        </if>-->
+<!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+<!--            AND org_id IN-->
+<!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+<!--                #{orgId}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        ) alarm-->
+<!--        where snmp.id = ANY (string_to_array(alarm.biz_data_id_fz,','))-->
+
+<!--    </select>-->
+
+    <select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT id) FROM
+        snmp_repeat
+        WHERE
+        delete_flag = 0
+        AND status = 1
+        AND hide_flag=0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        and id in (
+            SELECT DISTINCT alarm.biz_data_id
+            FROM
+            engine_alarm_derive alarm
+            /*LEFT join engine_event ent on alarm.event_id = ent.id*/
+            WHERE alarm.recoveryed = 1
+            AND alarm.data_source = 1
+<!--            <if test="homeQuery.startTime != null and homeQuery.startTime != ''">-->
+<!--                AND to_timestamp(ent.last_active_time) >= (#{homeQuery.startTime})-->
+<!--            </if>-->
+<!--            <if test="homeQuery.endTime != null and homeQuery.endTime != ''">-->
+<!--                AND to_timestamp(ent.start_time) &lt;= (#{homeQuery.endTime})-->
+<!--            </if>-->
+            <if test="faultType == 1">
+                AND alarm.alarm_type = 1
+            </if>
+            <if test="faultType == 2">
+                AND (alarm.alarm_type = 2 or alarm.alarm_type = 3)
+            </if>
+            <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+                AND alarm.org_id IN
+                <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        )
+    </select>
+
+    <select id="getUnStatusTaskNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        snmp_repeat
+        WHERE
+        delete_flag = 0
+        AND STATUS = 2
+        AND hide_flag = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getTaskStatisticsNumOptimize" resultType="com.wdkj.plugs.model.po.TaskStatisticsNumOptimize">
+        SELECT
+        distinct id ,
+        STATUS as "startState"
+        FROM
+        snmp_repeat
+        WHERE
+        delete_flag = 0
+        AND hide_flag = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+</mapper>

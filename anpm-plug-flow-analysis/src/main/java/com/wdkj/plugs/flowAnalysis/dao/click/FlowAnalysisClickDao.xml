@@ -1,0 +1,4563 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.flowAnalysis.dao.click.FlowAnalysisClickDao">
+    <select id="findFlowNumsGroupByDevId" parameterType="com.wdkj.plugs.model.bo.FlowAnalysisQuery" resultType="com.wdkj.plugs.model.vo.FlowAnalysisDevInfo">
+        <foreach collection="sflowDevTableNameMap.entrySet()" index="key" item="value" separator=" union all">
+            SELECT
+            t1.dev_id as deviceId,
+            SUM(t1.flow_num) AS totalFlowNum
+            FROM
+            ${key} t1
+            INNER JOIN (
+            SELECT
+            dev_id,
+            MAX(report_ts) AS max_ts
+            FROM
+            ${key}
+            WHERE
+            dev_id in
+            <foreach collection="value.devIds" item="devId" index="index" open="(" close=")" separator=",">
+                #{devId}
+            </foreach>
+            <if test="startTime != null">
+                <![CDATA[ AND report_ts > #{startTime} ]]>
+            </if>
+            <if test="endTime != null">
+                <![CDATA[ AND report_ts <= #{endTime} ]]>
+            </if>
+            GROUP BY
+            dev_id
+            ) t2
+            ON t1.dev_id = t2.dev_id
+            AND t1.report_ts = t2.max_ts
+            GROUP BY
+            t1.dev_id
+        </foreach>
+    </select>
+
+
+    <select id="findInterfaceNumsGroupByDevId" parameterType="com.wdkj.plugs.model.bo.FlowAnalysisQuery" resultType="com.wdkj.plugs.model.vo.FlowAnalysisDevInfo">
+        <foreach collection="sflowDevTableNameMap.entrySet()" index="key" item="value" separator=" union all">
+            SELECT
+            dev_id deviceId,
+            COUNT(DISTINCT interface_id)AS interfaceCount
+            <!-- arrayStringConcat(arrayDistinct(groupArray(toString(interface_id))), ',') AS portIds-->
+            FROM ${key}
+            WHERE
+            dev_id in
+            <foreach collection="value.devIds" item="devId" index="index" open="(" close=")" separator=",">
+                #{devId}
+            </foreach>
+            GROUP BY dev_id
+        </foreach>
+    </select>
+
+    <delete id="deleteFlowAnalysisByDevIds">
+        <foreach collection="sflowDevTableNameMap.entrySet()" index="key" item="value" separator=" union all">
+            ALTER TABLE ${key} DELETE
+            WHERE
+            dev_id in
+            <foreach collection="value.devIds" item="devId" index="index" open="(" close=")" separator=",">
+                #{devId}
+            </foreach>
+            <if test="endTime != null">
+                <![CDATA[ AND report_ts <= #{endTime} ]]>
+            </if>
+        </foreach>
+    </delete>
+
+    <delete id="deleteSflowDataApplyHourByDevIds">
+        ALTER TABLE sflow_data_apply_day DELETE
+        WHERE
+        dev_id in
+        <foreach collection="devIds" item="devId" index="index" open="(" close=")" separator=",">
+            #{devId}
+        </foreach>
+        <if test="endTime != null">
+            <![CDATA[ AND report_ts <= #{endTime} ]]>
+        </if>
+    </delete>
+
+    <delete id="deleteSflowDataApplyDayByDevIds">
+        ALTER TABLE sflow_data_apply_hour DELETE
+        WHERE
+        dev_id in
+        <foreach collection="devIds" item="devId" index="index" open="(" close=")" separator=",">
+            #{devId}
+        </foreach>
+        <if test="endTime != null">
+            <![CDATA[ AND report_ts <= #{endTime} ]]>
+        </if>
+    </delete>
+
+    <delete id="deleteSflowDataIpDayByDevIds">
+        ALTER TABLE sflow_data_ip_day DELETE
+        WHERE
+        dev_id in
+        <foreach collection="devIds" item="devId" index="index" open="(" close=")" separator=",">
+            #{devId}
+        </foreach>
+        <if test="endTime != null">
+            <![CDATA[ AND report_ts <= #{endTime} ]]>
+        </if>
+    </delete>
+
+    <delete id="deleteSflowDataIpHourByDevIds">
+        ALTER TABLE sflow_data_ip_hour DELETE
+        WHERE
+        dev_id in
+        <foreach collection="devIds" item="devId" index="index" open="(" close=")" separator=",">
+            #{devId}
+        </foreach>
+        <if test="endTime != null">
+            <![CDATA[ AND report_ts <= #{endTime} ]]>
+        </if>
+    </delete>
+
+
+    <!--查询设备流速趋势图-->
+    <select id="findDevIdFlowByDevId"  resultType="com.wdkj.plugs.model.vo.FlowInterfaceSpeedAndRate">
+        SELECT
+        round(flowInSpeed, 2) AS flowInSpeed,
+        round(flowOutSpeed, 2) AS flowOutSpeed,
+        reportTs
+        FROM (
+        SELECT
+        --             round(AVGIf(flow_in_speed, flow_in_speed >= 0), 2) AS flowInSpeed,
+        --             round(AVGIf(flow_out_speed, flow_out_speed >= 0), 2) AS flowOutSpeed,
+        round(SUM(flow_in_speed), 2) AS flowInSpeed,
+        round(SUM(flow_out_speed), 2) AS flowOutSpeed,
+        CASE
+        WHEN #{levelType} = 1 THEN
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{levelDuration} MINUTE) + #{levelDuration} * 60)
+        WHEN #{levelType} = 2 THEN
+        toDateTime(formatDateTime(date_sub(toDateTime(report_ts - 1), INTERVAL -#{levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00'))
+        ELSE NULL
+        END AS reportTs
+        FROM
+        flow_interface_speed_and_rate
+        WHERE
+        dev_id = #{deviceId}
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong} ]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{endTimeLong} ]]>
+        </if>
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        reportTs IS NOT NULL
+        ORDER BY
+        reportTs ASC
+
+    </select>
+
+    <select id="findDevIdFlowHourByDevId"  resultType="com.wdkj.plugs.model.vo.FlowInterfaceSpeedAndRate">
+        SELECT
+        round(flowInSpeed, 2) AS flowInSpeed,
+        round(flowOutSpeed, 2) AS flowOutSpeed,
+        reportTs
+        FROM (
+        SELECT
+        round(AVGIf(flowInSpeedTemp,flowInSpeedTemp>=0), 2) AS flowInSpeed,
+        round(AVGIf(flowOutSpeedTemp,flowOutSpeedTemp>=0), 2) AS flowOutSpeed,
+        toDateTime(formatDateTime(date_sub(toDateTime(reportTsMin), INTERVAL -#{levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00')) AS reportTs
+        FROM (
+        SELECT
+        round(SUM(flow_in_speed), 2) AS flowInSpeedTemp,
+        round(SUM(flow_out_speed), 2) AS flowOutSpeedTemp,
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{realLevelDuration} MINUTE) + #{realLevelDuration} *60) AS reportTsMin
+        FROM
+        flow_interface_speed_and_rate
+        WHERE
+        dev_id = #{deviceId}
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong} ]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{endTimeLong}]]>
+        </if>
+        GROUP BY
+        reportTsMin
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        reportTs IS NOT NULL
+        ORDER BY
+        reportTs ASC
+
+    </select>
+
+    <!--查询设备总流量-->
+    <select id="getDevTotalFlowVosByDevId"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowSummaryVo">
+        SELECT
+        SUMIf(package_in_size, package_in_size > 0) as inflowTotal,
+        SUMIf(package_out_size, package_out_size > 0) as outflowTotal
+        FROM
+        ${tableName}
+        WHERE
+        dev_id = #{deviceId}
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts  <= #{endTimeLong}]]>
+        </if>
+    </select>
+
+    <!--查询设备+接口id流速趋势图-->
+    <select id="findDevIdFlowByDevIdAndInterfaceId"  resultType="com.wdkj.plugs.model.vo.FlowInterfaceSpeedAndRate">
+        SELECT
+        round(flowInSpeed, 2) AS flowInSpeed,
+        round(flowOutSpeed, 2) AS flowOutSpeed,
+        round(flowInRate, 2) AS flowInRate,
+        round(flowOutRate, 2) AS flowOutRate,
+        --             round(flowInRate, 4) AS flowInRateStr,
+        --             round(flowOutRate, 4) AS flowOutRateStr,
+        reportTs
+        FROM (
+        SELECT
+        round(AVGIf(flow_in_speed, flow_in_speed >= 0), 2) AS flowInSpeed,
+        round(AVGIf(flow_out_speed, flow_out_speed >= 0), 2) AS flowOutSpeed,
+        round(AVGIf(flow_in_rate, flow_in_rate >= 0), 2) AS flowInRate,
+        round(AVGIf(flow_out_rate, flow_out_rate >= 0), 2) AS flowOutRate,
+        CASE
+        WHEN #{levelType} = 1 THEN
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{levelDuration} MINUTE) + #{levelDuration} * 60)
+        WHEN #{levelType} = 2 THEN
+        toDateTime(formatDateTime(date_sub(toDateTime(report_ts - 1), INTERVAL -#{levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00'))
+        ELSE NULL
+        END AS reportTs
+        FROM
+        flow_interface_speed_and_rate
+        WHERE
+        dev_id = #{deviceId}
+        AND interface_id = #{interfaceId}
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{endTimeLong}]]>
+        </if>
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        reportTs IS NOT NULL
+        ORDER BY
+        reportTs ASC
+
+    </select>
+
+    <select id="findDevIdFlowHourByDevIdAndInterfaceId"  resultType="com.wdkj.plugs.model.vo.FlowInterfaceSpeedAndRate">
+        SELECT
+        round(flowInSpeed, 2) AS flowInSpeed,
+        round(flowOutSpeed, 2) AS flowOutSpeed,
+        round(flowInRate, 2) AS flowInRate,
+        round(flowOutRate, 2) AS flowOutRate,
+        reportTs
+        FROM (
+        SELECT
+        round(AVGIf(flowInSpeedTemp, flowInSpeedTemp >= 0), 2) AS flowInSpeed,
+        round(AVGIf(flowOutSpeedTemp, flowOutSpeedTemp >= 0), 2) AS flowOutSpeed,
+        round(AVGIf(flowInRateTemp, flowInRateTemp >= 0), 2) AS flowInRate,
+        round(AVGIf(flowOutRateTemp, flowOutRateTemp >= 0), 2) AS flowOutRate,
+        toDateTime(formatDateTime(date_sub(toDateTime(reportTsMin), INTERVAL -#{levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00')) AS reportTs
+        FROM (
+        SELECT
+        round(SUM(flow_in_speed), 2) AS flowInSpeedTemp,
+        round(SUM(flow_out_speed), 2) AS flowOutSpeedTemp,
+        round(SUM(flow_in_rate), 2) AS flowInRateTemp,
+        round(SUM(flow_out_rate), 2) AS flowOutRateTemp,
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{realLevelDuration} MINUTE) + #{realLevelDuration} *60)  AS reportTsMin
+        FROM
+        flow_interface_speed_and_rate
+        WHERE
+        dev_id = #{deviceId}
+        AND interface_id = #{interfaceId}
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{endTimeLong}]]>
+        </if>
+        GROUP BY
+        reportTsMin
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        reportTs IS NOT NULL
+        ORDER BY
+        reportTs ASC
+
+    </select>
+
+    <!--查询流量分析-应用列表-->
+    <select id="getPageApplyList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisApplyVo">
+        SELECT
+        appId,
+        SUM(packageSize) AS appFlowDouble,
+        arrayStringConcat(arrayDistinct(groupArray(toString(interfaceId))), ',') AS portIds
+        FROM (
+        SELECT
+        -- 统一计算 appId，当 appSrcId = appDestId 时统计一次，否则分别统计 appSrcId 和 appDestId
+        CASE
+        WHEN appSrcId = appDestId THEN appSrcId
+        ELSE if(appSrcId!='0',appSrcId,appDestId)
+        END AS appId,
+        packageSize,
+        interfaceId
+        FROM (
+        SELECT
+        -- 原始数据中同时获取 appSrcId 和 appDestId
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        ${tableName} AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        )
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        UNION ALL
+        SELECT
+        -- 处理 appDestId 的流量，避免遗漏
+        appDestId AS appId,
+        packageSize,
+        interfaceId
+        FROM (
+        SELECT
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        ${tableName} AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        AND appSrcId !='0'
+        AND appDestId !='0'
+        AND appSrcId != appDestId -- 仅统计不同行的情况
+        )
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        ) AS result
+        GROUP BY appId;
+    </select>
+
+
+    <select id="getApplyList"  resultType="com.wdkj.plugs.model.vo.SflowDataVo">
+        SELECT
+        src_ip as srcIp,
+        dest_ip as destIp,
+        src_port as srcPort,
+        dest_port as destPort,
+        protocol,
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS packageSize,
+        </if>
+        dev_id as devId,
+        interface_id as interfaceId,
+        src_ip_prefix as srcIpPrefix,
+        last_src_ip_val as lastSrcIpVal,
+        dest_ip_prefix as destIpPrefix,
+        last_dest_ip_val as lastDestIpVal,
+        source,
+        dscp
+        from
+        ${tableName} AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        group by
+        src_ip,
+        dest_ip,
+        src_port,
+        dest_port,
+        protocol,
+        dev_id,
+        interface_id,
+        src_ip_prefix,
+        last_src_ip_val,
+        dest_ip_prefix,
+        last_dest_ip_val,
+        source,
+        dscp
+    </select>
+
+
+    <select id="findSflowDataApplyList"  resultType="com.wdkj.plugs.model.vo.SflowDataApply">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS packageSize,
+        </if>
+        arrayStringConcat(arrayDistinct(groupArray(toString(s.interface_id))), ',') AS portIds,
+        s.app_id_source as appIdSource,
+        s.app_id_dest as appIdDest
+        from
+        ${tableName} AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        group by
+        s.app_id_source,
+        s.app_id_dest
+
+    </select>
+
+    <select id="findSflowDataIpList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS dialogFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS dialogFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(toString(s.interface_id)), ',') AS portIds,
+        arrayStringConcat(groupUniqArray(toString(s.app_id_source)), ',') AS srcAppIds,
+        arrayStringConcat(groupUniqArray(toString(s.app_id_dest)), ',') AS destAppIds
+
+        from
+        ${tableName} AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        group by
+        s.src_ip,
+        s.dest_ip
+    </select>
+
+    <select id="findSflowDataIpUnionList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        srcIpTemp AS srcIp,
+        destIpTemp AS destIp,
+        SUM(dialogFlowDoubleTemp) dialogFlowDouble,
+        arrayStringConcat ( groupUniqArray (portIdsTemp ), ',' ) AS portIds,
+        arrayStringConcat ( groupUniqArray (srcAppIdsTemp ), ',' ) AS srcAppIds
+        from(
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.apply_ids AS srcAppIdsTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(s.apply_ids, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+
+        UNION all
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.apply_ids AS srcAppIdsTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(s.apply_ids, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        UNION all
+
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp,
+        </if>
+        toString(s.interface_id) AS portIdsTemp,
+        CASE
+        WHEN s.app_id_source=s.app_id_dest THEN toString(s.app_id_source)
+        WHEN s.app_id_source=0 THEN toString(s.app_id_dest)
+        WHEN s.app_id_dest=0 THEN toString(s.app_id_source)
+        ELSE arrayStringConcat([toString(s.app_id_source), toString(s.app_id_dest)], ',')
+        END AS srcAppIdsTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(srcAppIdsTemp, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        )
+
+        GROUP BY
+        srcIpTemp,
+        destIpTemp
+        order by dialogFlowDouble
+        limit #{pageSize} OFFSET ( (#{pageNo} - 1 ) * #{pageSize} )
+    </select>
+
+
+    <select id="findSflowDataIpUnionListTemp"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        srcIpTemp AS srcIp,
+        destIpTemp AS destIp,
+        SUM(dialogFlowDoubleTemp) dialogFlowDouble,
+        arrayStringConcat ( groupUniqArray (portIdsTemp ), ',' ) AS portIds,
+        arrayStringConcat ( groupUniqArray (srcAppIdsTemp ), ',' ) AS srcAppIds
+        from(
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.apply_ids AS srcAppIdsTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(s.apply_ids, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        UNION all
+
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp,
+        </if>
+        toString(s.interface_id) AS portIdsTemp,
+        CASE
+        WHEN s.app_id_source=s.app_id_dest THEN toString(s.app_id_source)
+        WHEN s.app_id_source=0 THEN toString(s.app_id_dest)
+        WHEN s.app_id_dest=0 THEN toString(s.app_id_source)
+        ELSE arrayStringConcat([toString(s.app_id_source), toString(s.app_id_dest)], ',')
+        END AS srcAppIdsTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(srcAppIdsTemp, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        )
+
+        GROUP BY
+        srcIpTemp,
+        destIpTemp
+        order by dialogFlowDouble
+        limit #{pageSize} OFFSET ( (#{pageNo} - 1 ) * #{pageSize} )
+    </select>
+
+    <select id="findSflowDataIpTopList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        srcIpTemp AS srcIp,
+        destIpTemp AS destIp,
+        SUM(dialogFlowDoubleTemp) dialogFlowDouble
+        from(
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+
+        UNION all
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+        GROUP BY
+        srcIpTemp,
+        destIpTemp
+        order by dialogFlowDouble desc
+        limit 9
+    </select>
+
+
+    <select id="findSflowDataIpTopListTemp"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        srcIpTemp AS srcIp,
+        destIpTemp AS destIp,
+        SUM(dialogFlowDoubleTemp) dialogFlowDouble
+        from(
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+        GROUP BY
+        srcIpTemp,
+        destIpTemp
+        order by dialogFlowDouble desc
+        limit 9
+    </select>
+
+    <select id="findSflowDataIpTotalCount"  resultType="Double">
+        SELECT
+        count(1)
+        from(
+        SELECT
+        srcIpTemp,
+        destIpTemp
+        from(
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        s.apply_ids AS srcAppIdsTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(s.apply_ids, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        UNION all
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        s.apply_ids AS srcAppIdsTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(s.apply_ids, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        UNION all
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        CASE
+        WHEN s.app_id_source=s.app_id_dest THEN toString(s.app_id_source)
+        WHEN s.app_id_source=0 THEN toString(s.app_id_dest)
+        WHEN s.app_id_dest=0 THEN toString(s.app_id_source)
+        ELSE arrayStringConcat([toString(s.app_id_source), toString(s.app_id_dest)], ',')
+        END AS srcAppIdsTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(srcAppIdsTemp, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        )
+        GROUP BY
+        srcIpTemp,
+        destIpTemp
+        )
+    </select>
+
+    <select id="findSflowDataIpTotalCountTemp"  resultType="Double">
+        SELECT
+        count(1)
+        from(
+        SELECT
+        srcIpTemp,
+        destIpTemp
+        from(
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        s.apply_ids AS srcAppIdsTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(s.apply_ids, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        UNION all
+        SELECT
+        s.src_ip AS srcIpTemp,
+        s.dest_ip AS destIpTemp,
+        CASE
+        WHEN s.app_id_source=s.app_id_dest THEN toString(s.app_id_source)
+        WHEN s.app_id_source=0 THEN toString(s.app_id_dest)
+        WHEN s.app_id_dest=0 THEN toString(s.app_id_source)
+        ELSE arrayStringConcat([toString(s.app_id_source), toString(s.app_id_dest)], ',')
+        END AS srcAppIdsTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            or
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            <if test="appIds != null and appIds.size() > 0">
+                or (
+                match(srcAppIdsTemp, #{appIdsRegex})
+                )
+            </if>
+            )
+        </if>
+        )
+        GROUP BY
+        srcIpTemp,
+        destIpTemp
+        )
+    </select>
+
+
+    <select id="findSflowDataIpTotal"  resultType="Double">
+
+        SELECT
+        SUM(dialogFlowDoubleTemp) as dialogFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+
+    </select>
+
+
+    <select id="findSflowDataIpTotalTemp"  resultType="Double">
+
+        SELECT
+        SUM(dialogFlowDoubleTemp) as dialogFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS dialogFlowDoubleTemp
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS dialogFlowDoubleTemp
+        </if>
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+
+    </select>
+
+    <select id="findSflowDataIpOldHourList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS dialogFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS dialogFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(s.interface_id), ',') AS portIds,
+        arrayStringConcat(groupUniqArray(s.apply_ids), ',') AS srcAppIds
+        from
+        sflow_data_ip_hour AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        group by
+        s.src_ip,
+        s.dest_ip
+    </select>
+
+    <select id="findSflowDataIpOldDayList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS dialogFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS dialogFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(s.interface_id), ',') AS portIds,
+        arrayStringConcat(groupUniqArray(s.apply_ids), ',') AS srcAppIds
+        from
+        sflow_data_ip_day AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        group by
+        s.src_ip,
+        s.dest_ip
+    </select>
+
+    <select id="getApplyOldHourList"  resultType="com.wdkj.plugs.model.vo.SflowDataVo">
+        SELECT
+        src_ip as srcIp,
+        dest_ip as destIp,
+        src_port as srcPort,
+        dest_port as destPort,
+        protocol,
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS packageSize,
+        </if>
+        dev_id as devId,
+        interface_id as interfaceId,
+        src_ip_prefix as srcIpPrefix,
+        last_src_ip_val as lastSrcIpVal,
+        dest_ip_prefix as destIpPrefix,
+        last_dest_ip_val as lastDestIpVal,
+        source,
+        dscp
+        from
+        sflow_data_hour AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        group by
+        src_ip,
+        dest_ip,
+        src_port,
+        dest_port,
+        protocol,
+        dev_id,
+        interface_id,
+        src_ip_prefix,
+        last_src_ip_val,
+        dest_ip_prefix,
+        last_dest_ip_val,
+        source,
+        dscp
+    </select>
+
+    <select id="getSflowDataApplyOldHourList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisApplyVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS appFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS appFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(s.interface_id), ',') AS portIds,
+        s.apply_id as appId
+        from
+        sflow_data_apply_hour AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        group by
+        s.apply_id
+    </select>
+
+    <select id="getSflowDataApplyOldDayList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisApplyVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS appFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS appFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(s.interface_id), ',') AS portIds,
+        s.apply_id as appId
+        from
+        <!--sflow_data_apply_day AS s-->
+        sflow_data_apply_hour AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id =toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        group by
+        s.apply_id
+    </select>
+
+
+
+    <select id="getApplyOldDayList"  resultType="com.wdkj.plugs.model.vo.SflowDataVo">
+        SELECT
+        src_ip as srcIp,
+        dest_ip as destIp,
+        src_port as srcPort,
+        dest_port as destPort,
+        protocol,
+        <if test="flowDirection != null and flowDirection == 0">
+            sum(s.package_in_size) AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            sum(s.package_out_size) AS packageSize,
+        </if>
+        dev_id as devId,
+        interface_id as interfaceId,
+        src_ip_prefix as srcIpPrefix,
+        last_src_ip_val as lastSrcIpVal,
+        dest_ip_prefix as destIpPrefix,
+        last_dest_ip_val as lastDestIpVal,
+        source,
+        dscp
+        from
+        sflow_data_day AS s
+        where
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        group by
+        src_ip,
+        dest_ip,
+        src_port,
+        dest_port,
+        protocol,
+        dev_id,
+        interface_id,
+        src_ip_prefix,
+        last_src_ip_val,
+        dest_ip_prefix,
+        last_dest_ip_val,
+        source,
+        dscp
+    </select>
+
+    <!--查询流量分析-源列表-->
+    <select id="getPageSourceList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as srcIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as srcIpFlowDouble,
+        </if>
+        arrayStringConcat(arrayDistinct(groupArray(toString(s.interface_id))), ',') AS portIds,
+        s.src_ip as srcIp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        group by
+        s.src_ip
+    </select>
+
+    <!--查询流量分析-源列表-->
+    <select id="findSflowDataSourceIpUnionList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        srcIpTemp AS srcIp,
+        SUM(srcIpFlowDoubleTemp) srcIpFlowDouble,
+        arrayStringConcat ( groupUniqArray (portIdsTemp ), ',' ) AS portIds
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        toString(s.interface_id) AS portIdsTemp,
+        s.src_ip as srcIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        )
+        GROUP BY
+        srcIpTemp
+        order by srcIpFlowDouble
+        limit #{pageSize} OFFSET ( (#{pageNo} - 1 ) * #{pageSize} )
+    </select>
+
+    <select id="findSflowDataSourceIpUnionListTemp"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        srcIpTemp AS srcIp,
+        SUM(srcIpFlowDoubleTemp) srcIpFlowDouble,
+        arrayStringConcat ( groupUniqArray (portIdsTemp ), ',' ) AS portIds
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        toString(s.interface_id) AS portIdsTemp,
+        s.src_ip as srcIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        )
+        GROUP BY
+        srcIpTemp
+        order by srcIpFlowDouble
+        limit #{pageSize} OFFSET ( (#{pageNo} - 1 ) * #{pageSize} )
+    </select>
+
+    <!--查询流量分析-源列表-->
+    <select id="findSflowDataDestIpUnionList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+
+        SELECT
+        destIpTemp AS destIp,
+        SUM(destIpFlowDoubleTemp) destIpFlowDouble,
+        arrayStringConcat ( groupUniqArray (portIdsTemp ), ',' ) AS portIds
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        toString(s.interface_id) AS portIdsTemp,
+        s.dest_ip as destIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        )
+        GROUP BY
+        destIpTemp
+        order by destIpFlowDouble
+        limit #{pageSize} OFFSET ( (#{pageNo} - 1 ) * #{pageSize} )
+    </select>
+
+
+
+    <select id="findSflowDataDestIpUnionListTemp"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+
+        SELECT
+        destIpTemp AS destIp,
+        SUM(destIpFlowDoubleTemp) destIpFlowDouble,
+        arrayStringConcat ( groupUniqArray (portIdsTemp ), ',' ) AS portIds
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.interface_id AS portIdsTemp,
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        toString(s.interface_id) AS portIdsTemp,
+        s.dest_ip as destIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        )
+        GROUP BY
+        destIpTemp
+        order by destIpFlowDouble
+        limit #{pageSize} OFFSET ( (#{pageNo} - 1 ) * #{pageSize} )
+    </select>
+
+    <select id="findSflowDataSourceIpTopList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        srcIpTemp AS srcIp,
+        SUM(srcIpFlowDoubleTemp) srcIpFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+        GROUP BY
+        srcIpTemp
+        order by srcIpFlowDouble desc
+        limit 9
+    </select>
+
+    <select id="findSflowDataSourceIpTopListTemp"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        srcIpTemp AS srcIp,
+        SUM(srcIpFlowDoubleTemp) srcIpFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+        GROUP BY
+        srcIpTemp
+        order by srcIpFlowDouble desc
+        limit 9
+    </select>
+
+    <select id="findSflowDataDestIpTopList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+        SELECT
+        destIpTemp AS destIp,
+        SUM(destIpFlowDoubleTemp) destIpFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+        GROUP BY
+        destIpTemp
+        order by destIpFlowDouble desc
+        limit 9
+    </select>
+
+
+    <select id="findSflowDataDestIpTopListTemp"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+        SELECT
+        destIpTemp AS destIp,
+        SUM(destIpFlowDoubleTemp) destIpFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+        GROUP BY
+        destIpTemp
+        order by destIpFlowDouble desc
+        limit 9
+    </select>
+
+    <select id="findSflowDataSourceIpTotal"  resultType="Double">
+        SELECT
+        SUM(srcIpFlowDoubleTemp) srcIpFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+    </select>
+
+    <select id="findSflowDataSourceIpTotalTemp"  resultType="Double">
+        SELECT
+        SUM(srcIpFlowDoubleTemp) srcIpFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as srcIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as srcIpFlowDoubleTemp,
+        </if>
+        s.src_ip as srcIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+    </select>
+
+    <select id="findSflowDataDestIpTotal"  resultType="Double">
+        SELECT
+        SUM(destIpFlowDoubleTemp) destIpFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+    </select>
+
+    <select id="findSflowDataDestIpTotalTemp"  resultType="Double">
+        SELECT
+        SUM(destIpFlowDoubleTemp) destIpFlowDouble
+        from(
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+
+        UNION all
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size as destIpFlowDoubleTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size as destIpFlowDoubleTemp,
+        </if>
+        s.dest_ip as destIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+
+        )
+    </select>
+    <select id="findSflowDataSourceIpTotalCount"  resultType="Double">
+        SELECT
+        count(1)
+        from(
+        SELECT
+        srcIpTemp AS srcIp
+        from(
+        SELECT
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        s.src_ip as srcIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        )
+        GROUP BY
+        srcIpTemp
+        )
+    </select>
+
+    <select id="findSflowDataSourceIpTotalCountTemp"  resultType="Double">
+        SELECT
+        count(1)
+        from(
+        SELECT
+        srcIpTemp AS srcIp
+        from(
+        SELECT
+        s.src_ip as srcIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        s.src_ip as srcIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.src_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        )
+        GROUP BY
+        srcIpTemp
+        )
+    </select>
+    <select id="findSflowDataDestIpTotalCount"  resultType="Double">
+        SELECT
+        count(1)
+        from(
+        SELECT
+        destIpTemp AS destIp
+        from(
+        SELECT
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        s.dest_ip as destIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        )
+        GROUP BY
+        destIpTemp
+        )
+    </select>
+
+    <select id="findSflowDataDestIpTotalCountTemp"  resultType="Double">
+        SELECT
+        count(1)
+        from(
+        SELECT
+        destIpTemp AS destIp
+        from(
+        SELECT
+        s.dest_ip as destIpTemp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = toString(#{interfaceId})
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="originalStartTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{originalStartTimeLong}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        UNION all
+        SELECT
+        s.dest_ip as destIpTemp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        <if test="keyWords != null and  keyWords !='' ">
+            and (
+            s.dest_ip like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+
+        )
+        GROUP BY
+        destIpTemp
+        )
+    </select>
+
+    <!--查询流量分析-目标列表-->
+    <select id="getPageDestList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as destIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as destIpFlowDouble,
+        </if>
+        arrayStringConcat(arrayDistinct(groupArray(toString(s.interface_id))), ',') AS portIds,
+        s.dest_ip as destIp
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        group by
+        s.dest_ip
+    </select>
+
+
+    <!--查询流量分析-会话列表-->
+    <select id="getPageDialogList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        srcIp,
+        destIp,
+        SUM(packageSize) AS dialogFlowDouble,
+        arrayStringConcat(arrayDistinct(groupArray(appSrcId)), ',') AS srcAppIds,
+        arrayStringConcat(arrayDistinct(groupArray(appDestId)), ',') AS destAppIds,
+        arrayStringConcat(arrayDistinct(groupArray(toString(interfaceId))), ',') AS portIds
+        FROM (
+        SELECT
+        srcIp,
+        destIp,
+        interfaceId,
+        packageSize,
+        appSrcId,
+        appDestId
+        FROM (
+        SELECT
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId ,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        s.src_ip AS srcIp,
+        s.dest_ip AS destIp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        ${tableName} AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLong}]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLong}]]>
+        </if>
+        ) AS processedData
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        ) AS finalData
+        GROUP BY
+        srcIp,
+        destIp;
+
+    </select>
+
+
+    <!--查询流量分析-应用趋势图-->
+    <select id="findApplyFlowSpendTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            round(SUM(flow_speed_in), 2) AS flowSpeed,
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            round(SUM(flow_speed_out), 2) AS flowSpeed,
+        </if>
+        CASE
+        WHEN #{query.levelType} = 1 THEN
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{query.levelDuration} MINUTE) + #{query.levelDuration} * 60)
+        WHEN #{query.levelType} = 2 THEN
+        toDateTime(formatDateTime(date_sub(toDateTime(report_ts - 1), INTERVAL -#{query.levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00'))
+        ELSE NULL
+        END AS reportTs
+        FROM
+        ${query.tableName}
+        where
+        dev_id = #{query.deviceId}
+        <if test="query.interfaceId != null">
+            and interface_id = #{interfaceId}
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            AND package_in_size > 0
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            AND package_out_size > 0
+        </if>
+        <if test="query.startTimeLong != null">
+            <![CDATA[ AND report_ts > #{query.startTimeLong} ]]>
+        </if>
+        <if test="query.endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{query.endTimeLong} ]]>
+        </if>
+        And  (
+        app_id_source =  #{app.parentId}
+        Or
+        app_id_dest =  #{app.parentId}
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+    <select id="findApplyFlowSpendHourTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        round(AVGIf(flowSpeedTemp,flowSpeedTemp>=0), 2) AS flowSpeed,
+        toDateTime(formatDateTime(date_sub(toDateTime(reportTMin), INTERVAL -#{query.levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00')) AS reportTs
+        from(
+        SELECT
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            round(SUM(flow_speed_in), 2) AS flowSpeedTemp,
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            round(SUM(flow_speed_out), 2) AS flowSpeedTemp,
+        </if>
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{query.realLevelDuration} MINUTE) +
+        #{query.realLevelDuration} * 60) AS reportTMin
+        FROM
+        ${query.tableName}
+        where
+        dev_id = #{query.deviceId}
+        <if test="query.interfaceId != null">
+            and interface_id = #{interfaceId}
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            AND package_in_size > 0
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            AND package_out_size > 0
+        </if>
+        <if test="query.startTimeLong != null">
+            <![CDATA[ AND report_ts > #{query.startTimeLong} ]]>
+        </if>
+        <if test="query.endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{query.endTimeLong} ]]>
+        </if>
+        And (
+        app_id_source = #{app.parentId}
+        Or
+        app_id_dest = #{app.parentId}
+        )
+        GROUP BY
+        reportTMin
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+    <!--查询流量分析-其他应用趋势图-->
+    <select id="findOtherApplyFlowSpendTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        round( AVGIf ( flowSpeed, flowSpeed > 0 ), 2 ) AS flowSpeed,
+        CASE
+        WHEN #{query.levelType} = 1 THEN
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{query.levelDuration} MINUTE) + #{query.levelDuration} * 60)
+        WHEN #{query.levelType} = 2 THEN
+        toDateTime(formatDateTime(date_sub(toDateTime(report_ts - 1), INTERVAL -#{query.levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00'))
+        ELSE NULL
+        END AS reportTs
+        FROM
+        (
+        SELECT
+        -- 原始数据中同时获取 appSrcId 和 appDestId
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            s.flow_speed_in AS flowSpeed,
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            s.flow_speed_out AS flowSpeed,
+        </if>
+        s.report_ts AS report_ts
+        FROM
+        ${query.tableName} AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{query.deviceId}
+        <if test="query.interfaceId != null">
+            AND s.interface_id = #{query.interfaceId}
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            AND s.flow_speed_in > 0
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            AND s.flow_speed_out > 0
+        </if>
+        <if test="query.startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{query.startTimeLong}]]>
+        </if>
+        <if test="query.endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{query.endTimeLong}]]>
+        </if>
+        )
+        WHERE
+        (appSrcId = '0' or appDestId = '0')
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+
+    <select id="findOtherSflowDataApplyFlowSpendTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        round(SUM ( flowSpeed),2) AS flowSpeed,
+        CASE
+        WHEN #{query.levelType} = 1 THEN
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{query.levelDuration} MINUTE) + #{query.levelDuration} * 60)
+        WHEN #{query.levelType} = 2 THEN
+        toDateTime(formatDateTime(date_sub(toDateTime(report_ts - 1), INTERVAL -#{query.levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00'))
+        ELSE NULL
+        END AS reportTs
+        FROM
+        (
+        SELECT
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            s.flow_speed_in AS flowSpeed,
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            s.flow_speed_out AS flowSpeed,
+        </if>
+        s.report_ts AS report_ts
+        FROM
+        ${query.tableName} AS s
+        WHERE
+        s.dev_id = #{query.deviceId}
+        <if test="query.interfaceId != null">
+            AND s.interface_id = #{query.interfaceId}
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            AND s.flow_speed_in > 0
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            AND s.flow_speed_out > 0
+        </if>
+        <if test="query.startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{query.startTimeLong}]]>
+        </if>
+        <if test="query.endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{query.endTimeLong}]]>
+        </if>
+        AND s.app_id_source=0
+        AND s.app_id_dest=0
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+
+    <select id="findOtherSflowDataApplyFlowSpendHourTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        toDateTime(formatDateTime(date_sub(toDateTime(reportTMin), INTERVAL -#{query.levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00')) AS reportTs,
+        round(AVGIf(flowSpeedTemp,flowSpeedTemp>=0), 2) AS flowSpeed
+        from(
+        SELECT
+        round(SUM ( flowSpeed),2) AS flowSpeedTemp,
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{query.realLevelDuration} MINUTE) +
+        #{query.realLevelDuration} * 60)AS reportTMin
+        FROM
+        (
+        SELECT
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            s.flow_speed_in AS flowSpeed,
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            s.flow_speed_out AS flowSpeed,
+        </if>
+        s.report_ts AS report_ts
+        FROM
+        ${query.tableName} AS s
+        WHERE
+        s.dev_id = #{query.deviceId}
+        <if test="query.interfaceId != null">
+            AND s.interface_id = #{query.interfaceId}
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            AND s.flow_speed_in > 0
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            AND s.flow_speed_out > 0
+        </if>
+        <if test="query.startTimeLong != null">
+            <![CDATA[ AND s.report_ts > #{query.startTimeLong}]]>
+        </if>
+        <if test="query.endTimeLong != null">
+            <![CDATA[ AND s.report_ts <= #{query.endTimeLong}]]>
+        </if>
+        AND s.app_id_source=0
+        AND s.app_id_dest=0
+        )
+        GROUP BY
+        reportTMin
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+
+    <!--查询流量分析-源趋势图-->
+    <select id="findSourceFlowSpendTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            round(SUM(flow_speed_in), 2) AS flowSpeed,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            round(SUM(flow_speed_out), 2) AS flowSpeed,
+        </if>
+        CASE
+        WHEN #{levelType} = 1 THEN
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{levelDuration} MINUTE) + #{levelDuration} * 60)
+        WHEN #{levelType} = 2 THEN
+        toDateTime(formatDateTime(date_sub(toDateTime(report_ts - 1), INTERVAL -#{levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00'))
+        ELSE NULL
+        END AS reportTs
+        FROM
+        ${tableName}
+        where
+        dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong} ]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{endTimeLong} ]]>
+        </if>
+        and src_ip = #{srcIp}
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+    <select id="findSourceFlowSpendHourTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        round(AVGIf(flowSpeedTemp,flowSpeedTemp>=0), 2) AS flowSpeed,
+        toDateTime(formatDateTime(date_sub(toDateTime(reportTsMin), INTERVAL -#{levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00')) AS reportTs
+        FROM (
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            round(SUM(flow_speed_in), 2) AS flowSpeedTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            round(SUM(flow_speed_out), 2) AS flowSpeedTemp,
+        </if>
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{realLevelDuration} MINUTE) + #{realLevelDuration} * 60) AS reportTsMin
+        FROM
+        ${tableName}
+        where
+        dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong} ]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{endTimeLong} ]]>
+        </if>
+        and src_ip = #{srcIp}
+        GROUP BY
+        reportTsMin
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+    <!--查询流量分析-目标趋势图-->
+    <select id="findDestFlowSpendTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            round(SUM(flow_speed_in), 2) AS flowSpeed,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            round(SUM(flow_speed_out), 2) AS flowSpeed,
+        </if>
+        CASE
+        WHEN #{levelType} = 1 THEN
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{levelDuration} MINUTE) + #{levelDuration} * 60)
+        WHEN #{levelType} = 2 THEN
+        toDateTime(formatDateTime(date_sub(toDateTime(report_ts - 1), INTERVAL -#{levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00'))
+        ELSE NULL
+        END AS reportTs
+        FROM
+        ${tableName}
+        where
+        dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong} ]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{endTimeLong} ]]>
+        </if>
+        and dest_ip = #{destIp}
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+    <select id="findDestFlowSpendHourTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        round(AVGIf(flowSpeedTemp,flowSpeedTemp>=0), 2) AS flowSpeed,
+        toDateTime(formatDateTime(date_sub(toDateTime(reportTsMin), INTERVAL -#{levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00')) AS reportTs
+        FROM (
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            round(SUM(flow_speed_in), 2) AS flowSpeedTemp,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            round(SUM(flow_speed_out), 2) AS flowSpeedTemp,
+        </if>
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{realLevelDuration} MINUTE) + #{realLevelDuration} *
+        60) AS reportTsMin
+        FROM
+        ${tableName}
+        where
+        dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND package_out_size > 0
+        </if>
+        <if test="startTimeLong != null">
+            <![CDATA[ AND report_ts > #{startTimeLong} ]]>
+        </if>
+        <if test="endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{endTimeLong} ]]>
+        </if>
+        and dest_ip = #{destIp}
+        GROUP BY
+        reportTsMin
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+
+    <!--查询流量分析会话趋势图-->
+    <select id="findDialogFlowSpendTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            round(SUM(flow_speed_in), 2) AS flowSpeed,
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            round(SUM(flow_speed_out), 2) AS flowSpeed,
+        </if>
+        CASE
+        WHEN #{query.levelType} = 1 THEN
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{query.levelDuration} MINUTE) + #{query.levelDuration} * 60)
+        WHEN #{query.levelType} = 2 THEN
+        toDateTime(formatDateTime(date_sub(toDateTime(report_ts - 1), INTERVAL -#{query.levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00'))
+        ELSE NULL
+        END AS reportTs
+        FROM
+        ${query.tableName}
+        where
+        dev_id = #{query.deviceId}
+        <if test="query.interfaceId != null">
+            and interface_id = #{query.interfaceId}
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            AND package_in_size > 0
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            AND package_out_size > 0
+        </if>
+        <if test="query.startTimeLong != null">
+            <![CDATA[ AND report_ts > #{query.startTimeLong} ]]>
+        </if>
+        <if test="query.endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{query.endTimeLong} ]]>
+        </if>
+        AND src_ip = #{query.srcIp}
+        AND dest_ip = #{query.destIp}
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+    <select id="findDialogFlowSpendHourTrend"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisFlowVo">
+        SELECT
+        round(flowSpeed, 2) AS flowDouble,
+        reportTs as time
+        FROM (
+        SELECT
+        round(AVGIf(flowSpeedTemp,flowSpeedTemp>=0), 2) AS flowSpeed,
+        toDateTime(formatDateTime(date_sub(toDateTime(reportTsMin), INTERVAL -#{query.levelDuration} HOUR),
+        '%Y-%m-%d %H:00:00')) AS reportTs
+        FROM (
+        SELECT
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            round(SUM(flow_speed_in), 2) AS flowSpeedTemp,
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            round(SUM(flow_speed_out), 2) AS flowSpeedTemp,
+        </if>
+        toDateTime(toStartOfInterval(toDateTime(report_ts - 1), INTERVAL #{query.realLevelDuration} MINUTE) +
+        #{query.realLevelDuration} * 60) AS reportTsMin
+        FROM
+        ${query.tableName}
+        where
+        dev_id = #{query.deviceId}
+        <if test="query.interfaceId != null">
+            and interface_id = #{query.interfaceId}
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 0">
+            AND package_in_size > 0
+        </if>
+        <if test="query.flowDirection != null and query.flowDirection == 1">
+            AND package_out_size > 0
+        </if>
+        <if test="query.startTimeLong != null">
+            <![CDATA[ AND report_ts > #{query.startTimeLong} ]]>
+        </if>
+        <if test="query.endTimeLong != null">
+            <![CDATA[ AND report_ts <= #{query.endTimeLong} ]]>
+        </if>
+        AND src_ip = #{query.srcIp}
+        AND dest_ip = #{query.destIp}
+        GROUP BY
+        reportTsMin
+        )
+        GROUP BY
+        reportTs
+        ORDER BY
+        reportTs ASC
+        ) t
+        WHERE
+        time IS NOT NULL
+        ORDER BY
+        time ASC
+    </select>
+
+
+    <!--查询选择下拉-接口列表-->
+    <select id="findInterfaceGroupByDevId"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisInterfaceVo">
+        SELECT
+        interface_id as interfaceId
+        FROM
+        ${tableName}
+        WHERE
+        dev_id = #{deviceId}
+        <!--        <if test="startTimeLong != null">-->
+        <!--            <![CDATA[ AND report_ts > #{startTimeLong}]]>-->
+        <!--        </if>-->
+        <!--        <if test="endTimeLong != null">-->
+        <!--            <![CDATA[ AND report_ts  <= #{endTimeLong}]]>-->
+        <!--        </if>-->
+        group by interface_id
+    </select>
+
+
+
+    <select id="getPageApplyOldDayList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisApplyVo">
+        SELECT
+        appId,
+        SUM(packageSize) AS appFlowDouble,
+        arrayStringConcat(arrayDistinct(groupArray(toString(interfaceId))), ',') AS portIds
+        FROM (
+        SELECT
+        -- 统一计算 appId，当 appSrcId = appDestId 时统计一次，否则分别统计 appSrcId 和 appDestId
+        CASE
+        WHEN appSrcId = appDestId THEN appSrcId
+        ELSE if(appSrcId!='0',appSrcId,appDestId)
+        END AS appId,
+        packageSize,
+        interfaceId
+        FROM (
+        SELECT
+        -- 原始数据中同时获取 appSrcId 和 appDestId
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        sflow_data_day AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        )
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        UNION ALL
+        SELECT
+        -- 处理 appDestId 的流量，避免遗漏
+        appDestId AS appId,
+        packageSize,
+        interfaceId
+        FROM (
+        SELECT
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        sflow_data_day AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        AND appSrcId !='0'
+        AND appDestId !='0'
+        AND appSrcId != appDestId -- 仅统计不同行的情况
+        )
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        ) AS result
+        GROUP BY appId;
+    </select>
+
+    <select id="getPageApplyOldHourList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisApplyVo">
+        SELECT
+        appId,
+        SUM(packageSize) AS appFlowDouble,
+        arrayStringConcat(arrayDistinct(groupArray(toString(interfaceId))), ',') AS portIds
+        FROM (
+        SELECT
+        -- 统一计算 appId，当 appSrcId = appDestId 时统计一次，否则分别统计 appSrcId 和 appDestId
+        CASE
+        WHEN appSrcId = appDestId THEN appSrcId
+        ELSE if(appSrcId!='0',appSrcId,appDestId)
+        END AS appId,
+        packageSize,
+        interfaceId
+        FROM (
+        SELECT
+        -- 原始数据中同时获取 appSrcId 和 appDestId
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        sflow_data_hour AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        )
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        UNION ALL
+        SELECT
+        -- 处理 appDestId 的流量，避免遗漏
+        appDestId AS appId,
+        packageSize,
+        interfaceId
+        FROM (
+        SELECT
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        sflow_data_hour AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        AND appSrcId !='0'
+        AND appDestId !='0'
+        AND appSrcId != appDestId -- 仅统计不同行的情况
+        )
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        ) AS result
+        GROUP BY appId;
+    </select>
+
+
+
+    <!--查询流量分析-源列表-->
+    <select id="getPageSourceOldHourList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as srcIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as srcIpFlowDouble,
+        </if>
+        arrayStringConcat(arrayDistinct(groupArray(toString(s.interface_id))), ',') AS portIds,
+        s.src_ip as srcIp
+        FROM
+        sflow_data_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        group by
+        s.src_ip
+    </select>
+
+    <select id="findIpPageSourceOldHourList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as srcIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as srcIpFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(s.interface_id), ',') AS portIds,
+        s.src_ip as srcIp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        group by
+        s.src_ip
+    </select>
+
+    <select id="getPageSourceOldDayList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as srcIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as srcIpFlowDouble,
+        </if>
+        arrayStringConcat(arrayDistinct(groupArray(toString(s.interface_id))), ',') AS portIds,
+        s.src_ip as srcIp
+        FROM
+        sflow_data_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        group by
+        s.src_ip
+    </select>
+
+
+    <select id="findIpPageSourceOldDayList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisSourceVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as srcIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as srcIpFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(s.interface_id), ',') AS portIds,
+        s.src_ip as srcIp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        group by
+        s.src_ip
+    </select>
+
+
+    <!--查询流量分析-目标列表-->
+    <select id="getPageDestOldHourList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as destIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as destIpFlowDouble,
+        </if>
+        arrayStringConcat(arrayDistinct(groupArray(toString(s.interface_id))), ',') AS portIds,
+        s.dest_ip as destIp
+        FROM
+        sflow_data_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        group by
+        s.dest_ip
+    </select>
+
+    <select id="findIpPageDestOldHourList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as destIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as destIpFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(s.interface_id), ',') AS portIds,
+        s.dest_ip as destIp
+        FROM
+        sflow_data_ip_hour AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        group by
+        s.dest_ip
+    </select>
+
+    <!--查询流量分析-目标列表-->
+    <select id="getPageDestOldDayList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as destIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as destIpFlowDouble,
+        </if>
+        arrayStringConcat(arrayDistinct(groupArray(toString(s.interface_id))), ',') AS portIds,
+        s.dest_ip as destIp
+        FROM
+        sflow_data_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        group by
+        s.dest_ip
+    </select>
+
+    <select id="findIpPageDestOldDayList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDestVo">
+        SELECT
+        <if test="flowDirection != null and flowDirection == 0">
+            SUM(s.package_in_size) as destIpFlowDouble,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            SUM(s.package_out_size) as destIpFlowDouble,
+        </if>
+        arrayStringConcat(groupUniqArray(s.interface_id), ',') AS portIds,
+        s.dest_ip as destIp
+        FROM
+        sflow_data_ip_day AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            and  s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        group by
+        s.dest_ip
+    </select>
+
+
+
+    <!--查询流量分析-会话列表-->
+    <select id="getPageDialogOldHourList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        srcIp,
+        destIp,
+        SUM(packageSize) AS dialogFlowDouble,
+        arrayStringConcat(arrayDistinct(groupArray(appSrcId)), ',') AS srcAppIds,
+        arrayStringConcat(arrayDistinct(groupArray(appDestId)), ',') AS destAppIds,
+        arrayStringConcat(arrayDistinct(groupArray(toString(interfaceId))), ',') AS portIds
+        FROM (
+        SELECT
+        srcIp,
+        destIp,
+        interfaceId,
+        packageSize,
+        appSrcId,
+        appDestId
+        FROM (
+        SELECT
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId ,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        s.src_ip AS srcIp,
+        s.dest_ip AS destIp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        sflow_data_hour AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldHour}]]>
+        </if>
+        <if test="endTimeLongOldHour != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldHour}]]>
+        </if>
+        ) AS processedData
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        ) AS finalData
+        GROUP BY
+        srcIp,
+        destIp;
+
+    </select>
+
+    <!--查询流量分析-会话列表-->
+    <select id="getPageDialogOldDayList"  resultType="com.wdkj.plugs.model.vo.FlowAnalysisDialogVo">
+        SELECT
+        srcIp,
+        destIp,
+        SUM(packageSize) AS dialogFlowDouble,
+        arrayStringConcat(arrayDistinct(groupArray(appSrcId)), ',') AS srcAppIds,
+        arrayStringConcat(arrayDistinct(groupArray(appDestId)), ',') AS destAppIds,
+        arrayStringConcat(arrayDistinct(groupArray(toString(interfaceId))), ',') AS portIds
+        FROM (
+        SELECT
+        srcIp,
+        destIp,
+        interfaceId,
+        packageSize,
+        appSrcId,
+        appDestId
+        FROM (
+        SELECT
+        <![CDATA[ if(app_src.parent_id != '' AND app_src.last_ip_min <= s.last_src_ip_val AND app_src.last_ip_max >= s.last_src_ip_val, app_src.parent_id, '0') AS appSrcId ,]]>
+        <![CDATA[ if(app_dest.parent_id != '' AND app_dest.last_ip_min <= s.last_dest_ip_val AND app_dest.last_ip_max >= s.last_dest_ip_val, app_dest.parent_id, '0') AS appDestId,]]>
+        s.src_ip AS srcIp,
+        s.dest_ip AS destIp,
+        <if test="flowDirection != null and flowDirection == 0">
+            s.package_in_size AS packageSize,
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            s.package_out_size AS packageSize,
+        </if>
+        s.interface_id AS interfaceId,
+        s.report_ts as reportTs,
+        s.src_port as srcPort,
+        s.dest_port as destPort,
+        s.protocol as protocol,
+        s.source as source,
+        s.dscp as dscp
+        FROM
+        sflow_data_day AS s
+        LEFT JOIN application_mapping_expanded AS app_src
+        ON s.src_ip_prefix = app_src.ip_prefix AND s.src_port = app_src.port
+        LEFT JOIN application_mapping_expanded AS app_dest
+        ON s.dest_ip_prefix = app_dest.ip_prefix AND s.dest_port = app_dest.port
+        WHERE
+        s.dev_id = #{deviceId}
+        <if test="interfaceId != null">
+            AND s.interface_id = #{interfaceId}
+        </if>
+        <if test="flowDirection != null and flowDirection == 0">
+            AND s.package_in_size > 0
+        </if>
+        <if test="flowDirection != null and flowDirection == 1">
+            AND s.package_out_size > 0
+        </if>
+        <if test="startTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts > #{startTimeLongOldDay}]]>
+        </if>
+        <if test="endTimeLongOldDay != null">
+            <![CDATA[ AND s.report_ts <= #{endTimeLongOldDay}]]>
+        </if>
+        ) AS processedData
+        group by
+        appSrcId,
+        appDestId,
+        packageSize,
+        interfaceId,
+        reportTs ,
+        srcIp,
+        destIp,
+        srcPort,
+        destPort,
+        protocol,
+        source,
+        dscp
+        ) AS finalData
+        GROUP BY
+        srcIp,
+        destIp;
+
+    </select>
+
+
+    <select id="getExistSflowDataApply"  resultType="com.wdkj.plugs.model.vo.SflowDataVo">
+        SELECT
+        s.src_ip as srcIp,
+        s.dest_ip as destIp,
+        s.dev_id as devId
+        FROM
+        ${tableName} AS s
+        WHERE
+        s.dev_id = #{deviceId}
+        and
+        (
+        s.app_id_source in
+        <foreach collection="applyIds" item="applyId" index="" open="(" separator="," close=")">
+            #{applyId}
+        </foreach>
+        or
+        s.app_id_dest in
+        <foreach collection="applyIds" item="applyId" index="" open="(" separator="," close=")">
+            #{applyId}
+        </foreach>
+        )
+        limit 1
+    </select>
+</mapper>

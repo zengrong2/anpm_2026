@@ -1,0 +1,37 @@
+package com.wdkj.plugs.alarm.degradation.path.service.impl;
+
+import com.wdkj.plugs.core.resttemplate.AbstractCustomRestTemplate;
+import com.wdkj.plugs.model.vo.device.NodeIpDeviceName;
+import com.wdkj.plugs.utils.enu.TrendUrlEnum;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * @author 郑兴泉 956607644@qq.com
+ * @data 2023/4/11
+ * 描述：
+ */
+@Component
+public class TrendAnalysisRestTemplateAware extends AbstractCustomRestTemplate<NodeIpDeviceName> {
+
+    protected static final Logger logger = LoggerFactory.getLogger(TrendAnalysisRestTemplateAware.class);
+
+
+    public List<NodeIpDeviceName> postBatch(Object queryParam) {
+        String url = TrendUrlEnum.DEVICE_NAME_URL_BATCH.getUrl();
+        return batchPost(queryParam, url);
+    }
+
+    public NodeIpDeviceName postOne(Object queryParam) {
+        String url = TrendUrlEnum.DEVICE_NAME_URL_ONE_2.getUrl();
+        return post(queryParam, url);
+    }
+
+    public NodeIpDeviceName postVirtualNode(Object queryParam) {
+        String url = TrendUrlEnum.VIRTUAL_HOST_NODE_URL.getUrl();
+        return post(queryParam, url);
+    }
+}

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.devicediscover.dao.DeviceFactoryDao">
+
+    <sql id="baseData">
+            id,
+            oid,
+            "name",
+            builtin,
+            show_code as showCode,
+            fn_key as "fnKey"
+    </sql>
+    <!--  分页查询  -->
+    <select id="list" resultType="com.wdkj.plugs.model.po.device.DeviceFactory">
+        select
+        <include refid="baseData"/>
+        from device_factory
+        <where>
+            <if test="keyWord != null and keyWord != ''">
+                (
+                oid like CONCAT('%',#{keyWord},'%') or
+                "name" like CONCAT('%',#{keyWord},'%')
+                )
+            </if>
+        </where>
+        order BY id desc
+    </select>
+    <!--  新增  -->
+    <insert id="add" parameterType="com.wdkj.plugs.model.po.device.DeviceFactory" useGeneratedKeys="true"
+            keyProperty="id" keyColumn="id">
+        insert into device_factory ( oid, "name",show_code ) values ( #{oid},#{name},#{showCode})
+    </insert>
+    <!--  修改  -->
+    <update id="update">
+        update "device_factory" SET name = #{deviceFactory.name}, oid = #{deviceFactory.oid} , show_code = #{deviceFactory.showCode} where id = #{deviceFactory.id}
+    </update>
+    <!--  删除  -->
+    <delete id="delete" parameterType="java.lang.Integer">
+        delete from "device_factory" WHERE
+        "id" in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+    <!-- 根据id获取数据 -->
+    <select id="getById" resultType="com.wdkj.plugs.model.po.device.DeviceFactory">
+        SELECT
+        <include refid="baseData"/>
+        from device_factory
+        where id = #{id}
+    </select>
+    <!-- 检查是否有重复的名称、oid -->
+    <select id="getByNameAndOid" resultType="Integer">
+        select count(*) from device_factory
+        <where>
+            <if test="oid != null and oid != ''">
+                and oid = #{oid}
+            </if>
+            <if test="name != null and name != ''">
+                and "name" = #{name}
+            </if>
+            <if test="id != null">
+                and id != #{id}
+            </if>
+        </where>
+    </select>
+
+    <!-- 根据设备厂商id查询设备型号 -->
+    <select id="getModelById" resultType="Integer">
+        select count(*) from device_model
+        <where>
+            <if test="id != null ">
+                device_factory = #{id}
+            </if>
+        </where>
+    </select>
+
+    <!-- 根据设备厂商id查询设备 -->
+    <select id="getDeviceById" resultType="Integer">
+        select count(*) from device
+        <where>
+            <if test="id != null ">
+                factory = #{id}
+            </if>
+        </where>
+    </select>
+    <!--  查询列表  -->
+    <select id="queryList" resultType="com.wdkj.plugs.model.po.device.DeviceFactory">
+        select
+        <include refid="baseData"/>
+        from device_factory order BY id asc
+    </select>
+    <select id="checkBuiltIn" resultType="java.lang.Boolean">
+        SELECT CASE WHEN builtin = 1 THEN TRUE ELSE FALSE END AS result
+        FROM device_factory
+        WHERE id = #{factoryId};
+    </select>
+    <select id="getByCode" resultType="java.lang.Integer">
+        select count(*) from device_factory
+        <where>
+            <if test="showCode != null and showCode != ''">
+                and "show_code" = #{showCode}
+            </if>
+            <if test="id != null">
+                and id != #{id}
+            </if>
+        </where>
+    </select>
+    <select id="getFactoryOidByOid" resultType="java.lang.Integer">
+        select count(*) from device_factory
+        <where>
+            <if test="oid != null and oid != ''">
+                and "oid" = #{oid}
+            </if>
+            <if test="id != null">
+                and id != #{id}
+            </if>
+        </where>
+    </select>
+    <select id="getOidOidCountByOid" resultType="java.lang.Integer">
+        select count(*) from snmp_oid
+        <where>
+            <if test="oid != null and oid != ''">
+                and "oid" = #{oid}
+            </if>
+            <if test="id != null">
+                and id != #{id}
+            </if>
+        </where>
+    </select>
+    <select id="getModelOidCountByOid" resultType="java.lang.Integer">
+        select count(*) from device_model
+        <where>
+            <if test="oid != null and oid != ''">
+                and "oid" = #{oid}
+            </if>
+            <if test="id != null">
+                and id != #{id}
+            </if>
+        </where>
+    </select>
+    <select id="getOidById" resultType="java.lang.Integer">
+        select count(1) from snmp_oid where factory = #{factoryId} and del_flag = 0
+    </select>
+</mapper>

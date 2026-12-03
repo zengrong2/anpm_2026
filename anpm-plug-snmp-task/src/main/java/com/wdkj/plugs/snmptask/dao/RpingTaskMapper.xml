@@ -1,0 +1,640 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.snmptask.dao.IRpingTaskDao" >
+
+
+    <!-- 查询rping任务列表 -->
+  <select id="queryRpingTasklist" resultType="com.wdkj.plugs.model.vo.VRingVo">
+
+    SELECT rt.task_id       taskId,
+           rt.task_code     taskCode,
+           sg.name          getherName,
+           sg.code  getherCode,
+           sg.status sgStatus,
+           d.maintain_level maintainLevel,
+           snmp.sysname     sysName,
+           d.device_name    deviceName,
+           d.device_ip      deviceIp,
+           rt.org_id        orgId,
+          (SELECT string_agg(t.name,',') FROM group_info t where t.id = any (string_to_array (d.group_ids,',')) ) groupNames,
+           rt.show_local_ip showLocalIp,
+           rt.show_peer_ip  showPeerIp,
+           rt.dial_interval dialInterval,
+           rt.packet_num packetNum,
+           rt.packet_size packetSize,
+           rt.timeout,
+           rt.vpn_instance vpnInstance,
+           rt.task_state    taskState,
+           rt.error_status  errorStatus,
+           org.org_name orgName ,
+	       rt.repeat_snmp_no repeatSnmpNo
+      FROM rping_task rt
+ LEFT JOIN device d ON rt.dev_id = d.id
+ LEFT JOIN sys_gether sg ON rt.gether_id = sg.id
+ LEFT JOIN snmp_dev_base_info snmp ON d.ID = snmp.dev_id
+ LEFT JOIN sys_org org ON org.id = rt.org_id
+     WHERE rt.task_state != 0
+       AND d.del_flag = 0
+      <if test="query.orgIds != null and query.orgIds.size() > 0">
+        and rt.org_id in
+              <foreach collection="query.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+              </foreach>
+      </if>
+      <if test="query.maintainLevel != null">
+        and d.maintain_level =#{query.maintainLevel}
+      </if>
+      <if test="query.taskState != null">
+        <choose>
+          <!-- 当taskState=4时，查询状态为1且error_status不为0的任务 -->
+          <when test="query.taskState == 4">
+            and rt.task_state = 1 and rt.error_status != 0
+          </when>
+          <!-- 其他状态正常查询 -->
+          <otherwise>
+            and rt.task_state = #{query.taskState}
+          </otherwise>
+        </choose>
+      </if>
+      <if test="query.getherId != null">
+       and rt.gether_id = #{query.getherId}
+      </if>
+      <if test="query.groupIds != null and query.groupIds.size > 0">
+          and
+            <foreach collection="query.groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+              #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+      </if>
+        <if test="query.queryKeyWords != null and query.queryKeyWords != ''">
+           and (
+               d.show_device_ip like CONCAT('%',#{query.queryKeyWords},'%')
+               or d.device_name like CONCAT('%',#{query.queryKeyWords},'%')
+               or snmp.sysname like CONCAT('%',#{query.queryKeyWords},'%')
+               or rt.show_local_ip like CONCAT('%',#{query.queryKeyWords},'%')
+               or rt.show_peer_ip  like CONCAT('%',#{query.queryKeyWords},'%')
+           )
+        </if>
+        ORDER BY rt.task_id DESC
+    </select>
+
+    <!-- 查询rping拨测周期配置 -->
+    <select id="queryDialInterval" resultType="com.alibaba.fastjson.JSONObject">
+        SELECT "value",lable FROM sys_dict WHERE "type" = 'rping_task_frequency'
+    </select>
+
+    <!-- 查询最大id -->
+      <select id="queryMaxId" resultType="string">
+          SELECT task_code code
+          FROM rping_task
+          WHERE DATE_TRUNC('day', create_time) = CURRENT_DATE
+          ORDER BY task_id DESC
+          LIMIT 1
+      </select>
+
+    <!-- 查询任务编码是否已存在 -->
+    <select id="queryTaskCodeIsExists" resultType="Integer">
+        select count(1) from rping_task where task_code = #{taskCode}
+    </select>
+
+    <!-- 查询rping任务命令 -->
+    <select id="queryRpingCmd" resultType="com.wdkj.plugs.model.vo.VRingCmd">
+        SELECT
+            factory factoryId,
+            model modelId,
+            ipv4_cmd ipv4Cmd,
+            ipv6_cmd ipv6Cmd,
+            vpn_arg vpnArg,
+            time_rate timeRate,
+            packet_size_arg packetSizeArg,
+            rs_format rsFormat
+        FROM rping_cmd
+        WHERE 1=1
+        <if test="flag == 1 ">
+            <choose>
+                <when test="factoryId != null and modelId != null">
+
+                AND (
+                    (factory = #{factoryId} AND model = #{modelId}) OR      -- 精确匹配
+                    (factory = #{factoryId} AND model = 0) OR               -- 厂商默认
+                    (factory = 0 AND model = 0)                             -- 全局默认
+                )
+                ORDER BY
+                    CASE
+                        WHEN factory = #{factoryId} AND model = #{modelId} THEN 1
+                        WHEN factory = #{factoryId} AND model = 0 THEN 2
+                        WHEN factory = 0 AND model = 0 THEN 3
+                        ELSE 4
+                    END
+                </when>
+            <when test="factoryId != null">
+                -- 只有厂商ID时，只按厂商匹配
+                AND (
+                    (factory = #{factoryId} AND model = 0) OR               -- 厂商默认
+                    (factory = 0 AND model = 0)                             -- 全局默认
+                )
+                ORDER BY
+                    CASE
+                        WHEN factory = #{factoryId} AND model = 0 THEN 1
+                        WHEN factory = 0 AND model = 0 THEN 2
+                        ELSE 3
+                    END
+            </when>
+            <otherwise>
+                -- 参数都为空时，只取全局默认
+                AND factory = 0 AND model = 0
+            </otherwise>
+            </choose>
+        LIMIT 1
+        </if>
+
+    </select>
+
+    <select id="queryRpingTaskById" resultType="com.wdkj.plugs.model.po.RpingTask">
+        SELECT rt.task_id       taskId,
+               rt.task_code     taskCode,
+               rt.org_id        orgId,
+               rt.gether_id     getherId,
+               d.maintain_level maintainLevel,
+               d.device_name    deviceName,
+               d.factory        factoryId,
+               d.model_id       modelId,
+               d.id             deviceId,
+               d.device_ip      deviceIp,
+               d.group_ids      groupIds,
+               d.device_type    deviceType,
+               d.ts_voucher_id  tsVoucherId,
+               rt.cmd_param     cmdParam,
+               rt.show_local_ip showLocalIp,
+               rt.show_peer_ip  showPeerIp,
+               rt.dial_interval dialInterval,
+               rt.packet_num    packetNum,
+               rt.packet_size   packetSize,
+               rt.timeout       timeout,
+               rt.vpn_instance  vpnInstance,
+               rt.rs_format rsFormat,
+               snmp.sysname     sysName,
+               d.show_device_model showDeviceModel
+        FROM rping_task rt
+   LEFT JOIN device d
+          ON rt.dev_id = d.id
+   LEFT JOIN snmp_dev_base_info snmp ON d.ID = snmp.dev_id
+       WHERE rt.task_id = #{taskId}
+
+    </select>
+
+    <!-- 批量更新任务状态 -->
+    <update id="updateRpingTaskState">
+        UPDATE rping_task
+           SET task_state = #{taskState}
+         WHERE task_id IN
+        <foreach collection="taskIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 单条插入 -->
+    <insert id="insertRpingTask" parameterType="com.wdkj.plugs.model.po.RpingTask" useGeneratedKeys="true" keyProperty="taskId">
+        INSERT INTO rping_task (
+            task_code,
+            org_id,
+            gether_id,
+            dev_id,
+            cmd_param,
+            local_ip,
+            show_local_ip,
+            peer_ip,
+            show_peer_ip,
+            dial_interval,
+            packet_num,
+            packet_size,
+            timeout,
+            vpn_instance,
+            task_state,
+            create_time,
+            rs_format,
+            creator_id
+        ) VALUES (
+                     #{taskCode},
+                     #{orgId},
+                     #{getherId},
+                     #{deviceId},
+                     #{cmdParam},
+                     #{localIp},
+                     #{showLocalIp},
+                     #{peerIp},
+                     #{showPeerIp},
+                     #{dialInterval},
+                     #{packetNum},
+                     #{packetSize},
+                     #{timeout},
+                     #{vpnInstance},
+                     #{taskState},
+                     #{createTime},
+                     #{rsFormat},
+                     #{creatorId}
+                 )
+    </insert>
+
+    <!-- 批量插入 -->
+    <insert id="batchInsertRpingTask" parameterType="java.util.List">
+        INSERT INTO rping_task (
+        task_code, org_id, gether_id, dev_id, cmd_param,
+        local_ip, show_local_ip, peer_ip, show_peer_ip,
+        dial_interval, packet_num, packet_size, timeout,
+        vpn_instance, task_state, create_time,rs_format, creator_id
+    ) VALUES
+    <foreach collection="list" item="item" separator=",">
+        (
+            #{item.taskCode},
+            #{item.orgId},
+            #{item.getherId},
+            #{item.deviceId},
+            #{item.cmdParam},
+            #{item.localIp},
+            #{item.showLocalIp},
+            #{item.peerIp},
+            #{item.showPeerIp},
+            #{item.dialInterval},
+            #{item.packetNum},
+            #{item.packetSize},
+            #{item.timeout},
+            #{item.vpnInstance},
+            #{item.taskState},
+            #{item.createTime},
+            #{item.rsFormat},
+            #{item.creatorId}
+        )
+    </foreach>
+    </insert>
+
+    <!-- 根据task_id更新 -->
+    <update id="updateRpingTaskById" parameterType="com.wdkj.plugs.model.po.RpingTask">
+        UPDATE rping_task
+    <set>
+
+        <if test="cmdParam != null and cmdParam != ''">
+            cmd_param = #{cmdParam},
+        </if>
+       <!-- <if test="localIp != null and localIp != ''">
+            local_ip = #{localIp},
+        </if>
+        <if test="showLocalIp != null and showLocalIp != ''">
+            show_local_ip = #{showLocalIp},
+        </if>
+        <if test="peerIp != null and peerIp != ''">
+            peer_ip = #{peerIp},
+        </if>
+        <if test="showPeerIp != null and showPeerIp != ''">
+            show_peer_ip = #{showPeerIp},
+        </if>-->
+        <!--<if test="dialInterval != null">
+            dial_interval = #{dialInterval},
+        </if>-->
+        <if test="packetNum != null">
+            packet_num = #{packetNum},
+        </if>
+        <if test="packetSize != null">
+            packet_size = #{packetSize},
+        </if>
+        <if test="timeout != null">
+            timeout = #{timeout},
+        </if>
+        <if test="vpnInstance != null">
+            vpn_instance = #{vpnInstance},
+        </if>
+        <if test="rsFormat != null">
+            rs_format =#{rsFormat},
+        </if>
+
+    </set>
+    WHERE task_id = #{taskId}
+    </update>
+    <!-- 批量更新 -->
+    <update id="batchUpdateRpingTask" parameterType="java.util.List">
+        <foreach collection="list" item="task" index="index" separator=";">
+            UPDATE rping_task
+        <set>
+            <if test="task.cmdParam != null and task.cmdParam != ''">
+                cmd_param = #{task.cmdParam},
+            </if>
+            <if test="task.packetNum != null">
+                packet_num = #{task.packetNum},
+            </if>
+            <if test="task.packetSize != null">
+                packet_size = #{task.packetSize},
+            </if>
+            <if test="task.timeout != null">
+                timeout = #{task.timeout},
+            </if>
+            <if test="task.vpnInstance != null">
+                vpn_instance = #{task.vpnInstance},
+            </if>
+            <if test="task.rsFormat != null">
+                rs_format =#{task.rsFormat},
+            </if>
+        </set>
+        WHERE task_id = #{task.taskId}
+        </foreach>
+    </update>
+
+    <!-- 检查唯一性 -->
+    <select id="checkUnique" resultType="Integer" parameterType="com.wdkj.plugs.model.po.RpingTask">
+        SELECT COUNT(1)
+          FROM rping_task T
+         WHERE t.task_state != 0
+          AND T.gether_id = #{getherId}
+          AND T.dev_id =#{deviceId}
+          AND T.local_ip = #{localIp}
+          AND T.peer_ip = #{peerIp}
+        <if test="taskId != null">
+          AND T.task_id != #{taskId}
+        </if>
+    </select>
+
+    <!-- 查询设备接口ip列表 -->
+    <select id="queryDeviceIpList" resultType="java.lang.String">
+        SELECT DISTINCT if_ip FROM snmp_dev_port WHERE dev_id = #{deviceId} AND if_ip IS NOT NULL
+    </select>
+
+    <!-- 查询rping拨测周期 -->
+    <select id="getDict" resultType="com.alibaba.fastjson.JSONObject">
+        select  * from sys_dict where "type"=#{type}  order by sort
+    </select>
+
+    <!-- 查询中继id -->
+    <select id="querySnmpRepeatIdList" resultType="java.lang.Integer">
+        SELECT id snmpRepeatId from snmp_repeat
+        where delete_flag = 0 and  rping_id in
+         <foreach collection="taskIds" item="id" open="(" separator="," close=")">
+             #{id}
+         </foreach>
+    </select>
+
+
+    <!-- 查询存在中继的rpingid -->
+    <select id="queryTaskIdList" resultType="java.lang.Integer">
+        SELECT rping_id rpingId from snmp_repeat
+        where delete_flag = 0 and  rping_id in
+         <foreach collection="taskIds" item="id" open="(" separator="," close=")">
+             #{id}
+         </foreach>
+    </select>
+
+
+    <!-- 批量更新中继状态 -->
+    <update id="updateSnmpRepeatState" >
+        update snmp_repeat  set
+      <if test="state == 3">
+          delete_flag = 1,
+      </if>
+        status = #{state}
+        where id IN
+        <foreach collection="snmpRepeatIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 专线清空中继关联 -->
+    <update id="updateSpecialBysnmpIds">
+        update special_data set
+        snmp_repeat_code=null,
+        snmp_repeat_id=null,
+        state = (
+        CASE WHEN (display_id is null and dial_config_id is null ) THEN 0 ELSE state END
+        )
+        where snmp_repeat_id in
+        <foreach close=")" collection="snmpRepeatIds" index="" item="id" open="(" separator=",">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 批量更新专线状态 -->
+    <update id="updateSpecialState">
+        update special_data set state = #{state}
+        where snmp_repeat_id in
+            <foreach close=")" collection="snmpRepeatIds" index="" item="id" open="(" separator=",">
+                #{id}
+            </foreach>
+    </update>
+
+    <!-- 物理拓扑删除中继关联 -->
+    <delete id="deletePhyLinkData">
+        DELETE FROM phy_link_data
+        WHERE route_id IN (
+        SELECT t1.biz_data_id
+        FROM engine_route t1
+        INNER JOIN snmp_repeat t2 ON t1.biz_data_id = t2.id
+        WHERE t1.id IN
+        <foreach collection="snmpRepeatIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        )
+    </delete>
+
+    <!-- 事件处理信息 -->
+    <insert id="batchInsertOperatorMessage">
+        insert into engine_operator_message ("type",info,send_type,send_queue_name,send_count,status,confirm_flag,
+            task_id,operator_time,send_time,task_type)
+            values
+            <foreach collection="operatorMessages" item="operatorMessage" separator=",">
+                ( #{operatorMessage.type},#{operatorMessage.info},#{operatorMessage.sendType},#{operatorMessage.sendQueueName},
+                #{operatorMessage.sendCount},#{operatorMessage.status},#{operatorMessage.confirmFlag},#{operatorMessage.taskId},
+                #{operatorMessage.operatorTime},#{operatorMessage.sendTime},#{operatorMessage.taskType})
+            </foreach>
+    </insert>
+
+    <!-- 根据名称查询用户权限范围组织 -->
+    <select id="queryOrgByName" resultType="com.wdkj.plugs.core.model.po.Org">
+        select id,org_name as orgName ,org_alias orgAlias,org_code orgCode from sys_org
+        where org_name=#{name} and is_delete=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and id in
+            <foreach collection="orgIds" item="orgId" open="(" close=")" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+    <!-- 根据采集器code查询采集器 -->
+    <select id="queryGetherByCodeOrg" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.id,
+        sc.code,
+        sc.name
+        from sys_gether sc
+        where 1=1
+            and #{orgId} = any(string_to_array(sc.authorized_org_ids, ','))
+            and sc.code = #{getherCode}
+    </select>
+
+    <!--  根据设备ip、采集器查询设备  -->
+    <select id="queryDeviceByIpGet" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT
+            dev.id,
+            dev.device_ip deviceIp,
+            dev.factory,
+            dev.device_model deviceModel,
+            dev.org_id orgId,
+            dev.gether_code getherCode,
+            dev.model_id modelId
+        FROM
+            device  dev
+        WHERE
+            dev.del_flag = 0
+          AND dev.gether_code = #{ getherCode }
+          AND dev.device_ip = #{ deviceIp }
+        limit 1
+    </select>
+
+    <!--  根据设备ip和机构查询设备  -->
+    <select id="queryDeviceByIpOrg" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT
+            dev.id,
+            dev.device_ip deviceIp,
+            dev.factory,
+            dev.device_model deviceModel,
+            dev.org_id orgId,
+            dev.gether_code getherCode,
+            dev.model_id modelId
+        FROM
+            device  dev
+        WHERE
+            dev.del_flag = 0
+          AND dev.org_id = #{ orgId }
+          AND dev.gether_code = #{ getherCode }
+          AND dev.device_ip = #{ deviceIp }
+            limit 1
+    </select>
+
+    <select id="queryRpByCon" resultType="com.wdkj.plugs.model.po.RpingTask">
+        SELECT
+            rt.task_id taskId,
+            rt.org_id orgId,
+            rt.dev_id deviceId,
+            rt.gether_id getherId,
+            rt.local_ip localIp,
+            rt.peer_ip peerIp
+        FROM rping_task rt
+        LEFT JOIN device d ON d.id = rt.dev_id
+        LEFT JOIN sys_gether sg ON sg.id = rt.gether_id
+         <where>
+             rt.task_state != 0
+              AND
+             (
+             <foreach collection="getherCodes" item="getherCode" index="index"
+                      separator=" OR ">
+                 <trim prefix="(" suffix=")" prefixOverrides="AND">
+                     sg.code = #{getherCode}
+                <if test="deviceIps != null and deviceIps[index] != null">
+                    AND d.device_ip = #{deviceIps[${index}]}
+                </if>
+                <if test="localIps != null and localIps[index] != null">
+                    AND rt.local_ip = #{localIps[${index}]}
+                </if>
+                <if test="peerIps != null and peerIps[index] != null">
+                    AND rt.peer_ip = #{peerIps[${index}]}
+                </if>
+                 </trim>
+             </foreach>
+             )
+         </where>
+
+    </select>
+
+
+    <!-- 查询设备限制任务数量 -->
+    <select id="queryDeviceRpingLimitNum" resultType="java.lang.Integer">
+        SELECT "value" val  FROM "sys_data_table"  where  key = 'rpingTaskNumDevice'
+    </select>
+
+    <!-- 查询单个设备已有任务数量 -->
+    <select id="queryDeviceRpingNumById" resultType="java.lang.Integer">
+        SELECT COUNT( rt.task_id ) num
+          FROM rping_task rt
+        WHERE rt.task_state != 0
+          AND rt.dev_id  = #{deviceId}
+    </select>
+    <!-- 查询多个设备已有任务数量 -->
+    <select id="queryDeviceRpingNumByIps" resultType="java.util.Map">
+        SELECT
+            CONCAT(rt.gether_id, dev.device_ip) deviceIp,
+            COUNT( rt.task_id ) num
+        FROM rping_task rt
+   LEFT JOIN device dev ON rt.dev_id = dev.id
+       WHERE rt.task_state != 0
+         AND dev.del_flag = 0
+         AND dev.device_ip IN
+        <foreach collection="deviceIps" item="deviceIp" index="index"
+                 open="(" separator="," close=")">
+            #{deviceIp}
+        </foreach>
+        GROUP BY dev.device_ip,rt.gether_id
+    </select>
+
+    <select id="getMsgConfigCon" resultType="map">
+        SELECT id,
+               snmp_task_ids 	as	"snmpTaskIds"
+        FROM message_config_condition
+        WHERE #{id} = any (string_to_array(snmp_task_ids,','))
+    </select>
+
+      <update id="updateMsgConById">
+          update message_config_condition
+          set snmp_task_ids=#{snmpTaskIds}
+          WHERE id = #{id}
+      </update>
+
+    <delete id="deleteMsgConById">
+        delete from message_config_condition WHERE id = #{id}
+    </delete>
+
+    <insert id="insert" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.RpingTaskImportDataRecordPO"
+            useGeneratedKeys="true">
+        insert into sys_dial_config_import_data_record (
+    content , expired_time ) values (
+    #{record.content} , #{record.expiredTime} )
+
+    </insert>
+
+      <delete id="deleteByPrimaryKey">
+          delete
+        from sys_dial_config_import_data_record
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+      </delete>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.RpingTaskImportDataRecordPO">
+        <id column="id" property="id"/>
+        <result column="content" property="content"/>
+        <result column="expired_time" property="expiredTime"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, content, expired_time
+    </sql>
+       <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+           select
+        <include refid="Base_Column_List"/>
+        from sys_dial_config_import_data_record
+        where id = #{id}
+       </select>
+
+    <select id="selectSpecialDataAllByRepeatIds" resultType="java.lang.Integer">
+        select count(id) from special_data
+        <where>
+            delete_flag = 0
+            <if test="ids != null and ids.size() &gt; 0">
+                and snmp_repeat_id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+</mapper>

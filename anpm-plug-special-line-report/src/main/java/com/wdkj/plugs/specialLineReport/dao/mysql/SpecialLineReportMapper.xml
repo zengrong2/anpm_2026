@@ -1,0 +1,709 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.specialLineReport.dao.mysql.SpecialLineReportDao">
+
+    <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.SpecialLineReportQuery" resultType="com.wdkj.plugs.model.vo.SpecialLineReportVo">
+        SELECT
+        slr."id",
+        slr."name" ,
+        slr."org_id" as orgId,
+        slr."start_time" as startTimeDate,
+        slr."end_time" as endTimeDate,
+        slr."group_ids" as groupIds,
+        slr."generate_time" as generateTimeDate,
+        slr."file_size" as fileSize,
+        slr."status" ,
+        slr."type" ,
+        slr."customer_name" as customerName,
+        slr."report_provider" as reportProvider,
+        slr."file_name" as fileName,
+        so.org_name as orgName,
+        slr.progress_val as progressVal,
+        slr.progress_percentage as progressPercentage,
+        slr.statistical_dimension as statisticalDimension,
+        slr.quarterly_name as quarterlyName
+        from special_line_report slr
+        left join sys_org so on so.id = slr.org_id
+        where
+            1=1
+            <if test="query.type != null">
+                AND  slr."type" = #{query.type}
+            </if>
+            <if test="query.keyWord != null and query.keyWord != ''">
+                AND (
+                slr."name" like CONCAT('%',#{query.keyWord},'%')
+                )
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                <![CDATA[ AND #{query.startTime} <= to_char( slr.generate_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[ AND #{query.endTime} >= to_char( slr.generate_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+            </if>
+            <if test="query.statisticalDimensions != null and query.statisticalDimensions.size() > 0">
+                and
+                <foreach collection="query.statisticalDimensions" item="statisticalDimension" index="" open="(" separator="or" close=")">
+                    #{statisticalDimension} = any (string_to_array(slr.statistical_dimension,','))
+                </foreach>
+            </if>
+        <choose>
+            <when test="query.fieldName!=null and query.orderBy!=null and query.fieldName!='' and query.orderBy!=''">
+                order by ${query.fieldName} ${query.orderBy} NULLS LAST
+            </when>
+            <otherwise>
+                ORDER BY slr.create_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="findProgressBarlist" parameterType="com.wdkj.plugs.model.bo.SpecialLineReportQuery" resultType="com.wdkj.plugs.model.vo.SpecialLineReportVo">
+        SELECT
+        slr."id",
+        slr.progress_val as progressVal,
+        slr.progress_percentage as progressPercentage,
+        slr."status",
+        slr."generate_time" as generateTimeDate,
+        slr."file_size" as fileSize,
+        slr."file_name" as fileName
+        from special_line_report slr
+        left join sys_org so on so.id = slr.org_id
+        where
+        1=1
+        <if test="query.type != null">
+            AND  slr."type" = #{query.type}
+        </if>
+        <if test="query.keyWord != null and query.keyWord != ''">
+            AND (
+            slr."name" like CONCAT('%',#{query.keyWord},'%')
+            )
+        </if>
+        <if test="query.startTime != null and query.startTime != ''">
+            <![CDATA[ AND #{query.startTime} <= to_char( slr.generate_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+        </if>
+        <if test="query.endTime != null and query.endTime != ''">
+            <![CDATA[ AND #{query.endTime} >= to_char( slr.generate_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+        </if>
+        <if test="query.statisticalDimensions != null and query.statisticalDimensions.size() > 0">
+            and
+            <foreach collection="query.statisticalDimensions" item="statisticalDimension" index="" open="(" separator="or" close=")">
+                #{statisticalDimension} = any (string_to_array(slr.statistical_dimension,','))
+            </foreach>
+        </if>
+        <if test="query.idsInt != null and query.idsInt.size() > 0">
+            and slr."id" in
+            <foreach close=")" collection="query.idsInt" index="" item="id" open="(" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        ORDER BY slr.create_time desc
+    </select>
+
+    <select id="findSpecialLineReportByIds" resultType="com.wdkj.plugs.model.vo.SpecialLineReportVo">
+        SELECT
+        slr."id",
+        slr."name" ,
+        slr."org_id" as orgId,
+        slr."start_time" as startTime,
+        slr."end_time" as endTime,
+        slr."group_ids" as groupIds,
+        slr."file_size" as fileSize,
+        slr."status" ,
+        slr."type" ,
+        slr."customer_name" as customerName,
+        slr."report_provider" as reportProvider,
+        slr."file_name" as fileName,
+        slr."file_time_stamp" as fileTimeStamp
+        from special_line_report slr
+        where
+        slr."id" in
+        <foreach close=")" collection="ids" index="" item="id" open="(" separator=",">
+            #{id}
+        </foreach>
+    </select>
+    <select id="findSpecialLineReport" resultType="com.wdkj.plugs.model.po.SpecialLineReport">
+        SELECT
+        slr."id",
+        slr."name" ,
+        slr."org_id" as orgId,
+        slr."start_time" as startTime,
+        slr."end_time" as endTime,
+        slr."group_ids" as groupIds,
+        slr."generate_time" as generateTimeDate,
+        slr."file_size" as fileSize,
+        slr."status" ,
+        slr."type" ,
+        slr."customer_name" as customerName,
+        slr."report_provider" as reportProvider,
+        slr."file_name" as fileName,
+        slr."file_time_stamp" as fileTimeStamp
+        from special_line_report slr
+        where
+        status=0
+        order by slr."id"
+    </select>
+    <select id="getSpecialLineReportById" resultType="com.wdkj.plugs.model.vo.SpecialLineReportVo">
+        SELECT
+        slr."id",
+        slr."name" ,
+        slr."org_id" as orgId,
+        slr."start_time" as startTime,
+        slr."end_time" as endTime,
+        slr."group_ids" as groupIds,
+        slr."generate_time" as generateTimeDate,
+        slr."file_size" as fileSize,
+        slr."status" ,
+        slr."type" ,
+        slr."customer_name" as customerName,
+        slr."report_provider" as reportProvider,
+        slr."file_name" as fileName,
+        slr."file_time_stamp" as fileTimeStamp
+        from special_line_report slr
+        where
+        slr."id" = #{id}
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.SpecialLineReport" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into special_line_report
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                name,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="startTime != null">
+                start_time,
+            </if>
+            <if test="endTime != null">
+                end_time,
+            </if>
+            <if test="groupIds != null">
+                group_ids,
+            </if>
+            <if test="generateTime != null">
+                generate_time,
+            </if>
+            <if test="fileSize != null">
+                file_size,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="type != null">
+                type,
+            </if>
+            <if test="customerName != null">
+                customer_name,
+            </if>
+            <if test="reportProvider != null">
+                report_provider,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="statisticalDimension != null">
+                statistical_dimension,
+            </if>
+            <if test="quarterlyName != null">
+                quarterly_name,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="orgId != null">
+                #{orgId},
+            </if>
+            <if test="startTime != null">
+                #{startTime},
+            </if>
+            <if test="endTime != null">
+                #{endTime},
+            </if>
+            <if test="groupIds != null">
+                #{groupIds},
+            </if>
+            <if test="generateTime != null">
+                #{generateTime},
+            </if>
+            <if test="fileSize != null">
+                #{fileSize},
+            </if>
+            <if test="status != null">
+                #{status},
+            </if>
+            <if test="type != null">
+                #{type},
+            </if>
+            <if test="customerName != null">
+                #{customerName},
+            </if>
+            <if test="reportProvider != null">
+                #{reportProvider},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+            <if test="statisticalDimension != null">
+                #{statisticalDimension},
+            </if>
+            <if test="quarterlyName != null">
+                #{quarterlyName},
+            </if>
+        </trim>
+    </insert>
+
+
+    <select id="findGroupInfo" resultType="com.wdkj.plugs.model.po.Group">
+        SELECT
+        g.id,
+        g.name
+        FROM
+        group_info g
+        where g.delete_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and g.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+    <!-- 删除 -->
+    <delete id="deleteByIds">
+        delete from special_line_report
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+
+    <update id="updateSpecialLineReportStatus">
+        update special_line_report
+        <set>
+            <if test="status != null">
+                "status" = #{status},
+            </if>
+            <if test="fileSize != null">
+                file_size = #{fileSize},
+            </if>
+            <if test="fileName != null">
+                file_name = #{fileName},
+            </if>
+            <if test="generateTime != null">
+                generate_time = #{generateTime},
+            </if>
+            <if test="fileTimeStamp != null">
+                file_time_stamp = #{fileTimeStamp},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <select id="findAddSnmpAlarmSpecialData" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select
+        sd.id,
+        sd.name,
+        sd.special_num as specialNum,
+        sd.create_time as createTime,
+        sd.special_z_ip as specialZIp,
+        sd.downstream_bandwidth as downstreamBandwidth
+        from special_data sd
+        left join special_data_r_group sdg on sdg.task_id = sd.id
+        WHERE 1=1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size() &gt; 0">
+            and sdg.group_id in
+            <foreach close=")" collection="groupIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= to_char( sd.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= to_char( sd.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+        </if>
+        order by sd.create_time desc
+    </select>
+
+    <select id="findLineAssessmentChecklistSpecialData" resultType="com.wdkj.plugs.model.vo.SpeciaInspectionReportVo">
+        select
+        sd.id,
+        sd.special_num as specialNum,
+        sd.downstream_bandwidth as downstreamBandwidth,
+        sd.dial_config_id as dialConfigId,
+        smf.interface_id as interfaceId,
+        smf.dev_id as devId
+        from special_data sd
+        left join special_data_r_group sdg on sdg.task_id = sd.id
+        left join special_match_flow smf on smf.special_id = sd.id
+        WHERE 1=1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size() &gt; 0">
+            and sdg.group_id in
+            <foreach close=")" collection="groupIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        order by sd.id desc
+    </select>
+
+    <select id="findBreakAlarmDetailsSpecialData" resultType="com.wdkj.plugs.model.vo.SpeciaInspectionReportVo">
+        select
+        sd.id,
+        sd.special_num as specialNum,
+        sd.name as specialName,
+        sd.dial_config_id as dialConfigId,
+        sd.special_z_ip as specialZIp,
+        smf.interface_id as interfaceId,
+        smf.dev_id as devId,
+        so.org_name as orgName
+        from special_data sd
+        left join special_data_r_group sdg on sdg.task_id = sd.id
+        left join special_match_flow smf on smf.special_id = sd.id
+        left join sys_org so on so.id = sd.org_id
+        WHERE 1=1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size() &gt; 0">
+            and sdg.group_id in
+            <foreach close=")" collection="groupIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        order by sd.id desc
+    </select>
+
+    <select id="findSnmpDevPortVoByOrgIdsAndGroupIds" resultType="com.wdkj.plugs.model.vo.SnmpDevPortVo">
+        select
+        P.ID,
+        d.id as "devId",
+        P.bandwidth,
+        P.if_name as ifName
+        from
+        snmp_dev_port P
+        left join device d on P.dev_id=d.id
+        where
+        d.del_flag = 0
+        and P.v4_device_id > 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="groupIds != null and groupIds.size > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        ORDER BY
+        P.if_idx ASC
+    </select>
+
+
+    <select id="getStatisticsDialConfigAlarmCount" resultType="com.wdkj.plugs.model.po.SpecialLineReportAlarmStatistics">
+        SELECT
+        bizDataId,
+        sum(breakNum) as breakCount,
+        sum(delayNum) as delayCount,
+        sum(packetNum) as packetCount
+        from(
+        SELECT
+        biz_data_id AS bizDataId,
+        COUNT(CASE WHEN alarm_type=1 THEN 1 END) AS breakNum,
+        COUNT(CASE WHEN alarm_type=2 THEN 1 END) AS delayNum,
+        COUNT(CASE WHEN alarm_type=3 THEN 1 END) AS packetNum
+        FROM engine_alarm_derive
+        WHERE clean_flag = 0
+        AND alarm_type IN (1,2,3)
+        AND data_source = 0
+        AND biz_data_id=#{dialConfigId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>
+        </if>
+        GROUP BY biz_data_id
+        UNION ALL
+        SELECT
+        biz_data_id AS bizDataId,
+        COUNT(CASE WHEN alarm_type=1 THEN 1 END) AS breakNum,
+        COUNT(CASE WHEN alarm_type=2 THEN 1 END) AS delayNum,
+        COUNT(CASE WHEN alarm_type=3 THEN 1 END) AS packetNum
+        FROM engine_alarm_derive_history
+        WHERE clean_flag = 0
+        AND alarm_type IN (1,2,3)
+        AND data_source = 0
+        AND biz_data_id=#{dialConfigId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>
+        </if>
+        GROUP BY biz_data_id
+        )tt
+        GROUP BY bizDataId
+    </select>
+    <select id="getStatisticsDialConfigNoRecoverAlarmCount" resultType="com.wdkj.plugs.model.po.SpecialLineReportAlarmStatistics">
+        SELECT
+        biz_data_id AS bizDataId,
+        COUNT(CASE WHEN alarm_type=1 THEN 1 END) AS breakCount,
+        COUNT(CASE WHEN alarm_type=2 THEN 1 END) AS delayCount,
+        COUNT(CASE WHEN alarm_type=3 THEN 1 END) AS packetCount
+        FROM engine_alarm_derive
+        WHERE clean_flag = 0
+        AND alarm_type IN (1,2,3)
+        AND data_source = 0
+        AND biz_data_id=#{dialConfigId}
+<!--        <if test="startTime != null and startTime != ''">-->
+<!--            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>-->
+<!--        </if>-->
+<!--        <if test="endTime != null and endTime != ''">-->
+<!--            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>-->
+<!--        </if>-->
+        GROUP BY biz_data_id
+    </select>
+
+    <select id="getStatisticsSnmpDevPortAlarmCount" resultType="com.wdkj.plugs.model.po.SpecialLineReportAlarmStatistics">
+        SELECT
+        bizDataId,
+        sum(intoRateNum) as intoRateCount,
+        sum(outRateNum) as outRateCount
+        from(
+        SELECT
+        biz_data_id AS bizDataId,
+        COUNT(CASE WHEN alarm_type=9 AND alarm_desc LIKE '%上行%' THEN 1 END) AS intoRateNum,
+        COUNT(CASE WHEN alarm_type=9 AND alarm_desc LIKE '%下行%' THEN 1 END) AS outRateNum
+        FROM engine_alarm_derive
+        WHERE clean_flag = 0
+        AND alarm_type =9
+        AND data_source = 5
+        AND biz_data_id=#{dialConfigId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>
+        </if>
+        GROUP BY biz_data_id
+        UNION ALL
+        SELECT
+        biz_data_id AS bizDataId,
+        COUNT(CASE WHEN alarm_type=9 AND alarm_desc LIKE '%上行%' THEN 1 END) AS intoRateNum,
+        COUNT(CASE WHEN alarm_type=9 AND alarm_desc LIKE '%下行%' THEN 1 END) AS outRateNum
+        FROM engine_alarm_derive_history
+        WHERE clean_flag = 0
+        AND alarm_type = 9
+        AND data_source = 5
+        AND biz_data_id=#{dialConfigId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>
+        </if>
+        GROUP BY biz_data_id
+        )tt
+        GROUP BY bizDataId
+    </select>
+    <select id="getStatisticsSnmpDevPortNoRecoverAlarmCount" resultType="com.wdkj.plugs.model.po.SpecialLineReportAlarmStatistics">
+        SELECT
+        biz_data_id AS bizDataId,
+        COUNT(CASE WHEN alarm_type=9 AND alarm_desc LIKE '%上行%' THEN 1 END) AS intoRateCount,
+        COUNT(CASE WHEN alarm_type=9 AND alarm_desc LIKE '%下行%' THEN 1 END) AS outRateCount
+        FROM engine_alarm_derive
+        WHERE clean_flag = 0
+        AND alarm_type =9
+        AND data_source = 5
+        AND biz_data_id=#{dialConfigId}
+<!--        <if test="startTime != null and startTime != ''">-->
+<!--            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>-->
+<!--        </if>-->
+<!--        <if test="endTime != null and endTime != ''">-->
+<!--            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>-->
+<!--        </if>-->
+        GROUP BY biz_data_id
+    </select>
+
+
+    <select id="getStatisticsHalfDuplexAlarmCount" resultType="com.wdkj.plugs.model.po.SpecialLineReportAlarmStatistics">
+        SELECT
+        bizDataId,
+        sum(halfDuplexNum) as halfDuplexCount
+        from(
+        SELECT
+        biz_data_id AS bizDataId,
+        COUNT(CASE WHEN alarm_desc LIKE '%半双工%' THEN 1 END) AS halfDuplexNum
+        FROM engine_alarm_derive
+        WHERE clean_flag = 0
+        AND alarm_type =14
+        AND data_source = 10
+        AND biz_data_id=#{interfaceId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>
+        </if>
+        GROUP BY biz_data_id
+        UNION ALL
+        SELECT
+        biz_data_id AS bizDataId,
+        COUNT(CASE WHEN alarm_desc LIKE '%半双工%' THEN 1 END) AS halfDuplexNum
+        FROM engine_alarm_derive_history
+        WHERE clean_flag = 0
+        AND alarm_type =14
+        AND data_source = 10
+        AND biz_data_id=#{interfaceId}
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>
+        </if>
+        GROUP BY biz_data_id
+        )tt
+        GROUP BY bizDataId
+    </select>
+
+
+    <select id="getStatisticsDeviceRestartAlarmCount" resultType="com.wdkj.plugs.model.po.SpecialLineReportAlarmStatistics">
+        SELECT
+        dev_id as devId,
+        count(1) as deviceRestartCount
+        FROM
+        snmp_dev_restart_log
+        WHERE
+        dev_id = #{devId}
+        and last_gether_ts>0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= restart_ts ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= restart_ts ]]>
+        </if>
+         group by dev_id
+    </select>
+    <!-- snmp_task：rate_unit：2 分钟 ，3 小时 4 天 ， rate 具体的频率数据-->
+    <select id="queryDeviceFlowGatherRate" resultType="com.wdkj.plugs.model.vo.RateVo">
+        SELECT
+        rate_unit rateUnit,rate
+        FROM snmp_task
+        WHERE
+        rate_type = #{rateType}
+        and dev_id = (SELECT id FROM snmp_dev_info where dev_id = #{devId})
+    </select>
+
+
+    <select id="findEngineAlarmDerivePOByCondition" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmDerivePO">
+        SELECT
+        bizDataId,
+        alarmStartTime,
+        recoveryTime,
+        alarmDesc
+        from(
+        SELECT
+        biz_data_id AS bizDataId,
+        alarm_start_time AS alarmStartTime,
+        recovery_time AS recoveryTime,
+        alarm_desc as alarmDesc
+        FROM
+        engine_alarm_derive
+        WHERE
+        clean_flag = 0
+        AND alarm_type = 1
+        AND data_source = 0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>
+        </if>
+        UNION ALL
+        SELECT
+        biz_data_id AS bizDataId,
+        alarm_start_time AS alarmStartTime,
+        recovery_time AS recoveryTime,
+        alarm_desc as alarmDesc
+        FROM
+        engine_alarm_derive_history
+        WHERE
+        clean_flag = 0
+        AND alarm_type = 1
+        AND data_source =0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND #{startTime} <= alarm_start_time ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND #{endTime} >= alarm_start_time ]]>
+        </if>
+        )alarm
+        order by alarmStartTime
+    </select>
+
+    <select id="getSysDialConfigLocationById" resultType="String">
+        SELECT
+        location
+        FROM sys_dial_config
+        WHERE
+        id = #{dialConfigId}
+    </select>
+
+    <select id="getSnmpDevBaseInfoById" resultType="String">
+        SELECT
+        sys_descr
+        FROM snmp_dev_base_info
+        WHERE
+        dev_id = #{devId}
+    </select>
+
+    <select id="queryPortsByDevId" resultType="com.wdkj.plugs.model.po.LineMonitoringReportPort">
+        SELECT
+        idt2.lable "runningState",
+        p.if_name "interfaceName",
+        p.if_name "name",
+        p.if_idx "index",
+        idt3.lable "type",
+        idt1.lable "adminstaus",
+        p.if_descr "descr",
+        p.bandwidth "speed",
+        p.show_if_ip "address",
+        p.net_mask "netmask",
+        p.if_alias "alias"
+        from
+        snmp_dev_port p
+        left join interface_data_table idt1 on idt1.key = 'ifAdminStatus' and idt1.value = p.manage_status
+        left join interface_data_table idt2 on idt2.key = 'ifOperStatus' and idt2.value = p.run_status
+        left join interface_data_table idt3 on idt3.key = 'ifType' and idt3.value = p.type
+        where p.v4_device_id > 0
+        and p.dev_id = #{devId}
+        order by p.if_idx asc
+    </select>
+</mapper>

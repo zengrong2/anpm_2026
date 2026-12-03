@@ -1,0 +1,731 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.nodequality.dao.mysql.INodeQualityTargetNumberDao">
+
+    <!--任务分析事件列表-->
+    <select id="getTaskEventList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "recoveryType",
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "devIp",
+        "taskType",
+        "destMac",
+        "destName",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "eventType",
+        "createTs",
+        "taskId"
+        from(
+        (
+        select
+        case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",
+        sdc.id as "taskId",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ee.type as "eventType",
+        ee.create_time "createTs"
+        from
+        engine_event ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id
+        WHERE
+        link.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+        union all(
+        select
+        case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",
+        sdc.id as "taskId",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ee.type as "eventType",
+        ee.create_time "createTs"
+        from
+        engine_event_history_dial ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id
+        WHERE
+        link.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "taskId" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getTaskEngineEventList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "recoveryType",
+        "logTracertId",
+        "status",
+        "eventCauseType",
+/*        "devIp",
+        "taskType",
+        "destMac",
+        "destName",*/
+        "dataSource",
+/*        "sourceIp",
+        "destIp",*/
+        "eventType",
+        "createTs",
+        "taskId"
+        from(
+
+        select
+       /* case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",*/
+
+        ee.ip AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        ee.biz_data_id as "taskId",
+        ee.type as "eventType",
+        ee.data_source as "dataSource",
+        ee.create_time "createTs"
+
+        /*sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName"
+        */
+        /*link.dev_ip as "devIp",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",*/
+
+        from
+        engine_event ee
+        /*LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id*/
+        WHERE
+        ee.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+    </select>
+
+
+    <select id="getTaskEngineEventHistoryList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "recoveryType",
+        "logTracertId",
+        "status",
+        "eventCauseType",
+     /*   "devIp",
+        "taskType",
+        "destMac",
+        "destName",*/
+        "dataSource",
+/*        "sourceIp",
+        "destIp",*/
+        "eventType",
+        "createTs",
+        "taskId"
+        from(
+        select
+      /*  case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",*/
+        ee.ip AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        ee.biz_data_id as "taskId",
+        ee.data_source as "dataSource",
+        /*sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",*/
+       /*
+        link.dev_ip as "devIp",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",*/
+        ee.type as "eventType",
+        ee.create_time "createTs"
+
+        from
+        engine_event_history_dial ee
+       /* LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id*/
+        WHERE
+        ee.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+    </select>
+
+
+    <select id="getTaskAlarmtList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "devIp",
+        "taskType",
+        "destMac",
+        "destName",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "eventType",
+        "createTs",
+        "recoveryType",
+        "taskId"
+        from(
+        (
+        select
+        case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",
+        sdc.id as "taskId",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs"
+        from
+        engine_alarm_derive ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        link.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+        union all
+        (
+        select
+        case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",
+        sdc.id as "taskId",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs"
+        from
+        engine_alarm_derive ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event_history_dial ee on ee.id = ead.event_id
+        WHERE
+        link.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+        union all(
+        select
+        case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",
+        sdc.id as "taskId",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs"
+        from
+        engine_alarm_derive_history_dial ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event_history_dial ee on ee.id = ead.event_id
+        WHERE
+        link.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+        union all(
+        select
+        case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",
+        sdc.id as "taskId",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs"
+        from
+        engine_alarm_derive_history_dial ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        link.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "taskId" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getTaskEngineAlarmtList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "logTracertId",
+        "status",
+        "eventCauseType",
+       /* "devIp",
+        "taskType",
+        "destMac",
+        "sourceIp",
+        "destIp",
+        "destName",*/
+        "dataSource",
+        "eventType",
+        "createTs",
+        "recoveryType",
+        "taskId"
+        from(
+
+        select
+    /*    case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",*/
+        ee.ip AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs",
+        ead.biz_data_id "taskId",
+        ead.data_source as "dataSource"
+
+/*        sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",*/
+
+/*        link.dev_ip as "devIp",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp"*/
+        from
+        engine_alarm_derive ead
+        /*LEFT JOIN engine_route link ON ead.rel_id = link.id*/
+        /*LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id*/
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+    </select>
+
+
+    <select id="getTaskEngineAlarmtHistoryList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "logTracertId",
+        "status",
+        "eventCauseType",
+       /* "devIp",
+        "taskType",
+        "destMac",
+        "destName",*/
+        "dataSource",
+       /* "sourceIp",
+        "destIp",*/
+        "eventType",
+        "createTs",
+        "recoveryType",
+        "taskId"
+        from(
+        select
+/*        case
+        WHEN
+        ee.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        ee.ip
+        end AS "errorIp",*/
+        ee.ip AS "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs",
+/*        sdc.config_type as "taskType",
+        sdc.dest_mac as "destMac",
+        sdc.dest_ip_name as "destName",*/
+        ead.biz_data_id as "taskId",
+        ead.data_source as "dataSource"
+
+      /*  link.dev_ip as "devIp",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",*/
+
+        from
+        engine_alarm_derive_history_dial ead
+       /* LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id*/
+        left join engine_event_history_dial ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+    </select>
+
+</mapper>

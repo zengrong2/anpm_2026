@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.home.dao.click.IHomeClickDao">
+    <select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(distinct t.biz_data_id)
+        FROM link_event_data_sublist t
+        WHERE
+        (t.data_source = 0 or t.data_source = 4)
+        AND t.is_fault = 1
+        <if test="eventType != null and  eventType ==1">
+            and t.event_type =1
+        </if>
+        <if test="eventType != null and  eventType !=1">
+            and (t.event_type =2 or t.event_type =3)
+        </if>
+        <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{homeQuery.endTime}) ]]>
+        <![CDATA[ AND t.report_end_ts >= toUnixTimestamp(#{homeQuery.startTime}) ]]>
+        <if test="tasks != null and tasks.size() > 0">
+            AND t.biz_data_id IN
+            <foreach collection="tasks" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+</mapper>

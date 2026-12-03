@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.snmptask.dao.ISnmpTaskDao" >
+  <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SnmpTask" >
+    <id column="task_id" property="taskId" jdbcType="INTEGER" />
+    <result column="trigger_expression" property="triggerExpression" jdbcType="VARCHAR" />
+    <result column="company_code" property="companyCode" jdbcType="VARCHAR" />
+    <result column="job_class" property="jobClass" jdbcType="VARCHAR" />
+    <result column="task_type" property="taskType" jdbcType="INTEGER" />
+    <result column="rate" property="rate" jdbcType="INTEGER" />
+    <result column="rate_unit" property="rateUnit" jdbcType="INTEGER" />
+    <result column="dev_id" property="devId" jdbcType="INTEGER" />
+    <result column="rate_type" property="rateType" jdbcType="INTEGER" />
+    <result column="operation_type" property="operationType" jdbcType="INTEGER" />
+    <result column="status" property="status" jdbcType="INTEGER" />
+  </resultMap>
+  <sql id="Base_Column_List" >
+    task_id, trigger_expression, company_code, job_class, task_type, rate, rate_unit, 
+    dev_id, rate_type, status
+  </sql>
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Integer" >
+    select 
+    <include refid="Base_Column_List" />
+    from snmp_task
+    where task_id = #{taskId,jdbcType=INTEGER}
+  </select>
+  
+  <select id="getListByDevId" resultMap="BaseResultMap"  >
+    select 
+    *
+    from snmp_task
+    where dev_id = #{devId}   order by rate_type
+  </select>
+  
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer" >
+    delete from snmp_task
+    where task_id = #{taskId,jdbcType=INTEGER}
+  </delete>
+  
+  <delete id="deleteByDevId" parameterType="java.lang.Integer" >
+    delete from snmp_task where dev_id = #{devId}
+  </delete>
+  
+  <insert id="insert" parameterType="com.wdkj.plugs.model.po.SnmpTask" >
+    insert into snmp_task (task_id, trigger_expression, company_code, 
+      job_class, task_type, rate, 
+      rate_unit, dev_id, rate_type, 
+      status)
+    values (#{taskId,jdbcType=INTEGER}, #{triggerExpression,jdbcType=VARCHAR}, #{companyCode,jdbcType=VARCHAR}, 
+      #{jobClass,jdbcType=VARCHAR}, #{taskType,jdbcType=INTEGER}, #{rate,jdbcType=INTEGER}, 
+      #{rateUnit,jdbcType=INTEGER}, #{devId,jdbcType=INTEGER}, #{rateType,jdbcType=INTEGER}, 
+      #{status,jdbcType=INTEGER})
+  </insert>
+  <insert id="insertSelective" parameterType="com.wdkj.plugs.model.po.SnmpTask" >
+    insert into snmp_task
+    <trim prefix="(" suffix=")" suffixOverrides="," >
+      <if test="taskId != null" >
+        task_id,
+      </if>
+      <if test="triggerExpression != null" >
+        trigger_expression,
+      </if>
+      <if test="companyCode != null" >
+        company_code,
+      </if>
+      <if test="jobClass != null" >
+        job_class,
+      </if>
+      <if test="taskType != null" >
+        task_type,
+      </if>
+      <if test="rate != null" >
+        rate,
+      </if>
+      <if test="rateUnit != null" >
+        rate_unit,
+      </if>
+      <if test="devId != null" >
+        dev_id,
+      </if>
+      <if test="rateType != null" >
+        rate_type,
+      </if>
+      <if test="status != null" >
+        status,
+      </if>
+      <if test="getherIp != null" >
+        gether_ip,
+      </if>
+      <if test="getherId != null" >
+        gether_id,
+      </if>
+      <if test="operationType != null" >
+        operation_type,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides="," >
+      <if test="taskId != null" >
+        #{taskId,jdbcType=INTEGER},
+      </if>
+      <if test="triggerExpression != null" >
+        #{triggerExpression,jdbcType=VARCHAR},
+      </if>
+      <if test="companyCode != null" >
+        #{companyCode,jdbcType=VARCHAR},
+      </if>
+      <if test="jobClass != null" >
+        #{jobClass,jdbcType=VARCHAR},
+      </if>
+      <if test="taskType != null" >
+        #{taskType,jdbcType=INTEGER},
+      </if>
+      <if test="rate != null" >
+        #{rate,jdbcType=INTEGER},
+      </if>
+      <if test="rateUnit != null" >
+        #{rateUnit,jdbcType=INTEGER},
+      </if>
+      <if test="devId != null" >
+        #{devId,jdbcType=INTEGER},
+      </if>
+      <if test="rateType != null" >
+        #{rateType,jdbcType=INTEGER},
+      </if>
+      <if test="status != null" >
+        #{status,jdbcType=INTEGER},
+      </if>
+      <if test="getherIp != null" >
+        #{getherIp,jdbcType=VARCHAR},
+      </if>
+      <if test="getherId != null" >
+        #{getherId,jdbcType=INTEGER},
+      </if>
+      <if test="operationType != null" >
+        #{operationType,jdbcType=INTEGER},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.SnmpTask" >
+    update snmp_task
+    <set >
+      <if test="triggerExpression != null" >
+        trigger_expression = #{triggerExpression,jdbcType=VARCHAR},
+      </if>
+      <if test="companyCode != null" >
+        company_code = #{companyCode,jdbcType=VARCHAR},
+      </if>
+      <if test="jobClass != null" >
+        job_class = #{jobClass,jdbcType=VARCHAR},
+      </if>
+      <if test="taskType != null" >
+        task_type = #{taskType,jdbcType=INTEGER},
+      </if>
+      <if test="rate != null" >
+        rate = #{rate,jdbcType=INTEGER},
+      </if>
+      <if test="rateUnit != null" >
+        rate_unit = #{rateUnit,jdbcType=INTEGER},
+      </if>
+      <if test="devId != null" >
+        dev_id = #{devId,jdbcType=INTEGER},
+      </if>
+      <if test="rateType != null" >
+        rate_type = #{rateType,jdbcType=INTEGER},
+      </if>
+      <if test="status != null" >
+        status = #{status,jdbcType=INTEGER},
+      </if>
+      <if test="getherIp != null" >
+        gether_ip = #{getherIp,jdbcType=VARCHAR},
+      </if>
+      <if test="getherId != null" >
+        gether_id = #{getherId,jdbcType=INTEGER},
+      </if>
+      <if test="operationType != null" >
+        operation_type = #{getherId,jdbcType=INTEGER},
+      </if>
+    </set>
+    where task_id = #{taskId,jdbcType=INTEGER}
+  </update>
+  <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.SnmpTask" >
+    update snmp_task
+    set trigger_expression = #{triggerExpression,jdbcType=VARCHAR},
+      company_code = #{companyCode,jdbcType=VARCHAR},
+      job_class = #{jobClass,jdbcType=VARCHAR},
+      task_type = #{taskType,jdbcType=INTEGER},
+      rate = #{rate,jdbcType=INTEGER},
+      rate_unit = #{rateUnit,jdbcType=INTEGER},
+      dev_id = #{devId,jdbcType=INTEGER},
+      rate_type = #{rateType,jdbcType=INTEGER},
+      status = #{status,jdbcType=INTEGER}
+    where task_id = #{taskId,jdbcType=INTEGER}
+  </update>
+  
+  <update id="updateStatusByDevId" >
+    update snmp_task
+    set status = #{status} ,
+         del_time = extract(epoch FROM now())::int
+    where dev_id = #{devId}
+  </update>
+  
+</mapper>

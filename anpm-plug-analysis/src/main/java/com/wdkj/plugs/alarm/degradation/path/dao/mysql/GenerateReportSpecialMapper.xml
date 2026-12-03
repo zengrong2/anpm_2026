@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.wdkj.plugs.alarm.degradation.path.dao.mysql.GenerateReportSpecialMapper">
+
+    <select id="getSpecialTaskInfo" resultType="com.wdkj.plugs.model.bo.analysis.SpecialTaskInfoExtendData">
+        SELECT
+       "operator" as "operator",
+        name "name",
+        id as "taskId",
+        downstream_bandwidth as "downBandwidth"
+        FROM
+        special_data
+        where delete_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="querySpecialAlarm" resultType="com.wdkj.plugs.model.po.SpecialAlarmData">
+        select distinct "taskId" from(
+        (
+        SELECT
+        distinct biz_data_id "taskId"
+        FROM engine_alarm_derive
+        WHERE alarm_type in(1,2,3,4)
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="query.startTime != null">
+            and create_time >= #{query.startTime}
+        </if>
+        <if test="query.endTime != null">
+            <![CDATA[ and create_time <= #{query.endTime}]]>
+        </if>
+        )
+        union all(
+        SELECT
+        distinct biz_data_id "taskId"
+        FROM engine_alarm_derive_history
+        WHERE alarm_type in(1,2,3,4)
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="query.startTime != null">
+            and create_time >= #{query.startTime}
+        </if>
+        <if test="query.endTime != null">
+            <![CDATA[ and create_time <= #{query.endTime}]]>
+        </if>
+        )
+        )
+
+    </select>
+</mapper>

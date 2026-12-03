@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.dashboard.dao.IDashboardAggregationDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.vo.VDashboardAggregation">
+        <id column="id" jdbcType="VARCHAR" property="id"/>
+        <result column="component_id" jdbcType="INTEGER" property="componentId"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="code" jdbcType="VARCHAR" property="code"/>
+        <result column="color" jdbcType="VARCHAR" property="color"/>
+        <result column="aip" jdbcType="VARCHAR" property="aip"/>
+        <result column="zip" jdbcType="VARCHAR" property="zip"/>
+        <result column="indicator_type" jdbcType="VARCHAR" property="indicatorType"/>
+        <result column="object_type" jdbcType="VARCHAR" property="objectType"/>
+        <result column="object_id" jdbcType="INTEGER" property="objectId"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="template_dynamic_indicator" jdbcType="VARCHAR" property="templateDynamicIndicator"/>
+        <result column="port_id" jdbcType="INTEGER" property="portId"/>
+    </resultMap>
+
+    <resultMap id="DashboardAggregationMap" type="com.wdkj.plugs.model.po.DashboardAggregation">
+        <id column="id" jdbcType="VARCHAR" property="id"/>
+        <result column="component_id" jdbcType="INTEGER" property="componentId"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="code" jdbcType="VARCHAR" property="code"/>
+        <result column="aip" jdbcType="VARCHAR" property="aip"/>
+        <result column="zip" jdbcType="VARCHAR" property="zip"/>
+        <result column="object_type" jdbcType="VARCHAR" property="objectType"/>
+        <result column="indicator_type" jdbcType="VARCHAR" property="indicatorType"/>
+        <result column="object_id" jdbcType="INTEGER" property="objectId"/>
+        <result column="color" jdbcType="VARCHAR" property="color"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="template_dynamic_indicator" jdbcType="VARCHAR" property="templateDynamicIndicator"/>
+        <result column="port_id" jdbcType="INTEGER" property="portId"/>
+    </resultMap>
+
+    <select id="getListByViewId" resultMap="BaseResultMap">
+        select dat.*
+        from dashboard_aggregation_indicator dat
+        where component_id = #{viewId}
+    </select>
+
+
+    <select id="getListByName" resultMap="BaseResultMap">
+        select
+        *
+        from dashboard_aggregation_indicator
+        where 1=1
+        <if test="id != null">
+            and id != #{id}
+        </if>
+        <if test="viewId != null">
+            and component_id = #{viewId}
+        </if>
+        <if test="name != null">
+            and name = #{name}
+        </if>
+    </select>
+
+    <sql id="Base_Column_List">
+        id
+        ,component_id, code, name, color,status,indicator_id,indicator_type,aip,zip,object_type, create_time,template_dynamic_indicator,port_id
+    </sql>
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="DashboardAggregationMap">
+        select
+        <include refid="Base_Column_List"/>
+        from dashboard_aggregation_indicator
+        where id = #{id,jdbcType=VARCHAR}
+    </select>
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete
+        from dashboard_aggregation_indicator
+        where id = #{id,jdbcType=VARCHAR}
+    </delete>
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.DashboardAggregation">
+        insert into dashboard_aggregation_indicator (id, component_id, code, name,
+                                                     color, status, aip, zip, indicator_type, object_type, create_time,
+                                                     object_id,template_dynamic_indicator,port_id)
+        values (#{id,jdbcType=VARCHAR}, #{componentId,jdbcType=INTEGER}, #{code,jdbcType=VARCHAR},
+                #{name,jdbcType=VARCHAR},
+                #{color,jdbcType=INTEGER}, #{status,jdbcType=VARCHAR}, #{aip,jdbcType=VARCHAR},
+                #{zip,jdbcType=VARCHAR}, #{indicatorType,jdbcType=VARCHAR},
+                #{objectType,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP},
+                #{objectId,jdbcType=INTEGER},
+                #{templateDynamicIndicator,jdbcType=VARCHAR},
+                #{portId,jdbcType=INTEGER})
+    </insert>
+    <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.DashboardAggregation">
+        update dashboard_aggregation_indicator
+        <set>
+            <if test="name != null">
+                name = #{name,jdbcType=VARCHAR},
+            </if>
+            <if test="componentId != null">
+                component_id = #{componentId,jdbcType=VARCHAR},
+            </if>
+            <if test="code != null">
+                code = #{code,jdbcType=VARCHAR},
+            </if>
+            <if test="color != null">
+                color = #{color,jdbcType=VARCHAR},
+            </if>
+            <if test="objectId != null">
+                object_id = #{objectId,jdbcType=INTEGER},
+            </if>
+            <if test="aip != null">
+                aip = #{aip,jdbcType=VARCHAR},
+            </if>
+            <if test="indicatorType != null">
+                indicator_type = #{indicatorType,jdbcType=VARCHAR},
+            </if>
+            <if test="objectType != null">
+                object_type = #{objectType,jdbcType=VARCHAR},
+            </if>
+            <if test="code != null">
+                code = #{code,jdbcType=VARCHAR},
+            </if>
+            <if test="templateDynamicIndicator != null">
+                template_dynamic_indicator = #{templateDynamicIndicator,jdbcType=VARCHAR},
+            </if>
+
+             <if test="portId != null">
+                 port_id = #{portId,jdbcType=VARCHAR},
+            </if>
+
+
+        </set>
+        where id = #{id,jdbcType=VARCHAR}
+    </update>
+
+    <delete id="deleteByIds">
+        delete
+        from dashboard_aggregation_indicator
+        WHERE id in (${ids})
+    </delete>
+
+    <delete id="deleteByViewId">
+        delete
+        from dashboard_aggregation_indicator
+        WHERE component_id = #{viewId}
+    </delete>
+
+
+    <select id="getListByComponentIds" resultMap="BaseResultMap">
+        select dat.*
+        from dashboard_aggregation_indicator dat
+        where 1=1
+        <if test="componentIds != null and componentIds.size() > 0">
+            and component_id in
+            <foreach collection="componentIds" item="componentId" index="" open="(" separator="," close=")">
+                #{componentId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findDashboardAggregationTask"
+            resultType="com.wdkj.plugs.model.vo.dashboard.DashboardAggregationIndicatorVo">
+
+        SELECT
+        <if test="taskType==3">
+            dest_ip_name AS name,
+            show_dest_ip AS destIp,
+            show_dest_ip as "prevIp",
+            show_source_ip as "curIp",
+            task_num as "taskNum",
+        </if>
+        <if test="taskType==2">
+            repeat_name AS name,
+            show_dest_ip AS destIp,
+            show_dest_ip as "curIp",
+            show_src_ip as "prevIp",
+            snmp_task_code as "taskNum",
+        </if>
+        <if test="taskType==1">
+            name,
+            show_special_z_ip AS ip,
+            show_special_ip as "specialIp",
+            show_special_z_ip as "curIp",
+            show_special_a_ip as "prevIp",
+            special_num as "taskNum",
+        </if>
+        id
+        FROM
+        <if test="taskType==3">
+            sys_dial_config
+        </if>
+        <if test="taskType==2">
+            snmp_repeat
+        </if>
+        <if test="taskType==1">
+            special_data
+        </if>
+        <where>
+            <if test="taskType==3">
+                AND is_paisheng = 0
+            </if>
+            <if test="taskType==2">
+                AND delete_flag = 0
+            </if>
+            <if test="taskType==1">
+                AND delete_flag = 0
+            </if>
+            <if test="taskIds != null and taskIds.size()>0">
+                and id IN
+                <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="orgIds != null and orgIds.size()>0">
+                and org_Id IN
+                <foreach collection="orgIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+
+        </where>
+        <if test="orderBy !=null and orderBy == 1">
+            order by id asc
+            limit 30
+        </if>
+
+    </select>
+
+
+    <select id="queryDeviceData" resultType="com.wdkj.plugs.model.vo.dashboard.DashboardAggregationIndicatorVo">
+        select
+        dev.id, dev.show_device_ip as "destIp",
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =dev.id ORDER BY create_ts desc limit 1 )
+        ELSE dev.device_name
+        END AS name
+        from device dev
+        where del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size()>0">
+            and dev.id IN
+            <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                #{item}
+            </foreach>
+        </if>
+        order BY create_time desc
+    </select>
+
+
+    <select id="findListByViewId" resultMap="BaseResultMap">
+        select dat.*
+        from dashboard_aggregation_indicator dat
+        where 1=1
+        <if test="viewIds != null and viewIds.size() > 0">
+            and component_id in
+            <foreach collection="viewIds" item="viewId" index="" open="(" separator="," close=")">
+                #{viewId}
+            </foreach>
+        </if>
+    </select>
+    <select id="findDashboardAggregationPathTopologyTask"
+            resultType="com.wdkj.plugs.model.vo.dashboard.DashboardAggregationIndicatorVo">
+        select id, topology_name AS name from path_topology where del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id asc limit 20
+    </select>
+    <select id="findDashboardAggregationPhysicTopologyTask"
+            resultType="com.wdkj.plugs.model.vo.dashboard.DashboardAggregationIndicatorVo">
+
+         select id, topology_name AS name from physic_topology where del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+         order by id asc limit 20
+
+    </select>
+    <select id="findAggregationByComponentIds" resultMap="DashboardAggregationMap">
+        select dat.*
+        from dashboard_aggregation_indicator dat
+        where 1=1
+        <if test="componentIds != null and componentIds.size() > 0">
+            and component_id in
+            <foreach collection="componentIds" item="viewId" index="" open="(" separator="," close=")">
+                #{viewId}
+            </foreach>
+        </if>
+    </select>
+</mapper>

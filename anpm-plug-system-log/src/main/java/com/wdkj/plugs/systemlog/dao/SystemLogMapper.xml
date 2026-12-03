@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.systemlog.dao.ISystemLogDao">
+
+	<insert id="save" parameterType="com.wdkj.plugs.model.po.SystemLogPo">
+		insert into system_log ( log_level, log_info,
+                                 log_source, log_type, module_name,
+                                 class_name, method_name, create_time)
+        values ( #{logLevel}, #{logInfo},
+                 #{logSource}, #{logType}, #{moduleName},
+                 #{className}, #{methodName}, #{createTime}
+               )
+	</insert>
+</mapper>

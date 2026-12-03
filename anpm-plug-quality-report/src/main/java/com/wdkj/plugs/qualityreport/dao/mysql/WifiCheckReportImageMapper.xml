@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.qualityreport.dao.mysql.WifiCheckReportImageMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.WifiCheckReportImagePO">
+        <id column="id" property="id"/>
+        <result column="image" property="image"/>
+        <result column="create_time" property="createTime"/>
+        <result column="file_name" property="fileName"/>
+        <result column="creator_id" property="creatorId"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, image, create_time, creator_id,"file_name"
+    </sql>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="entity.id != null ">
+                and "id" = #{record.id}
+            </if>
+            <if test="entity.fileName != null ">
+                and "file_name" = #{record.fileName}
+            </if>
+            <if test="entity.createTime != null ">
+                and "create_time" = #{record.createTime}
+            </if>
+            <if test="entity.creatorId != null ">
+                and "creator_id" = #{record.creatorId}
+            </if>
+        </where>
+    </sql>
+
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from wifi_check_report_image
+        where "id" = #{id}
+    </select>
+    <select id="selectByPrimaryByFileName" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from wifi_check_report_image
+        where "file_name" = #{fileName}
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="list">
+        <!--@mbg.generated-->
+        delete
+        from wifi_check_report_image
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.wdkj.plugs.model.po.WifiCheckReportImagePO"
+            useGeneratedKeys="true">
+        <!--@mbg.generated-->
+        insert into wifi_check_report_image (
+        image , create_time , creator_id,file_name ) values (
+        #{record.image} , #{record.createTime} , #{record.creatorId} , #{record.fileName})
+
+    </insert>
+
+
+    <update id="updateByPrimaryKeyBySelective" parameterType="com.wdkj.plugs.model.po.WifiCheckReportImagePO">
+        <!--@mbg.generated-->
+        update wifi_check_report_image
+        <set>
+            <if test="entity.image != null ">
+                "image" = #{record.image} ,
+            </if>
+            <if test="entity.createTime != null ">
+                "create_time" = #{record.createTime} ,
+            </if>
+            <if test="entity.creatorId != null ">
+                "creator_id" = #{record.creatorId},
+            </if>
+            <if test="entity.fileName != null ">
+                "file_name" = #{record.fileName},
+            </if>
+        </set>
+        where id = #{entity.id}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.WifiCheckReportImagePO">
+        <!--@mbg.generated-->
+        update wifi_check_report_image
+        set
+        "image" = #{record.image},
+        "create_time" = #{record.createTime},
+        "creator_id" = #{record.creatorId},
+        "file_name" = #{record.fileName}
+        where "id" = #{entity.id}
+    </update>
+
+</mapper>

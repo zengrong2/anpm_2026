@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.allocationlistfields.dao.mysql.AllocationListFieldsDao">
+
+
+    <select id="getDefaultAllocationListFieldsVoByKey" resultType="com.wdkj.plugs.model.vo.DefaultAllocationListFieldsVo">
+        SELECT
+        dalf."id" ,
+        dalf."key" ,
+        dalf."fields_json" fieldsJson,
+        dalf."create_time" createTime
+        from default_allocation_list_fields dalf
+        where
+            dalf.del_flag = 0
+            and dalf."key" = #{key}
+        ORDER BY dalf.create_time desc
+    </select>
+    <select id="getUserAllocationListFieldsByUserIdAndDefaultFieldsId" resultType="com.wdkj.plugs.model.vo.UserAllocationListFieldsVo">
+        SELECT
+        ualf."id" ,
+        ualf."default_allocation_list_fields_id" defaultAllocationListFieldsId,
+        ualf."user_fields_json" userFieldsJson,
+        ualf."user_id" userId,
+        ualf."create_time" createTime
+        from user_allocation_list_fields ualf
+        where
+            ualf.del_flag = 0
+            and ualf."user_id" = #{userId}
+            and ualf."default_allocation_list_fields_id" = #{defaultAllocationListFieldsId}
+        ORDER BY ualf.create_time desc
+    </select>
+
+
+    <!-- 新增 -->
+    <insert id="insertUserAllocationListFieldsVo" parameterType="com.wdkj.plugs.model.vo.UserAllocationListFieldsVo" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into user_allocation_list_fields
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="defaultAllocationListFieldsId != null">
+                default_allocation_list_fields_id,
+            </if>
+            <if test="userFieldsJson != null and userFieldsJson != ''">
+                user_fields_json,
+            </if>
+            <if test="userId != null">
+                user_id,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="defaultAllocationListFieldsId != null">
+                #{defaultAllocationListFieldsId},
+            </if>
+            <if test="userFieldsJson != null and userFieldsJson != ''">
+                #{userFieldsJson},
+            </if>
+            <if test="userId != null">
+                #{userId},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+        </trim>
+    </insert>
+
+
+    <!-- 更新 -->
+    <update id="updateUserAllocationListFieldsVo" parameterType="com.wdkj.plugs.model.vo.UserAllocationListFieldsVo">
+        update user_allocation_list_fields
+        <set>
+            <if test="userFieldsJson != null and userFieldsJson != ''">
+                user_fields_json = #{userFieldsJson},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.flowAnalysis.dao.mysql.FlowAnalysisDao">
+
+    <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.FlowAnalysisQuery" resultType="com.wdkj.plugs.model.vo.FlowAnalysisVo">
+        select
+        d.id deviceId,
+        d.device_code deviceCode,
+        d.device_ip deviceIp,
+        t."name" deviceType,
+        f."name" deviceFactory,
+        d.show_device_model deviceModel,
+        o.org_name orgName,
+        (SELECT string_agg(t.name,',') FROM group_info t where t.id = any (string_to_array (d.group_ids,',')) )AS
+        groupName,
+        s.name getherName,
+        d.maintain_level maintainLevel,
+        d.gether_code getherCode,
+        d.org_id orgId,
+        d.group_ids groupIds,
+        dbi.sysname deviceName,
+        d.device_name sysname,
+        d.show_device_ip showDeviceIp
+        from
+        device d
+        LEFT join sys_org o on d.org_id = o.id
+        LEFT JOIN sys_gether s on d.gether_code = s.code
+        left join device_type t on t.id = d.device_type
+        left join device_factory f on f.id = d.factory
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id
+        where d.del_flag = 0 and d.flow_report = 1
+        <if test="flowAnalysisQuery.orgIds != null and flowAnalysisQuery.orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="flowAnalysisQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="flowAnalysisQuery.deviceFactory != null">
+            and d.factory =#{flowAnalysisQuery.deviceFactory}
+        </if>
+        <if test="flowAnalysisQuery.deviceModel != null and flowAnalysisQuery.deviceModel != ''">
+            and d.show_device_model =#{flowAnalysisQuery.deviceModel}
+        </if>
+        <if test="flowAnalysisQuery.deviceType != null">
+            and d.device_type =#{flowAnalysisQuery.deviceType}
+        </if>
+        <if test="flowAnalysisQuery.maintainLevel != null">
+            and d.maintain_level =#{flowAnalysisQuery.maintainLevel}
+        </if>
+        <if test="groupIds != null and groupIds.length > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="flowAnalysisQuery.keyWords != null and flowAnalysisQuery.keyWords != ''">
+            and (
+            d.show_device_ip like CONCAT('%',#{flowAnalysisQuery.keyWords},'%')
+            or d.device_ip like CONCAT('%',#{flowAnalysisQuery.keyWords},'%')
+            or d.device_name like CONCAT('%',#{flowAnalysisQuery.keyWords},'%')
+            or dbi.sysname like CONCAT('%',#{flowAnalysisQuery.keyWords},'%')
+            )
+        </if>
+        order BY d.create_time desc
+    </select>
+
+    <!--流量分析-下拉选择-设备列表-->
+    <select id="findDeviceList" parameterType="com.wdkj.plugs.model.bo.FlowAnalysisQuery" resultType="com.wdkj.plugs.model.vo.FlowAnalysisVo">
+        select
+        d.id deviceId,
+        d.device_code deviceCode,
+        d.device_ip deviceIp,
+        o.org_name orgName,
+        d.org_id orgId,
+        dbi.sysname deviceName,
+        d.device_name sysname,
+        d.show_device_ip showDeviceIp
+        from
+        device d
+        LEFT join sys_org o on d.org_id = o.id
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id
+        where d.del_flag = 0 and d.flow_report = 1
+        <if test="flowAnalysisQuery.orgIds != null and flowAnalysisQuery.orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="flowAnalysisQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order BY d.create_time desc
+    </select>
+
+    <select id="findDeviceIds" resultType="Integer">
+        select
+        d.id deviceId
+        from
+        device d
+        where d.del_flag = 0 and d.flow_report = 1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order BY d.create_time desc
+    </select>
+
+
+    <update id="updateDeviceFlowReport" >
+        update device
+        <set>
+            flow_report = #{flowReport},
+        </set>
+        where
+        id in
+        <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+            #{devId}
+        </foreach>
+    </update>
+
+
+    <select id="getSysDataTableByKey" resultType="com.wdkj.plugs.model.po.SysDataTable">
+
+        SELECT
+            key,
+            value,
+            lable,
+            status
+        from
+            sys_data_table
+        where
+          status = 1
+          and key = #{key}
+    </select>
+
+
+
+    <!--  根据设备id查询端口  -->
+    <select id="queryPortsByDeviceId" resultType="com.wdkj.plugs.model.vo.SnmpDevPortVo">
+        SELECT
+        p.id,
+        p.if_name "ifName",
+        p.dev_id "devId"
+        from snmp_dev_port p
+        where p.v4_device_id > 0
+        <if test="deviceId != null">
+            and p.dev_id = #{deviceId}
+        </if>
+        order by p.if_idx asc
+    </select>
+
+
+    <select id="querySnmpDevPortBandwidth" resultType="com.wdkj.plugs.model.po.SnmpDevPortBandwidth">
+        SELECT
+            p.bandwidth,
+            type
+            from snmp_dev_port p
+            WHERE id = #{id}  limit 1
+    </select>
+
+</mapper>

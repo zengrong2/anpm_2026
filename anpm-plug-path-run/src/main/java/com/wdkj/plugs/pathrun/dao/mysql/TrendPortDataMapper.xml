@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathrun.dao.mysql.ITrendPortDataDao">
+
+    <!--  根据设备id查询端口  -->
+    <select id="queryPortByDeviceId" resultType="com.wdkj.plugs.model.vo.SnmpDevPortVo">
+        SELECT
+        p.id,
+        p.v4_device_id "v4DeviceId",
+        p.if_idx "ifIdx",
+        p.if_ip "ifIp",
+        p.if_ipv6 "ifIpv6",
+        p.if_name "ifName",
+        p.if_mac "ifMac",
+        p.dev_id "devId",
+        p.run_status "runStatus",
+        p.manage_status "manageStatus",
+        p.type,
+        p.bandwidth
+        from snmp_dev_port p
+        where 1=1
+        <if test="devIds != null and devIds.size()>0">
+            p.dev_id IN
+            <foreach collection="devIds" open="(" close=")" separator="," item="devId" index="index">
+                #{devId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="queryPortById" resultType="com.wdkj.plugs.model.vo.SnmpDevPortVo">
+        SELECT
+        p.id,
+        p.v4_device_id "v4DeviceId",
+        p.if_idx "ifIdx",
+        p.if_ip "ifIp",
+        p.if_ipv6 "ifIpv6",
+        p.if_name "ifName",
+        p.if_mac "ifMac",
+        p.dev_id "devId",
+        p.run_status "runStatus",
+        p.manage_status "manageStatus",
+        p.type,
+        p.bandwidth
+        from snmp_dev_port p
+        where p.id = #{id}
+    </select>
+
+
+</mapper>

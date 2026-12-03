@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.taskanalysis.dao.mysql.TaskRunTimeDataDao">
+
+    <select id="getRunTimeDataList" resultType="com.wdkj.plugs.model.po.RunTimeDataPo">
+        select
+               DISTINCT r.id,
+               data_id dataId ,
+               event_id_str eventIds,
+               alarm_id_str alarmIds,
+               pack_loss_duration packLossDuration,
+               broken_duration brokenDuration ,
+               delay_duration delayDuration ,
+               alarm_pack_loss_duration alarmPackLossDuration ,
+               alarm_broken_duration alarmBrokenDuration ,
+               alarm_delay_duration alarmDelayDuration ,
+               degradation_duration degradationDuration,
+               alarm_degradation_duration alarmDegradationDuration
+        from
+        run_time_data r
+        LEFT JOIN probe_task_r_group ptrg on ptrg.task_id = r.data_id
+        where r.type = #{type}
+            <![CDATA[ and r.end_time > #{startTime} ]]>
+            <![CDATA[ and r.end_time <= #{endTime} ]]>
+            <if test="groupId != null">
+                AND ptrg.group_id = #{groupId}
+            </if>
+    </select>
+
+</mapper>

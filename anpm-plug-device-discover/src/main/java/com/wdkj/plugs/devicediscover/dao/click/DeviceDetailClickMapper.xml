@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.devicediscover.dao.click.DeviceDetailClickDao">
+    <!--  查询接口信息  -->
+    <!--2023年5月17日 已经和张刚力确认过了 ， 查询接口当前最新的流速信息 -->
+    <!-- 通过 interface_id 和 partition_time 确认最新的一条数据-->
+    <select id="queryInterfaceInfo" resultType="com.wdkj.plugs.model.vo.SnmpFlowVo">
+
+        select
+        create_ts as createTs,
+        interface_id as interfaceId,
+        IF(receive_loss_package=-1,NULL,receive_loss_package) as receiveLossPackage,
+        IF(send_loss_package=-1,NULL,send_loss_package) as sendLossPackage,
+        IF(receive_error=-1,NULL,receive_error) as receiveError,
+        IF(send_error=-1,NULL,send_error) as sendError,
+        round(IF(flow_into_speed=-1,NULL,flow_into_speed),2) as flowIntoSpeed,
+        round(IF(flow_out_speed=-1,NULL,flow_out_speed),2) as flowOutSpeed,
+        round(IF(out_bandwith_rate=-1,NULL,out_bandwith_rate),2) as outBandwithRate,
+        round(IF(into_bandwith_rate=-1,NULL,into_bandwith_rate),2) as intoBandwithRate
+        FROM
+        ${snmpFlowTableName}
+        WHERE
+        (interface_id,create_ts) in (
+        select
+        interface_id ,
+        max(create_ts) as createTs
+        FROM
+        ${snmpFlowTableName}
+        <where>
+            dev_id = #{devId}
+            <if test="startTime != null">
+                <![CDATA[ AND create_ts > #{startTime} ]]>
+            </if>
+            <if test="endTime != null">
+                <![CDATA[ AND create_ts <= #{endTime} ]]>
+            </if>
+            <if test="interfaceIds != null and interfaceIds.size() > 0">
+                and interface_id in
+                <foreach collection="interfaceIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        group by interface_id
+        )
+    </select>
+
+
+    <!-- 如果这里查询慢。 就用函数 argMax() 来获取最后一条数据   -->
+    <select id="queryInterfaceInfoBySnmpFlowTable" resultType="com.wdkj.plugs.model.vo.SnmpFlowVo">
+         select
+        create_ts as createTs,
+        interface_id as interfaceId,
+        receive_loss_package as receiveLossPackage,
+        send_loss_package as sendLossPackage,
+        receive_error as receiveError,
+        send_error as sendError,
+        round(IF(flow_into_speed=-1,NULL,flow_into_speed),2) as flowIntoSpeed,
+        round(IF(flow_out_speed=-1,NULL,flow_out_speed),2) as flowOutSpeed,
+        round(IF(out_bandwith_rate=-1,NULL,out_bandwith_rate),2) as outBandwithRate,
+        round(IF(into_bandwith_rate=-1,NULL,into_bandwith_rate),2) as intoBandwithRate
+        FROM
+        ${tableName}
+        WHERE
+        (interface_id,create_ts) in (
+        select
+        interface_id ,
+        max(create_ts) as createTs
+        FROM
+        ${tableName}
+        <where>
+            dev_id = #{devId}
+            <if test="startTime != null">
+                <![CDATA[ AND create_ts > #{startTime} ]]>
+            </if>
+            <if test="endTime != null">
+                <![CDATA[ AND create_ts <= #{endTime} ]]>
+            </if>
+            <if test="interfaceIds != null and interfaceIds.size() > 0">
+                and interface_id in
+                <foreach collection="interfaceIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        group by interface_id
+        )
+    </select>
+
+
+    <!--流量数据-->
+    <!-- levelType: 1 秒，2 分钟，3 小时 ，0 天， levelDuration:具体的时长 -->
+    <select id="getDataPoints" resultType="com.wdkj.plugs.model.vo.SnmpFlowVo">
+        select key as createTsStr,
+        flowIntoSpeed,flowOutSpeed,intoBandwithRate,outBandwithRate,
+        receiveLossPackage, sendLossPackage,receiveError,sendError
+        from(
+        SELECT
+        <choose>
+            <when test="params.levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(flow.create_ts -1),INTERVAL #{params.levelDuration} Second)+#{params.levelDuration})
+            </when>
+            <when test="params.levelType == 2">
+                toDateTime(toStartOfInterval(toDateTime(flow.create_ts -1),INTERVAL #{params.levelDuration} minute)+#{params.levelDuration}*60)
+            </when>
+            <when test="params.levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(flow.create_ts -1),INTERVAL -#{params.levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="params.levelType == 0">
+                toDateTime(formatDateTime(date_sub(toDateTime(flow.create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as "key",
+        round(AVG(IF(flow_into_speed &lt;0,NULL,flow_into_speed)),2) flowIntoSpeed,
+        round(AVG(IF(flow_out_speed &lt;0,NULL,flow_out_speed)),2) flowOutSpeed,
+        round(AVG(IF(receive_loss_package &lt;0,NULL,receive_loss_package)),2) receiveLossPackage,
+        round(AVG(IF(send_loss_package &lt;0,NULL,send_loss_package)),2) sendLossPackage,
+        round(AVG(IF(receive_error &lt;0,NULL,receive_error)),2) receiveError,
+        round(AVG(IF(send_error &lt;0,NULL,send_error)),2) sendError,
+        round(AVG(IF(into_bandwith_rate &lt;0,NULL,into_bandwith_rate)),2) intoBandwithRate,
+        round(AVG(IF(out_bandwith_rate &lt;0,NULL,out_bandwith_rate)),2) outBandwithRate
+        FROM
+        ${params.snmpFlowTableName} flow
+        <where>
+            flow.dev_id = #{params.devId}
+            <if test="portList != null and portList.size() > 0">
+                and flow.interface_id in
+                <foreach collection="portList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="params.startTime != null and params.startTime != ''">
+                <![CDATA[ AND flow.create_ts > toUnixTimestamp(#{params.startTime}) ]]>
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                <![CDATA[ AND flow.create_ts <= toUnixTimestamp(#{params.endTime}) ]]>
+            </if>
+        </where>
+        GROUP BY "key"
+        ORDER BY "key" ASC
+        )
+    </select>
+
+    <!--  查询snmpFlow数据  -->
+    <!--<select id="querySnmpFlow" resultType="com.wdkj.plugs.model.vo.SnmpFlowVo">
+        SELECT
+        create_ts createTs,
+        partition_time partitionTime,
+        interface_id interfaceId,
+        flow_into_speed flowIntoSpeed,
+        flow_out_speed flowOutSpeed,
+        receive_loss_package receiveLossPackage,
+        send_loss_package sendLossPackage,
+        receive_error receiveError,
+        send_error sendError,
+        into_bandwith_rate intoBandwithRate,
+        out_bandwith_rate outBandwithRate
+        FROM  ${snmpFlowTableName}
+        <where>
+            <if test="portList != null and portList.size() > 0">
+                and (interfaceId in
+                <foreach collection="portList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+                )
+            </if>
+            <if test="params.startTime != null and params.startTime != '' and params.endTime != null and params.endTime != ''">
+                and createTs BETWEEN toUnixTimestamp(#{params.startTime}) and toUnixTimestamp(#{params.endTime})
+            </if>
+        </where>
+        order by createTs desc
+    </select>-->
+
+
+    <delete id="deleteSflowDataByDevId">
+        ALTER TABLE ${tableName} DELETE
+        WHERE
+        1=1
+        <if test="deviceIds != null and deviceIds.size() > 0">
+            and dev_id in
+            <foreach collection="deviceIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="deleteSflowDataApplyDay">
+        ALTER TABLE sflow_data_apply_day DELETE
+        WHERE 1=1
+        <if test="deviceIds != null and deviceIds.size() > 0">
+            and dev_id in
+            <foreach collection="deviceIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+    <delete id="deleteSflowDataApplyHour">
+        ALTER TABLE sflow_data_apply_hour DELETE
+        WHERE
+        1=1
+        <if test="deviceIds != null and deviceIds.size() > 0">
+            and dev_id in
+            <foreach collection="deviceIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+    <delete id="deleteSflowDataIpDay">
+        ALTER TABLE sflow_data_ip_day DELETE
+        WHERE
+        1=1
+        <if test="deviceIds != null and deviceIds.size() > 0">
+            and dev_id in
+            <foreach collection="deviceIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+    <delete id="deleteSflowDataIpHour">
+        ALTER TABLE sflow_data_ip_hour DELETE
+        WHERE
+        1=1
+        <if test="deviceIds != null and deviceIds.size() > 0">
+            and dev_id in
+            <foreach collection="deviceIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+</mapper>

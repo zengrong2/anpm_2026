@@ -1,0 +1,1756 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.dashboard.dao.DashboardEngineAlarmMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseAllResultMap" type="com.wdkj.plugs.model.po.alarm.EngineAlarmPO">
+        <id column="id" property="id"/>
+        <result column="alarm_type" property="alarmType"/>
+        <result column="alarm_cause_type" property="alarmCauseType"/>
+        <result column="status" property="status"/>
+        <result column="org_id" property="orgId"/>
+        <result column="group_id" property="groupId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="rel_type" property="relType"/>
+        <result column="alarm_start_time" property="alarmStartTime"/>
+        <result column="recovery_time" property="recoveryTime"/>
+        <result column="alarm_end_time" property="alarmEndTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="deal_status" property="dealStatus"/>
+        <result column="recoveryed" property="recoveryed"/>
+        <result column="operator" property="operator"/>
+        <result column="is_special_line" property="isSpecialLine"/>
+        <result column="alarm_ip_details" property="alarmIpDetails"/>
+        <result column="alarm_ip_name" property="alarmIpName"/>
+        <result column="data_source" property="dataSource"/>
+        <result column="data_source" property="dataSource"/>
+        <result column="clean_flag" property="cleanFlag"/>
+        <result column="alarm_desc" property="alarmDesc"/>
+        <result column="deal_duration" property="dealDuration"/>
+    </resultMap>
+
+
+    <resultMap id="EngineAlarmExtResultMap" type="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        <result property="alarmId" column="alarm_id" jdbcType="VARCHAR"/>
+        <result property="alarmDeriveId" column="alarm_derive_id" jdbcType="INTEGER"/>
+        <result property="alarmDeriveIds" column="alarm_derive_ids" jdbcType="VARCHAR"/>
+        <result property="errorIps" column="alarm_ip" jdbcType="VARCHAR"/>
+        <result property="linkIds" column="rel_id" jdbcType="VARCHAR"/>
+        <result property="bizDataId" column="biz_data_id" jdbcType="VARCHAR"/>
+        <result property="linkNum" column="link_num" jdbcType="INTEGER"/>
+        <result property="alarmDesc" column="alarm_desc" jdbcType="VARCHAR"/>
+        <result property="errorIpsDetail" column="alarm_ip_details" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseRouteChangeResultMap" type="com.wdkj.plugs.model.po.alarm.EngineRouteChangePO">
+        <id column="id" property="id"/>
+        <result column="old_route_id" property="oldRouteId"/>
+        <result column="new_route_id" property="newRouteId"/>
+        <result column="biz_data_id" property="bizDataId"/>
+        <result column="old_route_path" property="oldRoutePath"/>
+        <result column="new_route_path" property="newRoutePath"/>
+        <result column="report_time" property="reportTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="data_source" property="dataSource"/>
+        <result column="description" property="description"/>
+        <result column="org_id" property="orgId"/>
+        <result column="group_id" property="groupId"/>
+        <result column="operator" property="operator"/>
+        <result column="clean_flag" property="cleanFlag"/>
+        <result column="show_flag" property="showFlag"/>
+    </resultMap>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            alarm_type != 4 and clean_flag = 0
+            <if test="record.startTimeTemp != null">
+                AND alarm_start_time>= #{record.startTimeTemp}
+            </if>
+            <if test="record.endTimeTemp != null">
+                AND alarm_start_time &lt; #{record.endTimeTemp}
+            </if>
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.engineAlarmIds != null and record.engineAlarmIds.size() > 0">
+                and id in
+                <foreach collection="record.engineAlarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+
+            <choose>
+                <when test="record.otherAlarmTypes != null and record.otherAlarmTypes.size() > 0">
+                    AND (( 1=1
+                    <include refid="BaseAlarmTypeWhere"/>
+                    ) or alarm_type in
+                    <foreach collection="record.otherAlarmTypes" item="alarmType" index="" open="(" separator=","
+                             close=")">
+                        #{alarmType}
+                    </foreach>
+                    )
+                </when>
+                <otherwise>
+                    <include refid="BaseAlarmTypeWhere"/>
+                </otherwise>
+            </choose>
+
+
+        </where>
+    </sql>
+
+
+    <sql id="BaseAlarmTypeWhere">
+        <if test="record.alarmTypes != null and record.alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="record.alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="record.alarmStatus != null and record.alarmStatus.size() > 0">
+            and status in
+            <foreach collection="record.alarmStatus" item="status" index="" open="(" separator="," close=")">
+                #{status}
+            </foreach>
+        </if>
+    </sql>
+
+    <sql id="BASE_ORDER_BY">
+        ORDER BY alarm_start_time DESC
+    </sql>
+
+    <sql id="BASE_PAGE">
+        LIMIT #{record.pageSize}
+    </sql>
+
+    <sql id="Base_Where_List">
+        <!-- where 查询结果 书写 -->
+        <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+        <where>
+            /*data_source != 5*/
+            1 = 1
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </sql>
+    <sql id="Base_Where_Group_List">
+        <!-- where 查询结果 书写 -->
+        <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+        <where>
+            clean_flag = 0
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+            <if test="record.dialConfigTaskIds != null and record.dialConfigTaskIds.size() > 0">
+                and biz_data_id in
+                <foreach collection="record.dialConfigTaskIds" item="dialConfigTaskId" index="" open="(" separator=","
+                         close=")">
+                    #{dialConfigTaskId}
+                </foreach>
+            </if>
+        </where>
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, alarm_type, alarm_cause_type, status, org_id, group_id, operator_id, rel_type,
+        alarm_start_time, recovery_time, alarm_end_time, create_time, deal_status, recoveryed,
+        operator, is_special_line, alarm_ip_details, alarm_ip_name, data_source,clean_flag,alarm_desc
+    </sql>
+
+
+    <sql id="routeChangeSql">
+        select
+        id,
+        7 AS alarm_type,
+        NULL alarm_cause_type,
+        NULL STATUS,
+        org_id,
+        group_id,
+        NULL operator_id,
+        NULL rel_type,
+        create_time AS alarm_start_time,
+        report_time AS recovery_time,
+        NULL AS alarm_end_time,
+        create_time,
+        NULL AS deal_status,
+        NULL AS recoveryed,
+        operator,
+        0 AS is_special_line,
+        NULL AS alarm_ip_details,
+        NULL AS alarm_ip_name,
+        data_source,
+        clean_flag,
+        description AS alarm_desc,
+        0 as deal_duration
+        from engine_route_change
+        <include refid="Base_Where_List"/>
+        and show_flag = 1
+        <include refid="BASE_ORDER_BY"/>
+        LIMIT 30
+    </sql>
+
+    <sql id="routeChangeGroupSql">
+        select
+        erc.id,
+        7 AS alarm_type,
+        NULL alarm_cause_type,
+        NULL STATUS,
+        erc.org_id,
+        erc.group_id,
+        NULL operator_id,
+        NULL rel_type,
+        erc.create_time AS alarm_start_time,
+        erc.report_time AS recovery_time,
+        NULL AS alarm_end_time,
+        erc.create_time,
+        NULL AS deal_status,
+        NULL AS recoveryed,
+        erc.operator,
+        0 AS is_special_line,
+        NULL AS alarm_ip_details,
+        NULL AS alarm_ip_name,
+        erc.data_source,
+        erc.clean_flag,
+        erc.description AS alarm_desc,
+        0 as deal_duration
+        from engine_route_change erc
+        <include refid="Base_Where_Group_List"/>
+        and erc.show_flag = 1
+        <include refid="BASE_ORDER_BY"/>
+        LIMIT 30
+    </sql>
+
+    <!-- 计算 故障时长-->
+    <sql id="QUERY_DEAL_DURATION_FIELD">
+        ,
+        (
+        CASE WHEN (alarm_type != 7) THEN
+        (
+            CASE WHEN ( recovery_time IS NOT NULL )
+            THEN recovery_time - alarm_start_time
+            ELSE  EXTRACT(epoch FROM CAST(NOW() AS TIMESTAMPTZ)) - alarm_start_time
+            END
+        ) ELSE 0
+        END
+	) deal_duration
+    </sql>
+
+
+    <select id="selectAllBySelective" resultMap="BaseAllResultMap">
+        <!--@mbg.generated-->
+        (
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="BASE_ORDER_BY"/>
+        LIMIT 90
+        )
+        union all(
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm_history alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="BASE_ORDER_BY"/>
+        LIMIT 90
+        )
+        <include refid="BASE_ORDER_BY"/>
+        <include refid="BASE_PAGE"/>
+    </select>
+
+
+
+    <select id="selectEngineAlarmDeriveAllBySelective" resultMap="BaseAllResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="BASE_ORDER_BY"/>
+        <include refid="BASE_PAGE"/>
+    </select>
+
+    <select id="selectEngineAlarmDeriveHistoryAllBySelective" resultMap="BaseAllResultMap">
+
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="QUERY_DEAL_DURATION_FIELD"/>
+        FROM
+        engine_alarm_history alarm
+        <include refid="Example_Where_Clause"/>
+        <include refid="BASE_ORDER_BY"/>
+        <include refid="BASE_PAGE"/>
+    </select>
+
+
+    <select id="selectExtByAlarmId" resultMap="EngineAlarmExtResultMap">
+        (SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        string_agg ( DISTINCT biz_data_id, ',' ) AS biz_data_id,
+        string_agg ( DISTINCT rel_id, ',' ) AS rel_id
+        FROM
+        engine_alarm_derive
+        <where>
+            alarm_type != 4 and clean_flag = 0
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and alarm_id in
+                <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY alarm_id
+        )
+        union all(
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        string_agg ( DISTINCT biz_data_id, ',' ) AS biz_data_id,
+        string_agg ( DISTINCT rel_id, ',' ) AS rel_id
+        FROM
+        engine_alarm_derive_history
+        <where>
+            alarm_type != 4 and clean_flag = 0
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and alarm_id in
+                <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY alarm_id
+        )
+    </select>
+
+
+    <select id="selectEngineAlarmDeriveByAlarmId" resultMap="EngineAlarmExtResultMap">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        string_agg ( DISTINCT biz_data_id, ',' ) AS biz_data_id,
+        string_agg ( DISTINCT rel_id, ',' ) AS rel_id
+        FROM
+        engine_alarm_derive
+        <where>
+            alarm_type != 4 and clean_flag = 0
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and alarm_id in
+                <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY alarm_id
+
+    </select>
+
+    <select id="selectEngineAlarmDeriveHistoryByAlarmId" resultMap="EngineAlarmExtResultMap">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip,
+        string_agg ( DISTINCT biz_data_id, ',' ) AS biz_data_id,
+        string_agg ( DISTINCT rel_id, ',' ) AS rel_id
+        FROM
+        engine_alarm_derive_history
+        <where>
+            alarm_type != 4 and clean_flag = 0
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and alarm_id in
+                <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY alarm_id
+    </select>
+
+    <select id="selectRouteChangeExtByAlarmId" resultMap="BaseRouteChangeResultMap">
+        SELECT
+        id,
+        biz_data_id,
+        old_route_path,
+        new_route_path,
+        old_route_id ,
+        new_route_id,
+        description,
+        org_id
+        FROM
+        engine_route_change
+        <where>
+            clean_flag = 0
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and id in
+                <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY id
+    </select>
+
+    <!--taskType: 3 拨测，2 中继，1 专线 -->
+    <select id="selectTaskData" resultType="com.wdkj.plugs.model.vo.MonitorObjVo">
+        SELECT
+        <if test="taskType==3">
+            dest_ip_name AS name,
+            show_dest_ip AS ip,
+            0 as "dataSource",
+            show_dest_ip as "curIp",
+            show_source_ip as "prevIp",
+            task_num as "taskNum",
+        </if>
+        <if test="taskType==2">
+            repeat_name AS name,
+            show_dest_ip AS ip,
+            1 as "dataSource",
+            show_dest_ip as "curIp",
+            show_src_ip as "prevIp",
+            snmp_task_code as "taskNum",
+        </if>
+        <if test="taskType==1">
+            name,
+            show_special_z_ip AS ip,
+            show_special_ip as "specialIp",
+            5 as "dataSource",
+            show_special_z_ip as "curIp",
+            show_special_a_ip as "prevIp",
+            special_num as "taskNum",
+        </if>
+        id
+        FROM
+        <if test="taskType==3">
+            sys_dial_config
+        </if>
+        <if test="taskType==2">
+            snmp_repeat
+        </if>
+        <if test="taskType==1">
+            special_data
+        </if>
+        <where>
+            <if test="taskType==3">
+                AND is_paisheng = 0
+            </if>
+            <if test="taskType==2">
+                AND delete_flag = 0
+            </if>
+            <if test="taskType==1">
+                AND delete_flag = 0
+            </if>
+            <if test="taskIds != null and taskIds.size()>0">
+                and id IN
+                <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+
+        </where>
+    </select>
+
+    <select id="selectTaskAlarmData" resultType="com.wdkj.plugs.model.po.MonitorTaskAlarmPO">
+
+        SELECT
+        alarm.biz_data_id AS "taskId",
+        MIN ( alarm.alarm_type ) AS "alarmType"
+        FROM
+        engine_alarm_derive alarm
+        <where>
+            recoveryed = 1
+            and clean_flag = 0
+            and alarm_type in (1,2,3,4)
+            <if test="taskType==3">
+                AND data_source in( 0,4)
+            </if>
+            <if test="taskType==2">
+                AND data_source =1
+            </if>
+            <if test="taskType==1">
+                AND data_source =5
+            </if>
+            <if test="taskIds != null and taskIds.size()>0">
+                and biz_data_id IN
+                <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+
+        </where>
+        GROUP BY alarm.biz_data_id
+    </select>
+
+
+    <!-- 获取中继信息 -->
+    <select id="getSnmpReatList" resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+        id,
+        dev_ip "devIp",
+        src_ip "srcIp",
+        dest_ip "destIp"
+        FROM
+        snmp_repeat
+        <where>
+            <if test="snmpRepeatIds != null and snmpRepeatIds.size() > 0">
+                id in
+                <foreach collection="snmpRepeatIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+
+    </select>
+
+
+    <select id="getSpecialDataList" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmSpecialDataPO">
+        SELECT
+        DISTINCT
+        sd.id as "specialId",
+        sd.name as "specialName",
+        sd.special_Z_ip "specialZip",
+        sd.special_A_ip "specialAip",
+        sd.special_ip "specialIp",
+        sd.upstream_bandwidth "upstreamBandwidth",
+        sd.downstream_bandwidth "downstreamBandwidth",
+        sm.dev_ip "devIp",
+        sm.interface_ip "interfaceIp"
+        FROM
+        special_data sd
+        LEFT JOIN special_match_flow sm ON sd.id = sm.special_id
+        where sd.delete_flag = 0
+        <if test="taskIds != null and taskIds.size() > 0">
+            and sd.id
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getSnmpDevPortDataList" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmSnmpDevPortDataPO">
+
+        SELECT
+            decPort.id as id,
+            if_ip as "interfaceIp",
+            if_ipv6 as "interfaceIpV6",
+            if_name as "interfaceName",
+            dev.id as "devId",
+            dev.device_name as "deviceName",
+            dev.device_ip as "devIp"
+        FROM
+            snmp_dev_port decPort
+            LEFT JOIN device dev ON decPort.dev_id = dev.id
+            WHERE dev.del_flag = 0
+    </select>
+
+    <select id="getSpecialDataRouteList" resultType="com.wdkj.plugs.model.po.alarm.EngineRoutePO">
+        SELECT
+        sm.id, sm.data_source as "dataSource" ,
+        sm.biz_data_id as "bizDataId"
+        FROM
+        special_data sd
+        inner JOIN engine_route sm ON sd.id = sm.biz_data_id
+        where sd.delete_flag = 0
+        and sm.data_source = 5 and sm.status = 1
+        <if test="taskIdAll != null and taskIdAll.size() > 0">
+            and sd.id
+            <foreach collection="taskIdAll" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="selectSpecDataTaskIdByGroupId" resultType="java.lang.Integer">
+        SELECT
+        DISTINCT task.id
+        FROM
+        special_data_r_group gp
+        LEFT JOIN special_data task ON task.ID = gp.task_id
+        WHERE task.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+    </select>
+    <select id="selectSnmpTaskIdByGroupId" resultType="com.wdkj.plugs.model.po.SnmpTaskGroupPo">
+        select
+        snmp.id id,
+        dev.group_ids as "groupIds"
+        FROM snmp_repeat snmp
+        LEFT JOIN device dev ON snmp.dev_id = dev.id
+        where dev.del_flag = 0 and snmp.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and (dev.group_ids is not null OR dev.group_ids != '')
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and dev.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="selectDialTaskIdByGroupId" resultType="java.lang.Integer">
+        SELECT
+        DISTINCT task.id
+        FROM
+        sys_dial_config task
+        <if test="groupIds != null and groupIds.size() > 0">
+            LEFT JOIN probe_task_r_group gp ON task.ID = gp.task_id
+        </if>
+        WHERE task.is_paisheng = 0 and task.parent_Id = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and task.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="selectEngineAlarmIdByTaskId" resultType="java.lang.Integer">
+        select distinct alarm_id from (
+        (
+        (
+        select
+        alarm_id,
+        alarm_start_time
+        FROM engine_alarm_derive
+        where data_source = #{dataSource}
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        )
+        union all
+        (
+        select
+        alarm_id,
+        alarm_start_time
+        FROM
+        <choose>
+            <when test="dataSource == 0">
+                engine_alarm_derive_history_dial
+            </when>
+            <when test="dataSource == 1">
+                engine_alarm_derive_history_repeat
+            </when>
+            <when test="dataSource == 5">
+                engine_alarm_derive_history_special
+            </when>
+            <otherwise>
+                engine_alarm_derive_history
+            </otherwise>
+        </choose>
+        where data_source = #{dataSource}
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        )
+        )
+        order by alarm_start_time desc
+        limit 0,500
+        )
+    </select>
+
+    <select id="selectEngineAlarmByTaskId" resultType="java.lang.Integer">
+        select distinct alarm_id from (
+        select
+        alarm_id, alarm_start_time
+        FROM engine_alarm_derive
+        where data_source = #{dataSource}
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by alarm_start_time desc
+        )
+        limit 0,500
+    </select>
+
+    <select id="selectEngineAlarmBySpecialDataTask" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        ead.alarm_id, ead.alarm_start_time
+        FROM engine_alarm_derive ead
+        LEFT JOIN (
+        select sp.id from special_data sp
+        left join special_data_r_group gp on sp.ID = gp.task_id
+        where
+        sp.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        )task on task.id = ead.biz_data_id
+        where ead.data_source = #{dataSource}
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and ead.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by ead.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+
+        SELECT alarm_id
+        FROM engine_alarm_derive ead
+        WHERE ead.data_source = #{dataSource}
+        AND ead.biz_data_id IN (
+        select sp.id from special_data sp
+        <if test="groupIds != null and groupIds.size() > 0">
+        inner join special_data_r_group gp on sp.ID = gp.task_id
+        </if>
+        where
+        sp.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        LIMIT 0,#{showRecentlyAlarmNum}
+    </select>
+
+    <select id="selectEngineAlarmBySnmpRepeatTask" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        ead.alarm_id, ead.alarm_start_time
+        FROM engine_alarm_derive ead
+        left join (
+            select snmp.id from snmp_repeat snmp
+            LEFT JOIN device dev ON snmp.dev_id = dev.id
+            where
+            snmp.delete_flag = 0
+            and dev.del_flag = 0
+            <if test="groupIds != null and groupIds.size() > 0">
+                and
+                <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                    #{groupId} = any(string_to_array(dev.group_ids, ','))
+                </foreach>
+            </if>
+            <if test="maintainLevels != null and maintainLevels.size() > 0">
+                and dev.maintain_level in
+                <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                    #{maintainLevel}
+                </foreach>
+            </if>
+        )task on task.id = ead.biz_data_id
+        where
+        ead.data_source = #{dataSource}
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and ead.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by ead.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM engine_alarm_derive ead
+        WHERE ead.data_source = #{dataSource}
+        AND ead.biz_data_id IN (
+        SELECT snmp.id
+        FROM snmp_repeat snmp
+            inner JOIN device dev ON snmp.dev_id = dev.id
+        where
+        snmp.delete_flag = 0
+        and dev.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(dev.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and dev.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        LIMIT 0,#{showRecentlyAlarmNum}
+    </select>
+
+
+    <select id="selectEngineAlarmByDialTask" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        ead.alarm_id, ead.alarm_start_time
+        FROM engine_alarm_derive ead
+        inner join (
+        select sdc.id from sys_dial_config sdc
+        <if test="groupIds != null and groupIds.size() > 0">
+            LEFT JOIN probe_task_r_group gp ON sdc.ID = gp.task_id
+        </if>
+        where
+        sdc.is_paisheng = 0 and sdc.parent_Id = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and sdc.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )task on task.id = ead.biz_data_id
+        where
+        1=1
+        and ead.data_source = #{dataSource}
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and ead.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by ead.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM engine_alarm_derive ead
+        WHERE ead.data_source = #{dataSource}
+        AND ead.biz_data_id IN (
+        SELECT sdc.id
+        FROM sys_dial_config sdc
+        <if test="groupIds != null and groupIds.size() > 0">
+            LEFT JOIN probe_task_r_group gp ON sdc.ID = gp.task_id
+        </if>
+        WHERE sdc.is_paisheng = 0
+        AND sdc.parent_Id = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            AND gp.group_id IN
+            <foreach collection="groupIds" item="groupId" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            AND sdc.maintain_level IN
+            <foreach collection="maintainLevels" item="maintainLevel" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        limit 0,#{showRecentlyAlarmNum}
+    </select>
+
+
+    <select id="selectEngineAlarmHistoryByTaskId" resultType="java.lang.Integer">
+        select distinct alarm_id from (
+        select alarm_id,alarm_start_time
+        FROM
+        <choose>
+            <when test="dataSource == 0">
+                engine_alarm_derive_history_dial
+            </when>
+            <when test="dataSource == 1">
+                engine_alarm_derive_history_repeat
+            </when>
+            <when test="dataSource == 5">
+                engine_alarm_derive_history_special
+            </when>
+            <otherwise>
+                engine_alarm_derive_history
+            </otherwise>
+        </choose>
+        where data_source = #{dataSource}
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by alarm_start_time desc
+        )
+        limit 0,100
+    </select>
+
+    <select id="selectEngineAlarmHistoryBySpecialDataTask" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        eadh.alarm_id, eadh.alarm_start_time
+        FROM engine_alarm_derive_history eadh
+        LEFT JOIN (
+        select sp.id from special_data sp
+        left join special_data_r_group gp on sp.ID = gp.task_id
+        where
+        sp.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        )task on task.id = eadh.biz_data_id
+        where eadh.data_source = #{dataSource}
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and eadh.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by eadh.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM
+        <choose>
+            <when test="dataSource == 0">
+                engine_alarm_derive_history_dial
+            </when>
+            <when test="dataSource == 1">
+                engine_alarm_derive_history_repeat
+            </when>
+            <when test="dataSource == 5">
+                engine_alarm_derive_history_special
+            </when>
+            <otherwise>
+                engine_alarm_derive_history
+            </otherwise>
+        </choose> ead
+        WHERE ead.data_source = #{dataSource}
+        AND ead.biz_data_id IN (
+        select sp.id from special_data sp
+        <if test="groupIds != null and groupIds.size() > 0">
+            inner join special_data_r_group gp on sp.ID = gp.task_id
+        </if>
+        where
+        sp.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        LIMIT 0,#{showRecentlyAlarmNum}
+    </select>
+
+    <select id="selectEngineAlarmHistoryBySnmpRepeatTask" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        eadh.alarm_id, eadh.alarm_start_time
+        FROM engine_alarm_derive_history eadh
+        left join (
+        select snmp.id from snmp_repeat snmp
+        LEFT JOIN device dev ON snmp.dev_id = dev.id
+        where
+        snmp.delete_flag = 0
+        and dev.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(dev.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and dev.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )task on task.id = eadh.biz_data_id
+        where
+        eadh.data_source = #{dataSource}
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and eadh.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by eadh.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM
+        <choose>
+            <when test="dataSource == 0">
+                engine_alarm_derive_history_dial
+            </when>
+            <when test="dataSource == 1">
+                engine_alarm_derive_history_repeat
+            </when>
+            <when test="dataSource == 5">
+                engine_alarm_derive_history_special
+            </when>
+            <otherwise>
+                engine_alarm_derive_history
+            </otherwise>
+        </choose> ead
+        WHERE ead.data_source = #{dataSource}
+        AND ead.biz_data_id IN (
+        SELECT snmp.id
+        FROM snmp_repeat snmp
+        inner JOIN device dev ON snmp.dev_id = dev.id
+        where
+        snmp.delete_flag = 0
+        and dev.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(dev.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and dev.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        LIMIT 0,#{showRecentlyAlarmNum}
+    </select>
+
+    <select id="selectEngineAlarmHistoryByDialTask" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select eadh.alarm_id,eadh.alarm_start_time
+        FROM engine_alarm_derive_history eadh
+        left join (
+        select sdc.id from sys_dial_config sdc
+        <if test="groupIds != null and groupIds.size() > 0">
+            LEFT JOIN probe_task_r_group gp ON sdc.ID = gp.task_id
+        </if>
+        where
+        sdc.is_paisheng = 0 and sdc.parent_Id = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and gp.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and sdc.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )task on task.id = eadh.biz_data_id
+        where
+        eadh.data_source = #{dataSource}
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and eadh.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" index="" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by eadh.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM
+        <choose>
+            <when test="dataSource == 0">
+                engine_alarm_derive_history_dial
+            </when>
+            <when test="dataSource == 1">
+                engine_alarm_derive_history_repeat
+            </when>
+            <when test="dataSource == 5">
+                engine_alarm_derive_history_special
+            </when>
+            <otherwise>
+                engine_alarm_derive_history
+            </otherwise>
+        </choose> ead
+        WHERE ead.data_source = #{dataSource}
+        AND ead.biz_data_id IN (
+        SELECT sdc.id
+        FROM sys_dial_config sdc
+        <if test="groupIds != null and groupIds.size() > 0">
+            LEFT JOIN probe_task_r_group gp ON sdc.ID = gp.task_id
+        </if>
+        WHERE sdc.is_paisheng = 0
+        AND sdc.parent_Id = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            AND gp.group_id IN
+            <foreach collection="groupIds" item="groupId" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            AND sdc.maintain_level IN
+            <foreach collection="maintainLevels" item="maintainLevel" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        limit 0,#{showRecentlyAlarmNum}
+    </select>
+
+
+    <select id="selectEngineAlarmIdByPostChange" resultType="java.lang.Integer">
+        select distinct alarm_id from (
+        (
+        (
+        select
+        distinct alarm_id,
+        alarm_start_time
+        FROM engine_alarm_derive
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and rel_id in
+            <foreach collection="taskIds" item="taskId" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        union all
+        (
+        select
+        distinct alarm_id,
+        alarm_start_time
+        FROM engine_alarm_derive_history
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and rel_id in
+            <foreach collection="taskIds" item="taskId" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        )
+        order by alarm_start_time desc
+        limit 0,500
+        )
+    </select>
+
+    <select id="selectEngineAlarmByPostId" resultType="java.lang.Integer">
+        select distinct alarm_id from (
+        select
+        alarm_id,alarm_start_time
+        FROM engine_alarm_derive
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and rel_id in
+            <foreach collection="taskIds" item="taskId" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+        order by alarm_start_time desc
+        )
+        limit 0,500
+    </select>
+
+    <select id="selectEngineAlarmByPostDevice" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        ead.alarm_id,ead.alarm_start_time
+        FROM engine_alarm_derive ead
+        LEFT JOIN (
+        SELECT DISTINCT d.id FROM device d
+        WHERE d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and d.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        ) dev on dev.id = ead.rel_id
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and ead.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by ead.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM engine_alarm_derive ead
+        WHERE ead.rel_id IN (
+        SELECT d.id
+        FROM device d
+        WHERE d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            AND (
+            <foreach collection="groupIds" item="groupId" separator=" OR ">
+                EXISTS (
+                SELECT 1 FROM unnest(string_to_array(d.group_ids, ',')) AS g(group_id)
+                WHERE g.group_id = #{groupId}::text
+                )
+            </foreach>
+            )
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            AND d.maintain_level IN
+            <foreach collection="maintainLevels" item="maintainLevel" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        limit 0,#{showRecentlyAlarmNum}
+    </select>
+
+    <select id="selectEngineAlarmByPostTask" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        ead.alarm_id,ead.alarm_start_time
+        FROM engine_alarm_derive ead
+        LEFT JOIN (
+        SELECT DISTINCT
+        id
+        FROM
+        snmp_dev_port
+        WHERE
+        dev_id IN (
+        SELECT DISTINCT d.id FROM device d
+        WHERE d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and d.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        ) port on port.id = ead.rel_id
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and ead.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by ead.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM engine_alarm_derive ead
+        WHERE ead.rel_id IN (
+        SELECT DISTINCT sdp.id
+        FROM snmp_dev_port sdp
+        INNER JOIN device d ON sdp.dev_id = d.id AND d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            AND (
+            <foreach collection="groupIds" item="groupId" separator=" OR ">
+                EXISTS (
+                SELECT 1 FROM unnest(string_to_array(d.group_ids, ',')) AS g(id)
+                WHERE g.id = #{groupId}
+                )
+            </foreach>
+            )
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            AND d.maintain_level IN
+            <foreach collection="maintainLevels" item="maintainLevel" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        limit 0,#{showRecentlyAlarmNum}
+    </select>
+
+    <select id="selectEngineAlarmHistoryByPostId" resultType="java.lang.Integer">
+        select distinct alarm_id from (
+        select
+        alarm_id,alarm_start_time
+        FROM engine_alarm_derive_history
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and rel_id in
+            <foreach collection="taskIds" item="taskId" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+        order by alarm_start_time desc
+        )
+        limit 0,100
+    </select>
+
+    <select id="selectEngineAlarmHistoryByPostDevice" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        eadh.alarm_id,eadh.alarm_start_time
+        FROM engine_alarm_derive_history eadh
+        LEFT JOIN (
+        SELECT DISTINCT d.id FROM device d
+        WHERE d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and d.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        ) dev on dev.id = eadh.rel_id
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and eadh.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by eadh.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM engine_alarm_derive_history ead
+        WHERE ead.rel_id IN (
+        SELECT d.id
+        FROM device d
+        WHERE d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            AND (
+            <foreach collection="groupIds" item="groupId" separator=" OR ">
+                EXISTS (
+                SELECT 1 FROM unnest(string_to_array(d.group_ids, ',')) AS g(group_id)
+                WHERE g.group_id = #{groupId}::text
+                )
+            </foreach>
+            )
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            AND d.maintain_level IN
+            <foreach collection="maintainLevels" item="maintainLevel" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        limit 0,#{showRecentlyAlarmNum}
+    </select>
+
+    <select id="selectEngineAlarmHistoryByPostTask" resultType="java.lang.Integer">
+        <!--
+        select distinct alarm_id from (
+        select
+        eadh.alarm_id,eadh.alarm_start_time
+        FROM engine_alarm_derive_history eadh
+        LEFT JOIN (
+        SELECT DISTINCT
+        id
+        FROM
+        snmp_dev_port
+        WHERE
+        dev_id IN (
+        SELECT DISTINCT d.id FROM device d
+        WHERE d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and d.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        ) port on port.id = eadh.rel_id
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and eadh.alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        order by eadh.alarm_start_time desc
+        )
+        limit 0,#{showRecentlyAlarmNum}
+        -->
+        SELECT alarm_id
+        FROM engine_alarm_derive_history ead
+        WHERE ead.rel_id IN (
+        SELECT DISTINCT sdp.id
+        FROM snmp_dev_port sdp
+        INNER JOIN device d ON sdp.dev_id = d.id AND d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            AND (
+            <foreach collection="groupIds" item="groupId" separator=" OR ">
+                EXISTS (
+                SELECT 1 FROM unnest(string_to_array(d.group_ids, ',')) AS g(id)
+                WHERE g.id = #{groupId}
+                )
+            </foreach>
+            )
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            AND d.maintain_level IN
+            <foreach collection="maintainLevels" item="maintainLevel" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            AND ead.alarm_type IN
+            <foreach collection="alarmTypes" item="alarmType" open="(" separator="," close=")">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="startTimeTemp != null">
+            AND ead.alarm_start_time>= #{startTimeTemp}
+        </if>
+        <if test="endTimeTemp != null">
+            AND ead.alarm_start_time &lt; #{endTimeTemp}
+        </if>
+        ORDER BY ead.alarm_start_time DESC
+        limit 0,#{showRecentlyAlarmNum}
+    </select>
+
+
+    <select id="selectEngineAlarmIdByPostId" resultType="java.lang.Integer">
+        select distinct alarm_id from (
+        (
+        (
+        select
+        distinct alarm_id,
+        alarm_start_time
+        FROM engine_alarm_derive
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and rel_id in
+            <foreach collection="taskIds" item="taskId" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        union all
+        (
+        select
+        distinct alarm_id,
+        alarm_start_time
+        FROM engine_alarm_derive_history
+        where 1=1
+        <if test="alarmTypes != null and alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="alarmTypes" item="alarmType" open="(" close=")" separator=",">
+                #{alarmType}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and rel_id in
+            <foreach collection="taskIds" item="taskId" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+        ))
+        order by alarm_start_time desc
+        limit 0,500
+        )
+    </select>
+
+    <select id="findComponentRealAlarmConfigByComponentId"
+            resultType="com.wdkj.plugs.model.po.DashboardComponentRealAlarmConfig">
+        select
+            dc.id as dashboard_component_id,
+            dc.group_id as groupIds,
+            dcrac.id,
+            dcrac.show_type as showType,
+            dcrac.type,
+            dcrac.maintain_level_one as maintainLevelOne,
+            dcrac.maintain_level_two as maintainLevelTwo,
+            dcrac.maintain_level_three as maintainLevelThree,
+            dcrac.alarm_type_broken as alarmTypeBroken,
+            dcrac.alarm_type_delay as alarmTypeDelay,
+            dcrac.alarm_type_pack_loss as alarmTypePackLoss,
+            dcrac.alarm_recover_status as alarmRecoverStatus,
+            dcrac.alarm_no_recover_status as alarmNoRecoverStatus,
+            dcrac.show_recently_alarm_num as showRecentlyAlarmNum,
+
+            dcrac.alarm_type_special_congestion as alarmTypeSpecialCongestion,
+            dcrac.alarm_type_port_congestion as alarmTypePortCongestion,
+            dcrac.alarm_type_gether_offline as alarmTypeGetherOffline,
+            dcrac.alarm_type_port_monitoring as alarmTypePortMonitoring
+
+        from dashboard_component dc
+        left join dashboard_component_real_alarm_config dcrac on dcrac.dashboard_component_id=dc.id
+        where dc.id = #{componentId}
+    </select>
+
+
+    <select id="selectDevicePostIdByGroupId" resultType="java.lang.Integer">
+        SELECT DISTINCT
+        id
+        FROM
+        snmp_dev_port
+        WHERE
+        dev_id IN (
+        SELECT DISTINCT d.id FROM device d
+        WHERE d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and d.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+        )
+    </select>
+
+
+    <select id="selectDeviceDeviceIdByGroupId" resultType="java.lang.Integer">
+        SELECT DISTINCT d.id FROM device d
+        WHERE d.del_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and
+            <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" or ">
+                #{groupId} = any(string_to_array(d.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="maintainLevels != null and maintainLevels.size() > 0">
+            and d.maintain_level in
+            <foreach collection="maintainLevels" item="maintainLevel" index="" open="(" separator="," close=")">
+                #{maintainLevel}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getDashboardRealAlarmQueryTimeByKey" resultType="String">
+        select value from sys_data_table where key = #{key}
+    </select>
+</mapper>

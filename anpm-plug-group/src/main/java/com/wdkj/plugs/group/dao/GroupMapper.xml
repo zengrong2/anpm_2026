@@ -1,0 +1,818 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.group.dao.GroupMapper">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.Group">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="remarks" jdbcType="VARCHAR" property="remarks"/>
+        <result column="delete_flag" jdbcType="INTEGER" property="deleteFlag"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="creator_id" jdbcType="INTEGER" property="creatorId"/>
+        <result column="fn_key" jdbcType="INTEGER" property="fnKey"/>
+    </resultMap>
+
+    <resultMap id="SpecialDataBaseResultMap" type="com.wdkj.plugs.model.po.SpecialData">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="special_num" jdbcType="VARCHAR" property="specialNum"/>
+        <result column="special_A_ip" jdbcType="VARCHAR" property="specialAIp"/>
+        <result column="special_Z_ip" jdbcType="VARCHAR" property="specialZIp"/>
+        <result column="operator" jdbcType="INTEGER" property="operator"/>
+        <result column="equipment_relat" jdbcType="CHAR" property="equipmentRelat"/>
+        <result column="special_type" jdbcType="INTEGER" property="specialType"/>
+        <result column="reserve_special_num" jdbcType="VARCHAR" property="reserveSpecialNum"/>
+        <result column="display_id" jdbcType="VARCHAR" property="displayId"/>
+        <result column="dial_config_id" jdbcType="INTEGER" property="dialConfigId"/>
+        <result column="snmp_repeat_code" jdbcType="VARCHAR" property="snmpRepeatCode"/>
+        <result column="snmp_repeat_id" jdbcType="INTEGER" property="snmpRepeatId"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="delete_flag" jdbcType="INTEGER" property="deleteFlag"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="event_status_snmp" jdbcType="TINYINT" property="eventStatusSnmp"/>
+        <result column="event_status_probe" jdbcType="TINYINT" property="eventStatusProbe"/>
+        <result column="dev_A_ip" jdbcType="VARCHAR" property="devAIp"/>
+        <result column="dev_Z_ip" jdbcType="VARCHAR" property="devZIp"/>
+        <result column="upstream_bandwidth" jdbcType="VARCHAR" property="upstreamBandwidth"/>
+        <result column="downstream_bandwidth" jdbcType="VARCHAR" property="downstreamBandwidth"/>
+        <result column="remarks" jdbcType="VARCHAR" property="remarks"/>
+        <result column="special_num2" jdbcType="VARCHAR" property="specialNum2"/>
+        <result column="a_province" jdbcType="VARCHAR" property="provinceA"/>
+        <result column="a_city" jdbcType="VARCHAR" property="cityA"/>
+        <result column="a_area" jdbcType="VARCHAR" property="areaA"/>
+        <result column="a_long_lat_value" jdbcType="VARCHAR" property="aLongLatValue"/>
+        <result column="z_province" jdbcType="VARCHAR" property="provinceZ"/>
+        <result column="z_city" jdbcType="VARCHAR" property="cityZ"/>
+        <result column="z_area" jdbcType="VARCHAR" property="areaZ"/>
+        <result column="z_long_lat_value" jdbcType="VARCHAR" property="zLongLatValue"/>
+        <result column="org_name" jdbcType="VARCHAR" property="orgName"/>
+        <result column="state" jdbcType="INTEGER" property="state"/>
+        <result column="show_special_a_ip" jdbcType="VARCHAR" property="showSpecialAIp"/>
+        <result column="show_special_z_ip" jdbcType="VARCHAR" property="showSpecialZIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="show_dev_a_ip" jdbcType="VARCHAR" property="showDevAIp"/>
+        <result column="show_dev_z_ip" jdbcType="VARCHAR" property="showDevZIp"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+    id, name, remarks, delete_flag, create_time, org_id,creator_id,fn_key
+  </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from group_info
+        where id = #{id,jdbcType=INTEGER}
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+    delete from group_info
+    where id = #{id,jdbcType=INTEGER}
+  </delete>
+
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.Group">
+   insert into group_info (name,remarks,delete_flag,create_time,creator_id,org_id)
+    values(#{name},#{remarks},#{deleteFlag},#{createTime},#{creatorId},#{orgId})
+  </insert>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.Group">
+        update group_info
+        <set>
+            <if test="name != null">
+                name = #{name,jdbcType=VARCHAR},
+            </if>
+            <if test="remarks != null">
+                remarks = #{remarks,jdbcType=VARCHAR},
+            </if>
+            <if test="deleteFlag != null">
+                delete_flag = #{deleteFlag,jdbcType=INTEGER},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="creatorId != null">
+                creator_id = #{creatorId,jdbcType=INTEGER},
+            </if>
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.Group">
+    update group_info
+     set name = #{name,jdbcType=VARCHAR},
+     org_id = #{orgId,jdbcType=INTEGER},
+      remarks = #{remarks,jdbcType=VARCHAR}
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+
+
+    <!--分组查询-->
+    <!--  <select id="queryByPage" resultType="map">-->
+    <!--    SELECT gi.*,-->
+    <!--        org.org_name orgName,-->
+    <!--    (CASE-->
+    <!--    WHEN sdi.snmpCount is null THEN-->
+    <!--    0-->
+    <!--    ELSE-->
+    <!--    snmpCount-->
+    <!--    END  ) snmpCount,-->
+    <!--    (CASE-->
+    <!--    WHEN sdc.dialCount is null THEN-->
+    <!--    0-->
+    <!--    ELSE-->
+    <!--    dialCount-->
+    <!--    END   ) dialCount-->
+    <!--    FROM-->
+    <!--     group_info gi-->
+    <!--     LEFT JOIN-->
+    <!--        sys_org org-->
+    <!--     ON-->
+    <!--         org.id = gi.org_id and org.is_delete = 0-->
+    <!--     LEFT JOIN (-->
+    <!--       SELECT COUNT(1)snmpCount,stg.group_id FROM snmp_task_r_group stg-->
+    <!--	   JOIN snmp_dev_info sdi ON sdi.id=stg.task_id AND sdi.del_flag = 0-->
+    <!--       where 1=1-->
+    <!--        <if test="orgIds != null and orgIds.size()> 0">-->
+    <!--	      and sdi.org_id in-->
+    <!--	      <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">-->
+    <!--	        #{item}-->
+    <!--	      </foreach>-->
+    <!--	    </if>-->
+    <!--        <if test="obj.childrenOrgIds != null and obj.childrenOrgIds.size()> 0">-->
+    <!--          and sdi.org_id in-->
+    <!--          <foreach close=")" collection="obj.childrenOrgIds" index="" item="item" open="(" separator=",">-->
+    <!--            #{item}-->
+    <!--          </foreach>-->
+    <!--        </if>-->
+    <!--	    <if test="userId != null">-->
+    <!--	      and  sdi.creator_id =#{userId}-->
+    <!--	    </if>-->
+    <!--       GROUP BY stg.group_id-->
+    <!--     ) sdi ON gi.id = sdi.group_id-->
+    <!--     LEFT JOIN (-->
+    <!--       SELECT COUNT(1)dialCount,ptg.group_id FROM probe_task_r_group ptg-->
+    <!--       JOIN sys_dial_config sdc ON sdc.id=ptg.task_id AND sdc.parent_id = 0 AND sdc.is_paisheng = 0 -->
+    <!--       where 1=1-->
+    <!--       <if test="orgIds != null and orgIds.size() &gt; 0">-->
+    <!--	      and sdc.org_id in-->
+    <!--	      <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">-->
+    <!--	        #{item}-->
+    <!--	      </foreach>-->
+    <!--	   </if>-->
+    <!--      <if test="obj.childrenOrgIds != null and obj.childrenOrgIds.size()> 0">-->
+    <!--        and sdc.org_id in-->
+    <!--        <foreach close=")" collection="obj.childrenOrgIds" index="" item="item" open="(" separator=",">-->
+    <!--          #{item}-->
+    <!--        </foreach>-->
+    <!--      </if>-->
+    <!--	   <if test="userId != null and userId != ''">-->
+    <!--	      and  sdc.creator_id =#{userId}-->
+    <!--	   </if>-->
+    <!--       GROUP BY ptg.group_id-->
+    <!--     ) sdc ON gi.id = sdc.group_id-->
+    <!--     WHERE 1=1-->
+    <!--    <if test="obj.name != null">-->
+    <!--       AND gi.name LIKE concat('%',#{obj.name},'%')-->
+    <!--    </if>-->
+    <!--    <if test="orgIds != null and orgIds.size() &gt; 0">-->
+    <!--      and gi.org_id in-->
+    <!--      <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">-->
+    <!--        #{item}-->
+    <!--      </foreach>-->
+    <!--    </if>-->
+    <!--    <if test="obj.childrenOrgIds != null and obj.childrenOrgIds.size()> 0">-->
+    <!--      and gi.org_id in-->
+    <!--      <foreach close=")" collection="obj.childrenOrgIds" index="" item="item" open="(" separator=",">-->
+    <!--        #{item}-->
+    <!--      </foreach>-->
+    <!--    </if>-->
+    <!--    <if test="userId != null and userId != ''">-->
+    <!--      and  gi.creator_id =#{userId}-->
+    <!--    </if>-->
+    <!--    order by id desc-->
+    <!--  </select>-->
+    <select id="queryByPage" resultType="map">
+        SELECT
+        gi.*,
+        org.org_name AS "orgName",
+        gi.org_id AS "orgId",
+        <!--COALESCE(stg.snmp_count, 0) AS "snmpCount",-->
+        COALESCE(stg.device_count, 0) AS "deviceCount",
+        COALESCE(sdg.spec_count, 0) AS "specCount",
+        COALESCE(ptg.dial_count, 0) AS "dialCount"
+        FROM group_info gi
+        LEFT JOIN sys_org org ON (gi.org_id = org.id AND org.is_delete = 0)
+        <!-- LEFT JOIN (
+        SELECT
+        stg.group_id,
+        sdi.org_id,
+        COUNT(stg.id) AS snmp_count
+        FROM snmp_task_r_group stg
+        INNER JOIN snmp_dev_info sdi ON stg.task_id = sdi.id
+        where sdi.del_flag = 0
+        GROUP BY stg.group_id,sdi.org_id
+        ) stg ON (gi.id = stg.group_id and gi.org_id = stg.org_id)-->
+        LEFT JOIN (
+        SELECT count(DISTINCT id) as device_count,group_id,org_id from(
+        SELECT id, unnest(string_to_array(group_ids, ',')) as group_id,org_id
+        FROM device
+        WHERE del_flag = 0 and group_ids IS NOT NULL
+        ) GROUP BY group_id,org_id
+        ) stg ON (gi.id = stg.group_id and gi.org_id = stg.org_id)
+        LEFT JOIN (
+        SELECT
+        sdg.group_id,
+        sdc.org_id,
+        COUNT(DISTINCT sdg.task_id) AS spec_count
+        FROM special_data_r_group sdg
+        INNER JOIN special_data sdc ON sdg.task_id = sdc.id
+        where sdc.delete_flag = 0
+        GROUP BY sdg.group_id,sdc.org_id
+        ) sdg ON (gi.id = sdg.group_id and gi.org_id = sdg.org_id)
+        LEFT JOIN (
+        SELECT
+        ptg.group_id,
+        sdc.org_id,
+        COUNT(ptg.id) AS dial_count
+        FROM probe_task_r_group ptg
+        INNER JOIN sys_dial_config sdc ON ptg.task_id = sdc.id
+        where sdc.parent_id = 0 AND sdc.is_paisheng = 0
+        GROUP BY ptg.group_id, sdc.org_id
+        ) ptg ON (gi.id = ptg.group_id and gi.org_id = ptg.org_id)
+        <where>
+            <if test="obj.name != null and obj.name != ''">
+                AND gi.name LIKE concat('%',#{obj.name},'%')
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND gi.org_id IN
+                <foreach collection="orgIds" item="item" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.childrenOrgIds != null and obj.childrenOrgIds.size() > 0">
+                AND gi.org_id IN
+                <foreach collection="obj.childrenOrgIds" item="item" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId != null and userId != ''">
+                AND gi.creator_id = #{userId}
+            </if>
+        </where>
+        ORDER BY gi.id DESC
+    </select>
+
+
+    <select id="queryListAll" resultType="map">
+        SELECT
+        gi.*,
+        org.org_name AS "orgName"
+        FROM group_info gi
+        LEFT JOIN sys_org org
+        ON gi.org_id = org.id AND org.is_delete = 0
+        WHERE 1=1
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND gi.org_id IN
+            <foreach collection="orgIds" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="obj.childrenOrgIds != null and obj.childrenOrgIds.size() > 0">
+            AND gi.org_id IN
+            <foreach collection="obj.childrenOrgIds" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null and userId != ''">
+            AND gi.creator_id = #{userId}
+        </if>
+    </select>
+
+    <!--采集查询-->
+    <select id="groupSnmpList" resultType="map">
+        SELECT
+        sg.ip getherIp,
+        sg.show_ip showIp,
+        dev.device_name devName,
+        dev.device_ip devIp,
+        dev.show_device_ip showDevIp,
+        dev.factory devFactory,
+        dev.device_model devModel,
+        dev.show_device_model showDevModel,
+        sdi.status,
+        sdi.id,
+        dbi.sysname
+        FROM
+        snmp_task_r_group stg
+        JOIN snmp_dev_info sdi ON sdi.id=stg.task_id AND sdi.del_flag = 0
+        LEFT JOIN device dev on dev.id = sdi.dev_id
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = dev.id
+        INNER JOIN sys_gether sg ON sdi.gether_id=sg.id
+        AND stg.group_id = #{obj.id}
+        <if test="orgIds != null and orgIds.size()> 0">
+            and sdi.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and sdi.creator_id =#{userId}
+        </if>
+        <if test="obj.keywords != null and obj.keywords!=''">
+            AND
+            (
+            sg.show_ip LIKE concat('%',#{obj.keywords},'%')
+            OR sdi.dev_name LIKE concat('%',#{obj.keywords},'%')
+            OR dev.device_name LIKE concat('%',#{obj.keywords},'%')
+            OR dbi.sysname LIKE concat('%',#{obj.keywords},'%')
+            OR sdi.show_dev_ip LIKE concat('%',#{obj.keywords},'%')
+            OR dev.show_device_ip LIKE concat ( '%', #{obj.keywords}, '%' )
+            )
+        </if>
+    </select>
+
+
+    <!--采集查询-->
+    <select id="groupDeviceList" resultType="map">
+        SELECT
+        dev.id,
+        sg.ip getherIp,
+        sg.show_ip showIp,
+        dev.device_name devName,
+        dev.device_ip devIp,
+        dev.show_device_ip showDevIp,
+        dev.factory devFactory,
+        dt.name devType,
+        dev.group_ids groupIds,
+        dev.org_id orgId
+        FROM
+        device dev
+        INNER JOIN sys_gether sg ON dev.gether_code=sg.code
+        LEFT JOIN device_type dt ON dev.device_type=dt.id
+        where
+        #{obj.id} = any(string_to_array(dev.group_ids, ','))
+        <if test="orgIds != null and orgIds.size()> 0">
+            and dev.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and dev.creator_id =#{userId}
+        </if>
+        <if test="obj.keywords != null and obj.keywords!=''">
+            AND
+            (
+            sg.show_ip LIKE concat('%',#{obj.keywords},'%')
+            OR dev.device_name LIKE concat('%',#{obj.keywords},'%')
+            OR dev.show_device_ip LIKE concat ( '%', #{obj.keywords}, '%' )
+            )
+        </if>
+    </select>
+
+    <!--拨测查询-->
+    <select id="groupDialList" resultType="map">
+        SELECT
+        sdc.task_num taskNum,
+        sdc.source_ip getherIp,
+        sdc.show_source_ip showGetherIp,
+        sdc.source_port sourcePort,
+        sdc.dest_ip_name destIpName,
+        sdc.dest_ip destIp,
+        sdc.show_dest_ip showDestIp,
+        sdc.dest_port destPort,
+        sdc.config_type configType,
+        sdc.route_path routePath,
+        sdc.id
+        FROM probe_task_r_group ptg
+        JOIN sys_dial_config sdc ON (sdc.id=ptg.task_id AND sdc.parent_id =0 AND sdc.is_paisheng =0)
+        WHERE ptg.group_id = #{obj.id}
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sdc.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null and userId != ''">
+            and sdc.creator_id =#{userId}
+        </if>
+        <if test="obj.keywords != null and obj.keywords!=''">
+            AND (sdc.task_num LIKE concat('%',#{obj.keywords},'%')
+            OR sdc.show_source_ip LIKE concat('%',#{obj.keywords},'%')
+            OR sdc.show_dest_ip LIKE concat('%',#{obj.keywords},'%')
+            OR sdc.dest_ip_name LIKE concat('%',#{obj.keywords},'%'))
+        </if>
+    </select>
+
+    <!-- 查询专线任务-->
+    <select id="groupSpecList" resultMap="SpecialDataBaseResultMap">
+        select sd.*,
+        (
+        SELECT (case sc.org_type when 2 then CONCAT(sc.org_name,'(department)') else sc.org_name end)
+        FROM sys_org sc where sd.org_id = sc.id AND sc.is_delete = 0 ) as org_name
+        FROM special_data_r_group sdrg
+        left join special_data sd ON sd.id=sdrg.task_id
+        WHERE sd.delete_flag = 0
+        and sdrg.group_id = #{obj.id}
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null and userId != ''">
+            and sd.creator_id =#{userId}
+        </if>
+        <if test="obj.keywords != null and obj.keywords!=''">
+            and (sd.special_num like CONCAT('%',#{obj.keywords},'%')
+            or sd.name like CONCAT('%',#{obj.keywords},'%')
+            or sd.show_special_Z_ip like CONCAT('%',#{obj.keywords},'%')
+            or sd.show_special_A_ip like CONCAT('%',#{obj.keywords},'%'))
+        </if>
+        order by sd.create_time desc
+    </select>
+
+
+    <!-- 查询专线任务-->
+    <select id="specList" resultMap="SpecialDataBaseResultMap">
+        select sd.*,
+        (
+        SELECT (case sc.org_type when 2 then CONCAT(sc.org_name,'(department)') else sc.org_name end)
+        FROM sys_org sc where sd.org_id = sc.id AND sc.is_delete = 0 ) as org_name
+        FROM special_data sd
+        WHERE sd.delete_flag = 0
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="obj.specIds != null and obj.specIds.size() &gt; 0">
+            and sd.id in
+            <foreach close=")" collection="obj.specIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="obj.taskIds != null and obj.taskIds.size() &gt; 0">
+            and sd.id not in
+            <foreach close=")" collection="obj.taskIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null and userId != ''">
+            and sd.creator_id =#{userId}
+        </if>
+        <if test="obj.operator != null">
+            and sd.operator =#{obj.operator}
+        </if>
+
+        <if test="obj.keywords != null and obj.keywords!=''">
+            and (sd.special_num like CONCAT('%',#{obj.keywords},'%')
+            or sd.name like CONCAT('%',#{obj.keywords},'%')
+            or sd.show_special_Z_ip like CONCAT('%',#{obj.keywords},'%')
+            or sd.show_special_A_ip like CONCAT('%',#{obj.keywords},'%'))
+        </if>
+        order by sd.create_time desc
+    </select>
+
+
+    <!--snmp任务查询-->
+    <select id="snmpList" resultType="map">
+        SELECT sg.ip "getherIp",
+        sg.show_ip "showIp",
+        dev.device_name "devName",
+        dev.show_device_ip "devIp",
+        dev.factory "devFactory",
+        dev.device_model "devModel",
+        dev.show_device_model "showDevModel",
+        sdi.status,
+        sdi.id,
+        sdi.dev_id "devId",
+        dbi.sysname
+        FROM snmp_dev_info sdi
+        INNER JOIN sys_gether sg ON sdi.gether_id=sg.id
+        LEFT JOIN device dev on dev.id=sdi.dev_id
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = dev.id
+        WHERE sdi.del_flag = 0
+        <if test="obj.taskIds != null and obj.taskIds.size() &gt; 0">
+            and sdi.id not in
+            <foreach close=")" collection="obj.taskIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sdi.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null and userId != ''">
+            and sdi.creator_id =#{userId}
+        </if>
+        <if test="obj.keywords != null and obj.keywords!=''">
+            AND
+            (
+            sg.show_ip LIKE concat('%',#{obj.keywords},'%')
+            OR dev.device_name LIKE concat('%',#{obj.keywords},'%')
+            OR dev.show_device_ip LIKE concat('%',#{obj.keywords},'%')
+            )
+        </if>
+    </select>
+
+
+    <select id="deviceList" resultType="map">
+        SELECT
+        dev.id,
+        sg.ip getherIp,
+        sg.show_ip showIp,
+        dev.device_name devName,
+        dev.device_ip devIp,
+        dev.show_device_ip showDevIp,
+        dev.factory devFactory,
+        dt.name devType,
+        dev.group_ids groupIds,
+        dev.org_id orgId
+        FROM
+        device dev
+        INNER JOIN sys_gether sg ON dev.gether_code=sg.code
+        LEFT JOIN device_type dt ON dev.device_type=dt.id
+        where
+        dev.del_flag = 0
+        and dev.id not in(
+        SELECT dev.id FROM device dev where #{obj.id} = any(string_to_array(dev.group_ids, ','))
+        )
+        <if test="orgIds != null and orgIds.size()> 0">
+            and dev.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and dev.creator_id =#{userId}
+        </if>
+        <if test="obj.keywords != null and obj.keywords!=''">
+            AND
+            (
+            sg.show_ip LIKE concat('%',#{obj.keywords},'%')
+            OR dev.device_name LIKE concat('%',#{obj.keywords},'%')
+            OR dev.show_device_ip LIKE concat ( '%', #{obj.keywords}, '%' )
+            )
+        </if>
+    </select>
+
+    <!--拨测查询-->
+    <select id="dialList" resultType="map">
+        SELECT sdc.task_num taskNum,
+        sdc.source_ip getherIp,
+        sdc.show_source_ip showDetherIp,
+        sdc.source_port sourcePort,
+        sdc.dest_ip_name destIpName,
+        sdc.dest_ip destIp,
+        sdc.show_dest_ip showDestIp,
+        sdc.dest_port destPort,
+        sdc.config_type configType,
+        sdc.route_path routePath,
+        sdc.id
+        FROM sys_dial_config sdc
+        WHERE sdc.parent_id =0
+        AND sdc.is_paisheng =0
+        <if test="obj.taskIds != null and obj.taskIds.size() &gt; 0">
+            and sdc.id not in
+            <foreach close=")" collection="obj.taskIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sdc.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null and userId != ''">
+            and sdc.creator_id =#{userId}
+        </if>
+        <if test="obj.keywords != null and obj.keywords!=''">
+            AND (sdc.task_num LIKE concat('%',#{obj.keywords},'%')
+            OR sdc.show_source_ip LIKE concat('%',#{obj.keywords},'%')
+            OR sdc.show_dest_ip LIKE concat('%',#{obj.keywords},'%')
+            OR sdc.dest_ip_name LIKE concat('%',#{obj.keywords},'%'))
+        </if>
+    </select>
+
+    <select id="getCountByName" resultType="java.lang.Integer">
+        select count(*) from group_info WHERE 1=1
+        <if test="name != null">
+            and name = #{name}
+        </if>
+        <if test="id != null">
+            and id != #{id}
+        </if>
+        <if test="orgId != null">
+            and org_id = #{orgId}
+        </if>
+    </select>
+
+    <insert id="addSnmpTaskByGroupId">
+   insert into snmp_task_r_group (task_id,group_id) values(#{taskId},#{groupId})
+  </insert>
+
+    <select id="getSnmpDevInfoDevIdById" resultType="java.lang.Integer">
+    select dev_id from snmp_dev_info
+    WHERE id = #{id}
+  </select>
+    <select id="getDeviceGroupIdsById" resultType="java.lang.String">
+    select group_ids from device
+    WHERE id = #{id}
+  </select>
+    <update id="updateDeviceGroupIdByIdAndGroupId">
+    update device set group_ids=#{groupId} WHERE id = #{id}
+  </update>
+
+    <insert id="addProbeTaskByGroupId">
+   insert into probe_task_r_group (task_id,group_id) values(#{taskId},#{groupId})
+  </insert>
+
+    <select id="getSnmpTaskIdsByGroupId" resultType="java.lang.Integer">
+    SELECT sg.task_id FROM snmp_task_r_group sg JOIN snmp_dev_info sd ON sd.id=sg.task_id WHERE sg.group_id = #{groupId}
+  </select>
+
+    <select id="getProbeTaskIdsByGroupId" resultType="java.lang.Integer">
+     SELECT pg.task_id FROM probe_task_r_group pg JOIN sys_dial_config sdc ON sdc.id=pg.task_id  WHERE pg.group_id = #{groupId}
+  </select>
+
+    <select id="getDeviceByGroupId" resultType="java.lang.Integer">
+        SELECT
+            d.id
+        FROM device d
+           WHERE d.del_flag =0
+           and #{groupId} = any(string_to_array(d.group_ids, ','))
+    </select>
+
+    <select id="getSpecTaskIdsByGroupId" resultType="java.lang.Integer">
+        SELECT pg.task_id FROM special_data_r_group pg JOIN special_data sdc ON sdc.id=pg.task_id  WHERE sdc.delete_flag =0 and pg.group_id =  #{groupId}
+  </select>
+
+    <select id="getSnmpTaskById" resultType="com.wdkj.plugs.model.po.SnmpDevInfo">
+    SELECT id,dev_name devName FROM snmp_dev_info WHERE id=#{id} AND del_flag=0
+  </select>
+
+    <select id="getProbeTaskById" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+    SELECT id FROM sys_dial_config WHERE id=#{id} AND parent_Id=0 and is_paisheng=0
+  </select>
+
+    <select id="getToPoGroupSize" resultType="java.lang.String">
+    SELECT string_agg(topology_name,',') AS topologyName FROM path_topology WHERE del_flag=0 AND group_id=#{groupId}
+  </select>
+
+    <delete id="deleteSnmpTask">
+        delete from snmp_task_r_group
+        where group_id = #{groupId}
+        and task_id in
+        <foreach close=")" collection="idList" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+    </delete>
+
+    <delete id="deleteSnmpTaskGroupByDevIdGroupId">
+        delete from snmp_task_r_group
+        where group_id = #{groupId}
+        and dev_id in
+        <foreach close=")" collection="devIds" index="" item="devId" open="(" separator=",">
+            #{devId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteProbeTask">
+        delete from probe_task_r_group
+        where group_id = #{groupId}
+        and task_id in
+        <foreach close=")" collection="idList" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+    </delete>
+
+    <!-- condition_type 1 就代表着分组 ； condition_value 代表的分组的ID-->
+    <delete id="deleteQualityReportStrategyConditionByGroupId">
+
+    delete from quality_report_strategy_condition
+    where condition_value = #{groupId}
+    and condition_type = 1
+  </delete>
+    <select id="getMsgConfigCon" resultType="map">
+    SELECT
+      id,
+      probe_task_ids "probeTaskIds"
+    FROM
+      message_config_condition
+    WHERE
+      instr(probe_task_ids,#{id})
+  </select>
+    <update id="updateMsgConById">
+    update message_config_condition set probe_task_ids=#{probeTaskIds} WHERE id = #{id}
+  </update>
+
+    <select id="groupList" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from group_info
+        where org_id = #{orgId,jdbcType=INTEGER}
+        and delete_flag = 0
+    </select>
+
+    <select id="groupListByOrgIdAll" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from group_info
+        where delete_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="groupAllList" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from group_info
+        where delete_flag = 0
+    </select>
+
+    <select id="selectGroupAll" resultType="com.wdkj.plugs.model.po.SpecialTaskGroupPo">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        prg.task_id taskId
+        FROM
+        special_data_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+        where g.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and prg.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="getSpecDataById" resultType="com.wdkj.plugs.model.po.SpecialData">
+        SELECT id,name FROM special_data WHERE id=#{id} AND delete_flag=0
+    </select>
+
+    <delete id="deleteSpecdataTask">
+        delete from special_data_r_group
+        where group_id = #{groupId}
+        and task_id in
+        <foreach close=")" collection="idList" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+    </delete>
+
+    <insert id="addSpecdataTaskByGroupId">
+           insert into special_data_r_group (task_id,group_id) values(#{taskId},#{groupId})
+    </insert>
+
+
+    <select id="selectSpecialIdByGroupIds" resultType="java.lang.Integer">
+        select DISTINCT task_id
+        from special_data_r_group
+        <where>
+
+            <if test="groupIds != null and groupIds.size() &gt; 0">
+                and group_id in
+                <foreach close=")" collection="groupIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <select id="findOrgAllList" resultType="com.wdkj.plugs.core.model.po.Org">
+        SELECT id,org_name as orgName FROM sys_org WHERE is_delete=0
+    </select>
+
+
+    <delete id="deleteRpingTask">
+        delete from rping_task_r_group
+        where group_id = #{groupId}
+        and task_id in(
+        select task_id from rping_task
+        where
+        dev_id in
+        <foreach close=")" collection="devIds" index="" item="devId" open="(" separator=",">
+            #{devId}
+        </foreach>
+        )
+    </delete>
+
+    <select id="getDeviceById" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT id,device_name FROM device WHERE id=#{id} AND del_flag=0
+    </select>
+</mapper>

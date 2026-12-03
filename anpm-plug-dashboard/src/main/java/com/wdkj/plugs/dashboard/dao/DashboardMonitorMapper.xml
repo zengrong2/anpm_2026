@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.dashboard.dao.IDashboardMonitorMapper">
+
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.DashboardMonitorObj">
+        <id column="id" property="id"/>
+        <result column="view_id" property="viewId"/>
+        <result column="component_id" property="componentId"/>
+        <result column="object_id" property="objectId"/>
+        <result column="obj_type" property="objType"/>
+    </resultMap>
+
+
+    <select id="getDashboardMonitorByComponentId" resultMap="BaseResultMap">
+		SELECT * FROM dashboard_monitor_obj
+		WHERE 1=1
+        <if test="componentIds != null and componentIds.size()>0">
+            and component_id IN
+            <foreach collection="componentIds" open="(" close=")" separator="," item="componentId" index="index">
+                #{componentId}
+            </foreach>
+        </if>
+	</select>
+
+    <select id="getObjIdsByCommentId" resultType="java.lang.Integer">
+        SELECT
+			distinct object_id
+		FROM
+			dashboard_monitor_obj
+		WHERE
+			component_id = #{componentId}
+    </select>
+
+    <!-- taskType 3 拨测 2 中继 1 专线-->
+    <select id="getTaskLinkId" resultType="com.wdkj.plugs.model.po.MonitorTaskLinkPO">
+        SELECT task.id as "taskId",route.id as "linkId"
+        FROM
+        <if test="taskType==3">
+            sys_dial_config
+        </if>
+        <if test="taskType==2">
+            snmp_repeat
+        </if>
+        <if test="taskType==1">
+            special_data
+        </if>
+        task
+        LEFT JOIN engine_route route on task.id = route.biz_data_id
+        <where>
+            route.status = 1
+            <if test="taskType==3">
+                AND route.data_source in (0,4)
+                AND task.is_paisheng = 0
+            </if>
+            <if test="taskType==2">
+                AND route.data_source = 1
+                AND task.delete_flag = 0
+            </if>
+            <if test="taskType==1">
+                AND route.data_source = 5
+                AND task.delete_flag = 0
+            </if>
+            <if test="taskIds != null and taskIds.size()>0">
+                and task.id IN
+                <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+
+        </where>
+    </select>
+    <select id="getTaskName" resultType="com.wdkj.plugs.model.po.MonitorTaskLinkPO">
+            SELECT
+            task.id as "taskId",
+            <if test="objType == 3">
+                task.dest_ip_name as "taskName",
+                task.show_dest_ip  as "ip",
+                task.show_dest_ip as "curIp",
+                task.show_source_ip as "prevIp",
+                task.task_num as "taskNum"
+            </if>
+            <if test="objType == 2">
+                task.repeat_name  as "taskName",
+                task.show_dest_ip as "ip",
+                task.show_dest_ip as "curIp",
+                task.show_src_ip as "prevIp",
+                task.snmp_task_code as "taskNum"
+            </if>
+            <if test="objType == 1">
+                task.name  as "taskName",
+                task.show_special_z_ip as "ip",
+                task.show_special_z_ip as "curIp",
+                task.show_special_a_ip as "prevIp",
+                task.special_num as "taskNum"
+            </if>
+            FROM
+            <if test="objType == 3">
+                sys_dial_config task
+            </if>
+            <if test="objType == 2">
+                snmp_repeat task
+            </if>
+            <if test="objType == 1">
+                special_data task
+            </if>
+            <where>
+                <if test="taskIds != null and taskIds.size()>0">
+                    and task.id IN
+                    <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                        #{item}
+                    </foreach>
+                </if>
+            </where>
+    </select>
+
+</mapper>

@@ -1,0 +1,529 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.sysgether.dao.ISysGetherDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SysGether">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="code" property="code" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="ip" property="ip" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="org_id" property="orgId" jdbcType="INTEGER"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="last_active_ts" property="lastActiveTs" jdbcType="INTEGER"/>
+        <result column="fn_key" property="fnKey" jdbcType="VARCHAR"/>
+        <result column="authorized_org_ids" property="authorizedOrgIds" jdbcType="VARCHAR"/>
+        <result column="sflow_status" property="sflowStatus" jdbcType="INTEGER"/>
+        <result column="sflow_last_active_ts" property="sflowLastActiveTs" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!--查询列表-->
+    <select id="queryByPage" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.*,
+        sc.fn_key as "fnKey",
+        sc.org_id as orgId,
+        sc.authorized_org_ids as authorizedOrgIds,
+        sc.show_ip as "showIp",
+        sc.sflow_status as "sflowStatus",
+        sc.last_active_ts as "lastActiveTsLong",
+        sc.sflow_last_active_ts as "sflowLastActiveTsLong",
+        (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) orgName,
+        to_char((sc.create_time),'YYYY-MM-DD HH24:MI:SS') as createTime ,
+        (CASE
+        WHEN (sc.sflow_last_active_ts != 0 and sc.sflow_last_active_ts is not null) THEN
+        to_char( to_timestamp( sc.sflow_last_active_ts ), 'YYYY-MM-DD HH24:MI:SS' )
+        ELSE
+        ''
+        END) AS "sflowLastActiveTs",
+        (CASE
+        WHEN sc.last_active_ts != 0 THEN
+        to_char( to_timestamp( sc.last_active_ts ), 'YYYY-MM-DD HH24:MI:SS' )
+        ELSE
+        ''
+        END) AS lastActiveTs
+        from sys_gether sc LEFT JOIN sys_org so ON sc.org_id=so.id
+        where 1=1
+        <if test="queryObj.orgs != null and queryObj.orgs.size() > 0">
+            and sc.org_id in
+            <foreach collection="queryObj.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="queryObj.orgIds != null and queryObj.orgIds.size() > 0">
+            and sc.org_id in
+            <foreach collection="queryObj.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="queryObj.queryState!=null and queryObj.queryState==1">
+            and ( ( type = 1 and sc.status = #{queryObj.status} ) or ( type = 2 and sc.status = #{queryObj.status} and sc.sflow_status = #{queryObj.status} ) )
+        </if>
+        <if test="queryObj.queryState!=null and queryObj.queryState==2">
+            and ( sc.status = #{queryObj.status} or ( type = 2 and ( sc.sflow_status = #{queryObj.status} or sc.sflow_status is null)) )
+        </if>
+
+        <if test="queryObj.authorizedOrgId!=null and  queryObj.authorizedOrgId!=''">
+            and #{queryObj.authorizedOrgId} = any(string_to_array(sc.authorized_org_ids, ','))
+        </if>
+
+        <if test="queryObj.type!=null and  queryObj.type!=''">
+            and sc.type = #{queryObj.type}
+        </if>
+        <if test="queryObj.queryValue!=null and  queryObj.queryValue!=''">
+            and (sc.show_ip like concat('%',#{queryObj.queryValue},'%')
+            or sc.name like concat('%',#{queryObj.queryValue},'%'))
+        </if>
+        <if test="userId!=null">
+            and sc.creator_id = #{userId}
+        </if>
+        order by sc.id desc
+    </select>
+    <select id="getDialCount" resultType="com.wdkj.plugs.model.vo.VSysGetherCountVo">
+        SELECT COUNT( * ) "count",
+        sdc.gether_code getherCode ,
+        sdc.start_state startState
+        FROM
+        sys_dial_config sdc
+        WHERE
+        sdc.parent_Id = 0
+        AND sdc.is_paisheng = 0
+        <if test="getherCodes != null and getherCodes.size() > 0">
+            and sdc.gether_code in
+            <foreach collection="getherCodes" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by sdc.gether_code ,sdc.start_state
+    </select>
+
+    <select id="getSnmpCount" resultType="com.wdkj.plugs.model.vo.VSysGetherCountVo">
+        SELECT COUNT( * ) "count",
+        sd.gether_id getherId ,
+        sd.status status
+        FROM
+        snmp_dev_info sd
+        WHERE
+        sd.del_flag = 0
+        <if test="getherIds != null and getherIds.size() > 0">
+            and sd.gether_id in
+            <foreach collection="getherIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by sd.gether_id ,sd.status
+    </select>
+
+    <select id="getRpingCount" resultType="com.wdkj.plugs.model.vo.VSysGetherCountVo">
+        SELECT COUNT( * ) "count",
+            rp.gether_id getherId ,
+            rp.task_state status
+            FROM
+            rping_task  rp
+        WHERE
+            rp.task_state in (1,2)
+        <if test="getherIds != null and getherIds.size() > 0">
+            and rp.gether_id in
+            <foreach collection="getherIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by rp.gether_id ,rp.task_state
+    </select>
+
+
+    <!--获取列表-->
+    <select id="getAuthorizedOrgList" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.id,
+        sc.code,
+        sc.name,
+        sc.ip as ip,
+        sc.status,
+        sc.org_id orgId,
+        sc.type,
+        sc.remarks,
+        sc.create_time createTime,
+        sc.dial_interval dialInterval,
+        sc.dial_ips dialIps,
+        sc.last_active_ts lastActiveTs,
+        sc.report_stat_str reportStatStr,
+        sc.creator_id creatorId,
+        sc.path,
+        sc.version_id versionId,
+        sc.update_status updateStatus,
+        sc.version,
+        sc.authorized_org_ids authorizedOrgIds,
+        sc.show_ip as "showIp",
+        sc.sflow_status as "sflowStatus",
+        sc.last_active_ts as "lastActiveTsLong",
+        sc.sflow_last_active_ts as "sflowLastActiveTsLong",
+        sc.fn_key as "fnKey"
+        from sys_gether sc
+        where 1=1
+        <if test="orgId != null">
+            and #{orgId} = any(string_to_array(sc.authorized_org_ids, ','))
+        </if>
+        <if test="type != null">
+            and sc.type = #{type}
+        </if>
+    </select>
+
+    <!--获取列表-->
+    <select id="getList" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.*,
+        sc.show_ip as "showIp",
+        sc.fn_key as "fnKey"
+        from sys_gether sc
+        where 1=1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sc.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="type != null">
+            and sc.type = #{type}
+        </if>
+    </select>
+
+    <!--根据ip查询-->
+    <select id="getCountByIp" resultType="java.lang.Integer">
+        select
+        count(*)
+        from sys_gether sc
+        where ip = #{ip} and type = #{type} and org_id = #{orgId}
+        <if test="id!=null and id!=''">
+            and sc.id!=#{id}
+        </if>
+    </select>
+    <!--根据名称查询-->
+    <select id="getCountByName" resultType="java.lang.Integer">
+        select
+        count(*)
+        from sys_gether sc
+        where name = #{name} and type = #{type} and org_id = #{orgId}
+        <if test="id!=null and id!=''">
+            and sc.id!=#{id}
+        </if>
+    </select>
+
+    <resultMap id="ResultMapWithBLOBs" type="com.wdkj.plugs.model.po.SysGether" extends="BaseResultMap">
+        <result column="report_stat_str" property="reportStatStr" jdbcType="LONGVARCHAR"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+    id, code, name, ip, status, org_id, type, remarks, create_time, last_active_ts,authorized_org_ids,show_ip
+  </sql>
+    <sql id="Blob_Column_List">
+    report_stat_str
+  </sql>
+    <select id="selectByPrimaryKey" resultMap="ResultMapWithBLOBs" parameterType="java.lang.Integer">
+        select
+        <include refid="Base_Column_List"/>
+        ,
+        <include refid="Blob_Column_List"/>
+        from sys_gether
+        where id = #{id,jdbcType=INTEGER}
+    </select>
+
+    <!--根据id集合删除-->
+    <delete id="deleteByIds">
+        delete from sys_gether
+        where id in
+        <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </delete>
+
+    <!--根据id删除-->
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+    delete
+    from sys_gether
+    where id = #{id,jdbcType=INTEGER}
+  </delete>
+
+
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.SysGether" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+    insert into sys_gether ( code, name,
+                            ip, status, org_id,
+                            remarks, create_time, last_active_ts,
+                            report_stat_str,authorized_org_ids,show_ip)
+    values (#{code,jdbcType=VARCHAR}, #{name,jdbcType=VARCHAR},
+            #{ip,jdbcType=VARCHAR}, #{status,jdbcType=INTEGER}, #{orgId,jdbcType=INTEGER},
+            #{remarks,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP}, #{lastActiveTs,jdbcType=INTEGER},
+            #{reportStatStr,jdbcType=LONGVARCHAR},#{authorizedOrgIds,jdbcType=VARCHAR},
+            #{showIp,jdbcType=VARCHAR})
+  </insert>
+    <insert id="insertSelective" parameterType="com.wdkj.plugs.model.po.SysGether" useGeneratedKeys="true"
+            keyProperty="id" keyColumn="id">
+        insert into sys_gether
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="code != null">
+                code,
+            </if>
+            <if test="name != null">
+                name,
+            </if>
+            <if test="ip != null">
+                ip,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="remarks != null">
+                remarks,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="lastActiveTs != null">
+                last_active_ts,
+            </if>
+            <if test="reportStatStr != null">
+                report_stat_str,
+            </if>
+            <if test="type != null">
+                type,
+            </if>
+            <if test="dialInterval != null">
+                dial_interval,
+            </if>
+            <if test="dialIps != null">
+                dial_ips,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+            <if test="authorizedOrgIds != null">
+                authorized_org_ids,
+            </if>
+            <if test="version != null">
+                version,
+            </if>
+            <if test="showIp != null">
+                show_ip,
+            </if>
+            <if test="sflowStatus != null">
+                sflow_status,
+            </if>
+
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="code != null">
+                #{code,jdbcType=VARCHAR},
+            </if>
+            <if test="name != null">
+                #{name,jdbcType=VARCHAR},
+            </if>
+            <if test="ip != null">
+                #{ip,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="remarks != null">
+                #{remarks,jdbcType=VARCHAR},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="lastActiveTs != null">
+                #{lastActiveTs,jdbcType=INTEGER},
+            </if>
+            <if test="reportStatStr != null">
+                #{reportStatStr,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="type != null">
+                #{type,jdbcType=INTEGER},
+            </if>
+            <if test="dialInterval != null">
+                #{dialInterval,jdbcType=INTEGER},
+            </if>
+            <if test="dialIps != null">
+                #{dialIps,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId,jdbcType=INTEGER},
+            </if>
+            <if test="authorizedOrgIds != null">
+                #{authorizedOrgIds,jdbcType=VARCHAR},
+            </if>
+            <if test="version != null">
+                #{version,jdbcType=VARCHAR},
+            </if>
+            <if test="showIp != null">
+                #{showIp,jdbcType=VARCHAR},
+            </if>
+            <if test="sflowStatus != null">
+                #{sflowStatus,jdbcType=INTEGER},
+            </if>
+        </trim>
+    </insert>
+    <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.SysGether">
+        update sys_gether
+        <set>
+            <if test="name != null">
+                name = #{name,jdbcType=VARCHAR},
+            </if>
+            <if test="ip != null">
+                ip = #{ip,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="remarks != null">
+                remarks = #{remarks,jdbcType=VARCHAR},
+            </if>
+            <if test="lastActiveTs != null">
+                last_active_ts = #{lastActiveTs,jdbcType=INTEGER},
+            </if>
+            <if test="reportStatStr != null">
+                report_stat_str = #{reportStatStr,jdbcType=LONGVARCHAR},
+            </if>
+            <if test="authorizedOrgIds != null">
+                authorized_org_ids = #{authorizedOrgIds,jdbcType=VARCHAR},
+            </if>
+            <if test="showIp != null">
+                show_ip = #{showIp,jdbcType=VARCHAR},
+            </if>
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+    <update id="updateByPrimaryKeyWithBLOBs" parameterType="com.wdkj.plugs.model.po.SysGether">
+    update sys_gether
+    set code = #{code,jdbcType=VARCHAR},
+      name = #{name,jdbcType=VARCHAR},
+      ip = #{ip,jdbcType=VARCHAR},
+      status = #{status,jdbcType=INTEGER},
+      org_id = #{orgId,jdbcType=INTEGER},
+      remarks = #{remarks,jdbcType=VARCHAR},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      last_active_ts = #{lastActiveTs,jdbcType=INTEGER},
+      report_stat_str = #{reportStatStr,jdbcType=LONGVARCHAR},
+       authorized_org_ids = #{authorizedOrgIds,jdbcType=VARCHAR},
+       show_ip = #{showIp,jdbcType=VARCHAR}
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.SysGether">
+    update sys_gether
+    set code = #{code,jdbcType=VARCHAR},
+      name = #{name,jdbcType=VARCHAR},
+      ip = #{ip,jdbcType=VARCHAR},
+      status = #{status,jdbcType=INTEGER},
+      org_id = #{orgId,jdbcType=INTEGER},
+      remarks = #{remarks,jdbcType=VARCHAR},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      last_active_ts = #{lastActiveTs,jdbcType=INTEGER},
+    authorized_org_ids = #{authorizedOrgIds,jdbcType=VARCHAR},
+     show_ip = #{showIp,jdbcType=VARCHAR}
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+
+    <select id="getCountSysConfigBySourceIp" resultType="java.lang.Integer">
+    select count(*) from (
+                           select
+                             (SELECT COUNT(*) FROM sys_dial_config sdc WHERE sdc.gether_code=sc.code AND sdc.start_state=1 AND sdc.parent_Id=0 AND sdc.is_paisheng = 0) as taskNum,
+                             (SELECT COUNT(*) FROM sys_dial_config sdc WHERE sdc.gether_code=sc.code AND sdc.parent_Id=0 AND sdc.is_paisheng = 0) as taskTotalNum
+                           from sys_gether sc
+                           where sc."code"= #{code}
+                         )t
+    WHERE (t.taskNum>0 or t.taskTotalNum>0)
+  </select>
+
+    <select id="getSnmpTaskByGetherId" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM snmp_dev_info sd WHERE sd.gether_id=#{getherId} AND sd.del_flag=0
+  </select>
+
+    <update id="updateSysDialConfigSourceIp">
+    UPDATE sys_dial_config sdc  SET sdc.source_ip=#{ip},sdc.show_source_ip=#{showSourceIp} WHERE sdc.source_ip=#{sourceIp}
+  </update>
+
+    <update id="updateSnmpDevOrgIdByGatherId">
+    UPDATE snmp_dev_info SET org_id = #{orgId} WHERE gether_id = #{getherId} and del_flag=0
+  </update>
+
+    <update id="updateSnmpRepeatOrgIdByGatherId">
+    UPDATE snmp_repeat SET org_id = #{orgId} WHERE gether_id = #{getherId} and delete_flag=0
+  </update>
+
+    <select id="getDepartmentOrgIdsByParentId" resultType="java.lang.Integer">
+    SELECT id FROM sys_org WHERE org_type=2 and is_delete=0 and parent_id = #{parentId}
+  </select>
+
+    <select id="getDataByCode" resultType="java.lang.Integer">
+      select
+     count(1)
+      from sys_gether
+      where code = #{code}
+    </select>
+    <select id="getVersion" resultType="java.lang.String">
+      SELECT "value" FROM sys_param WHERE "key" = 'anpmVersion' limit 1
+    </select>
+
+
+    <delete id="deleteAlarmByIds">
+        delete from engine_alarm where id in (
+        SELECT DISTINCT alarm_id from engine_alarm_derive WHERE alarm_type = 11
+        <if test="idList != null and idList.size() > 0">
+            and biz_data_id in
+            <foreach collection="idList" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+        )
+    </delete>
+
+    <delete id="deleteAlarmHistoryByIds">
+
+        delete from engine_alarm_history where id in (
+        SELECT DISTINCT alarm_id from engine_alarm_derive_history WHERE alarm_type = 11
+        <if test="idList != null and idList.size() > 0">
+            and biz_data_id in
+            <foreach collection="idList" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+        )
+    </delete>
+    <delete id="deleteAlarmDeriveByIds">
+        delete from engine_alarm_derive WHERE alarm_type = 11
+        <if test="idList != null and idList.size() > 0">
+            and biz_data_id in
+            <foreach collection="idList" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </delete>
+    <delete id="deleteAlarmHistoryDeriveByIds">
+        delete from engine_alarm_derive_history WHERE alarm_type = 11
+        <if test="idList != null and idList.size() > 0">
+            and biz_data_id in
+            <foreach collection="idList" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </delete>
+
+
+    <select id="getDeviceNumByGetherCode" resultType="java.lang.Integer">
+    SELECT
+        COUNT(*)
+    FROM
+        device
+     WHERE
+        del_flag = 0
+        and gether_code = #{code}
+    </select>
+
+</mapper>

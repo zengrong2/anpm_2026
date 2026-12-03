@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.virt.dao.mysql.VirtHostConfigMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.VirtHostConfigPO">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="ip" property="ip"/>
+        <result column="api_port" property="apiPort"/>
+        <result column="api_user" property="apiUser"/>
+        <result column="api_password" property="apiPassword"/>
+        <result column="kvm_tls" property="kvmTls"/>
+        <result column="vm_host_type" property="vmHostType"/>
+        <result column="probe_id" property="probeId"/>
+        <result column="org_id" property="orgId"/>
+        <result column="gether_id" property="getherId"/>
+        <result column="gether_interval" property="getherInterval"/>
+        <result column="state" property="state"/>
+        <result column="maintain_level" property="maintainLevel"/>
+        <result column="err_msg" property="errMsg"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_ts" property="updateTs"/>
+        <result column="server_public_key_file" property="serverPublicKeyFile"/>
+        <result column="client_public_key_file" property="clientPublicKeyFile"/>
+        <result column="client_private_key_file" property="clientPrivateKeyFile"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, name, ip, api_port, api_user, api_password, kvm_tls, vm_host_type,
+        probe_id, org_id, gether_id, gether_interval, state ,maintain_level,err_msg,
+        create_time,server_public_key_file,client_public_key_file,client_private_key_file
+    </sql>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.id != null ">
+                and "id" = #{record.id}
+            </if>
+            <if test="record.name != null ">
+                and "name" = #{record.name}
+            </if>
+            <if test="record.ip != null ">
+                and "ip" = #{record.ip}
+            </if>
+            <if test="record.apiPort != null ">
+                and "api_port" = #{record.apiPort}
+            </if>
+            <if test="record.apiUser != null ">
+                and "api_user" = #{record.apiUser}
+            </if>
+            <if test="record.apiPassword != null ">
+                and "api_password" = #{record.apiPassword}
+            </if>
+            <if test="record.kvmTls != null ">
+                and "kvm_tls" = #{record.kvmTls}
+            </if>
+            <if test="record.vmHostType != null ">
+                and "vm_host_type" = #{record.vmHostType}
+            </if>
+            <if test="record.probeId != null ">
+                and "probe_id" = #{record.probeId}
+            </if>
+            <if test="record.orgId != null ">
+                and "org_id" = #{record.orgId}
+            </if>
+            <if test="record.getherId != null ">
+                and "gether_id" = #{record.getherId}
+            </if>
+            <if test="record.getherInterval != null ">
+                and "gether_interval" = #{record.getherInterval}
+            </if>
+            <if test="record.state != null ">
+                and "state" = #{record.state}
+            </if>
+            <if test="record.maintainLevel != null ">
+                and "maintain_level" = #{record.maintainLevel}
+            </if>
+
+            <if test="record.idNot != null ">
+                and "id" != #{record.idNot}
+            </if>
+
+            <if test="record.keyWords != null ">
+                AND (
+                ip LIKE concat('%',#{record.keyWords},'%')
+                OR "name" LIKE concat('%',#{record.keyWords},'%')
+                <if test="record.getherIdsByKeyWords != null and record.getherIdsByKeyWords.size()>0">
+                    OR gether_id IN
+                    <foreach collection="record.getherIdsByKeyWords" open="(" close=")" separator="," item="item"
+                             index="index">
+                        #{item}
+                    </foreach>
+                </if>
+                )
+            </if>
+            <if test="record.states != null and record.states.size()>0">
+                and state IN
+                <foreach collection="record.states" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+
+            <if test="record.getherIds != null and record.getherIds.size()>0">
+                and gether_id IN
+                <foreach collection="record.getherIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+
+            <if test="record.orgIds != null and record.orgIds.size()>0">
+                and org_id IN
+                <foreach collection="record.orgIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+
+            <if test="record.ids != null and record.ids.size()>0">
+                and id IN
+                <foreach collection="record.ids" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </sql>
+
+    <sql id="base_order_sql">
+            order by id desc
+    </sql>
+
+    <select id="selectByIds" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from virt_host_config
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from virt_host_config
+        where "id" = #{id}
+    </select>
+
+
+    <select id="findVirtHostConfigPOByIds" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from virt_host_config
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <delete id="deleteByPrimaryKey">
+        <!--@mbg.generated-->
+        delete
+        from virt_host_config
+        where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.wdkj.plugs.model.po.VirtHostConfigPO"
+            useGeneratedKeys="true">
+        <!--@mbg.generated-->
+        insert into virt_host_config (
+        name , ip , api_port , api_user , api_password , kvm_tls , vm_host_type , probe_id , org_id , gether_id ,
+        gether_interval , state ,maintain_level,create_time,update_ts,
+        server_public_key_file,
+        client_public_key_file,
+        client_private_key_file ) values (
+        #{record.name} , #{record.ip} , #{record.apiPort} , #{record.apiUser} , #{record.apiPassword} , #{record.kvmTls}
+        , #{record.vmHostType} , #{record.probeId} , #{record.orgId} , #{record.getherId} , #{record.getherInterval} ,
+        #{record.state} ,#{record.maintainLevel},#{record.createTime},#{record.updateTs},
+        #{record.serverPublicKeyFile},#{record.clientPublicKeyFile},#{record.clientPrivateKeyFile} )
+
+    </insert>
+
+
+    <update id="updateByPrimaryKeyBySelective" parameterType="com.wdkj.plugs.model.po.VirtHostConfigPO">
+        <!--@mbg.generated-->
+        update virt_host_config
+        <set>
+            <if test="record.name != null ">
+                "name" = #{record.name} ,
+            </if>
+            <if test="record.ip != null ">
+                "ip" = #{record.ip} ,
+            </if>
+            <if test="record.apiPort != null ">
+                "api_port" = #{record.apiPort} ,
+            </if>
+            <if test="record.apiUser != null ">
+                "api_user" = #{record.apiUser} ,
+            </if>
+            <if test="record.apiPassword != null ">
+                "api_password" = #{record.apiPassword} ,
+            </if>
+            <if test="record.kvmTls != null ">
+                "kvm_tls" = #{record.kvmTls} ,
+            </if>
+            <if test="record.vmHostType != null ">
+                "vm_host_type" = #{record.vmHostType} ,
+            </if>
+            <if test="record.probeId != null ">
+                "probe_id" = #{record.probeId} ,
+            </if>
+            <if test="record.orgId != null ">
+                "org_id" = #{record.orgId} ,
+            </if>
+            <if test="record.getherId != null ">
+                "gether_id" = #{record.getherId} ,
+            </if>
+            <if test="record.getherInterval != null ">
+                "gether_interval" = #{record.getherInterval} ,
+            </if>
+            <if test="record.state != null ">
+                "state" = #{record.state},
+            </if>
+            <if test="record.maintainLevel != null ">
+                "maintain_level" = #{record.maintainLevel},
+            </if>
+            <if test="record.serverPublicKeyFile != null ">
+                "server_public_key_file" = #{record.serverPublicKeyFile},
+            </if>
+            <if test="record.clientPublicKeyFile != null ">
+                "client_public_key_file" = #{record.clientPublicKeyFile},
+            </if>
+            <if test="record.clientPrivateKeyFile != null ">
+                "client_private_key_file" = #{record.clientPrivateKeyFile},
+            </if>
+            <if test="record.updateTs != null ">
+                "update_ts" = #{record.updateTs}
+            </if>
+
+        </set>
+        where id = #{record.id}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.VirtHostConfigPO">
+        <!--@mbg.generated-->
+        update virt_host_config
+        set
+        "name" = #{record.name}, "ip" = #{record.ip}, "api_port" = #{record.apiPort}, "api_user" = #{record.apiUser},
+        "api_password" = #{record.apiPassword}, "kvm_tls" = #{record.kvmTls}, "vm_host_type" = #{record.vmHostType},
+        "probe_id" = #{record.probeId}, "org_id" = #{record.orgId}, "gether_id" = #{record.getherId}, "gether_interval"
+        = #{record.getherInterval}, "state" = #{record.state} ,"maintain_level" = #{record.maintainLevel},
+        "update_ts" = #{record.updateTs},
+        ,"server_public_key_file" = #{record.serverPublicKeyFile}
+        ,"client_public_key_file" = #{record.clientPublicKeyFile}
+        ,"client_private_key_file" = #{record.clientPrivateKeyFile}
+        where "id" = #{record.id}
+    </update>
+    <update id="updateBySelective">
+        <!--@mbg.generated-->
+        update virt_host_config
+        <set>
+            <if test="entity.name != null ">
+                "name" = #{entity.name} ,
+            </if>
+            <if test="entity.ip != null ">
+                "ip" = #{entity.ip} ,
+            </if>
+            <if test="entity.apiPort != null ">
+                "api_port" = #{entity.apiPort} ,
+            </if>
+            <if test="entity.apiUser != null ">
+                "api_user" = #{entity.apiUser} ,
+            </if>
+            <if test="entity.apiPassword != null ">
+                "api_password" = #{entity.apiPassword} ,
+            </if>
+            <if test="entity.kvmTls != null ">
+                "kvm_tls" = #{entity.kvmTls} ,
+            </if>
+            <if test="entity.vmHostType != null ">
+                "vm_host_type" = #{entity.vmHostType} ,
+            </if>
+            <if test="entity.probeId != null ">
+                "probe_id" = #{entity.probeId} ,
+            </if>
+            <if test="entity.orgId != null ">
+                "org_id" = #{entity.orgId} ,
+            </if>
+            <if test="entity.getherId != null ">
+                "gether_id" = #{entity.getherId} ,
+            </if>
+            <if test="entity.getherInterval != null ">
+                "gether_interval" = #{entity.getherInterval} ,
+            </if>
+            <if test="entity.state != null ">
+                "state" = #{entity.state},
+            </if>
+            <if test="entity.maintainLevel != null ">
+                "maintain_level" = #{entity.maintainLevel},
+            </if>
+            <if test="entity.updateTs != null ">
+                "update_ts" = #{entity.updateTs},
+            </if>
+            <if test="entity.serverPublicKeyFile != null ">
+                "server_public_key_file" = #{entity.serverPublicKeyFile},
+            </if>
+            <if test="entity.clientPublicKeyFile != null ">
+                "client_public_key_file" = #{entity.clientPublicKeyFile},
+            </if>
+            <if test="entity.clientPrivateKeyFile != null ">
+                "client_private_key_file" = #{entity.clientPrivateKeyFile}
+            </if>
+        </set>
+        <include refid="Example_Where_Clause"/>
+    </update>
+
+    <select id="countBySelective" parameterType="com.wdkj.plugs.model.bo.VirtHostConfigQuery"
+            resultType="java.lang.Integer">
+        select count(*) from virt_host_config
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+    <select id="selectBySelective" parameterType="com.wdkj.plugs.model.bo.VirtHostConfigQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from virt_host_config
+        <include refid="Example_Where_Clause"/>
+        <include refid="base_order_sql"/>
+    </select>
+    <select id="queryGetherAll" resultType="com.wdkj.plugs.model.po.SysGether">
+        select id,name,status from sys_gether
+    </select>
+
+    <select id="getSnmpListByAuthorizedOrgId" resultType="com.wdkj.plugs.model.po.SysGether">
+        SELECT id,ip,name,code
+        FROM sys_gether
+        WHERE type = 2
+        <if test="orgId != null and orgId > 0">
+            and #{orgId} = any(string_to_array(authorized_org_ids, ','))
+        </if>
+    </select>
+
+    <select id="getProbeListByAuthorizedOrgId" resultType="com.wdkj.plugs.model.po.SysGether">
+        SELECT id,ip,name,code
+        FROM sys_gether
+        WHERE type = 1
+        <if test="orgId != null and orgId > 0">
+            and #{orgId} = any(string_to_array(authorized_org_ids, ','))
+        </if>
+    </select>
+
+    <select id="queryHostInfoByHostId" resultType="com.wdkj.plugs.model.to.VirtHostInfoResult">
+        select task_id as id,
+        count(DISTINCT uuid) as "vmCount",
+        max(update_ts) as "lastCollectorTime"
+        from virt_host_info
+        where 1=1
+        <if test="taskIds != null and taskIds.size()>0">
+            and task_id IN
+            <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY task_id
+    </select>
+    <select id="getProbeListByNames" resultType="java.lang.Integer">
+        SELECT id
+        FROM sys_gether
+        WHERE type = 2
+        <if test="name != null ">
+            AND name LIKE concat('%',#{name},'%')
+        </if>
+    </select>
+    <select id="selectHostConfigs" resultType="com.wdkj.plugs.model.po.VirtHostConfigPO">
+        select
+        <include refid="Base_Column_List"/>
+        from virt_host_config
+        where 1=1
+        <if test="query.orgIds != null and query.orgIds.size()>0">
+            and org_id IN
+            <foreach collection="query.orgIds" open="(" close=")" separator="," item="item" index="index">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.hostValue != null and query.hostValue != ''">
+            and id = #{query.hostValue}
+        </if>
+
+        <if test="query.getherValue != null and query.getherValue != ''">
+            and gether_id = #{query.getherValue}
+        </if>
+    </select>
+
+    <select id="listBySelective" parameterType="com.wdkj.plugs.model.bo.VirtHostConfigQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from virt_host_config
+        <include refid="Example_Where_Clause"/>
+    </select>
+</mapper>

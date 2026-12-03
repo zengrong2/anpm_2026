@@ -1,0 +1,2136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathtopo.dao.mysql.IPathTopoDao">
+    <delete id="detetePathTopoInDashboard">
+        delete
+        from dashboard_component
+        WHERE 1=1
+        <if test="topologyIds != null and topologyIds.size() > 0">
+            <foreach collection="topologyIds" item="id" index="" separator=" and ">
+                #{id}= any(string_to_array(topo_id, ','))
+            </foreach>
+        </if>
+    </delete>
+
+
+    <delete id="delPathCoo">
+        delete from path_topology_coordinate
+        where type = 0
+        <if test="topoIds != null and topoIds.size() > 0">
+            and path_topology_id in
+            <foreach collection="topoIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="detetePathTopoInDefaultUser">
+        delete
+        from topo_def_user
+        WHERE topo_type = 1
+        <if test="topologyIds != null and topologyIds.size() > 0">
+            and def_topoid in
+            <foreach collection="topologyIds" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </delete>
+
+    <select id="findPeerToPeerTopologySubtaskVoByPeerToPeerTopologyId"
+            resultType="com.wdkj.plugs.model.vo.PeerToPeerTopologySubtaskVo">
+        SELECT
+        id,
+        probe_id "probeId",
+        peer_to_peer_topology_id "peerToPeerTopologyId",
+        sys_dial_config_id "sysDialConfigId",
+        direction,
+        order_num "orderNum"
+        from peer_to_peer_topology_subtask
+        where
+        del_flag = 0
+        AND peer_to_peer_topology_id = #{peertopeerTopologyId}
+    </select>
+
+    <select id="getPathTopoList" resultType="com.wdkj.plugs.model.vo.VPathTopologyVo">
+        SELECT
+        ti.id,
+        ti.topology_name topologyName,
+        ti.appear_num appearNum,
+        ti.remark,
+        ti.group_id groupId,
+        /*count( tt.task_id ) manageNum,*/
+        ti.filter_task_id filterTaskId,
+        ti.manage_mode manageMode,
+        ti.group_ids groupIds,
+        ti.background_image_id backgroundImageId
+        FROM
+        path_topology ti
+        <!--LEFT JOIN (
+        SELECT
+        pt.group_id ,
+        pt.task_id
+        FROM
+        probe_task_r_group pt
+        JOIN sys_dial_config sdc ON sdc.id = pt.task_id
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and sdc.creator_id = #{creatorId}
+            </if>
+        </where>
+        ) tt ON tt.group_id= any(string_to_array(ti.group_ids, ','))
+        and (not instr(ti.filter_task_id,tt.task_id) OR ti.filter_task_id is null)-->
+        <where>
+            and ti.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ti.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ti.creator_id = #{creatorId}
+            </if>
+        </where>
+        GROUP BY
+        ti.id
+        order by ti.create_time desc
+    </select>
+
+    <select id="findGroupVPathTopologyVoTaskCount" resultType="com.wdkj.plugs.model.vo.VPathTopologyVo">
+        SELECT
+        ti.id,
+        count( DISTINCT tt.task_id ) manageNum
+        FROM
+        path_topology ti
+        LEFT JOIN (
+        SELECT
+        pt.group_id ,
+        pt.task_id
+        FROM
+        probe_task_r_group pt
+        JOIN sys_dial_config sdc ON sdc.id = pt.task_id
+        <where>
+            sdc.start_state = 1
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and sdc.creator_id = #{creatorId}
+            </if>
+        </where>
+        ) tt ON tt.group_id= any(string_to_array(ti.group_ids, ','))
+        and (not instr(ti.filter_task_id,tt.task_id) OR ti.filter_task_id is null)
+        <where>
+            and ti.del_flag = 0
+            <if test="ids != null and ids.size() > 0">
+                and ti.id in
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY
+        ti.id
+    </select>
+
+
+    <select id="findTaskVPathTopologyVoTaskCount" resultType="com.wdkj.plugs.model.vo.VPathTopologyVo">
+        SELECT
+        ti.id,
+        count( tt.task_id ) manageNum
+        FROM
+        path_topology ti
+        LEFT JOIN (
+        SELECT
+        sdc.id task_id
+        FROM
+        sys_dial_config sdc
+        <where>
+            sdc.start_state = 1
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and sdc.creator_id = #{creatorId}
+            </if>
+        </where>
+        ) tt ON tt.task_id= any(string_to_array(ti.filter_task_id, ','))
+        <where>
+            and ti.del_flag = 0
+            <if test="ids != null and ids.size() > 0">
+                and ti.id in
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY
+        ti.id
+    </select>
+
+    <select id="findPeerVPathTopologyVoTask" resultType="java.lang.String">
+        SELECT
+        ptps.sys_dial_config_id task_id
+        FROM
+        peer_to_peer_topology ptp
+        INNER JOIN peer_to_peer_topology_subtask ptps ON ptp.id = ptps.peer_to_peer_topology_id
+        WHERE ptp.del_flag = 0 and ptps.del_flag = 0
+        <if test="filterTaskId != null">
+            and ptp.id = any(string_to_array(#{filterTaskId}, ','))
+        </if>
+        <if test="creatorId != null">
+            and ptp.creator_id = #{creatorId}
+        </if>
+    </select>
+
+    <select id="findPeerVPathTopologyVoTaskCount" resultType="com.wdkj.plugs.model.vo.VPathTopologyVo">
+        SELECT
+        ti.id,
+        count( tt.task_id ) manageNum
+        FROM
+        path_topology ti
+        LEFT JOIN (
+        SELECT
+        ptp.id task_id
+        FROM
+        peer_to_peer_topology ptp
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ptp.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ptp.creator_id = #{creatorId}
+            </if>
+        </where>
+        ) tt ON tt.task_id= any(string_to_array(ti.filter_task_id, ','))
+        <where>
+            and ti.del_flag = 0
+            <if test="ids != null and ids.size() > 0">
+                and ti.id in
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY
+        ti.id
+    </select>
+
+    <select id="getgroupByid" resultType="Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        group_info
+        <where>
+            delete_flag = 0
+            and id=#{groupId}
+        </where>
+    </select>
+
+    <select id="pathTopoList" resultType="java.util.Map">
+        SELECT
+        ti.id,
+        ti.topology_name name
+        FROM
+        path_topology ti
+        <where>
+            and ti.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ti.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ti.creator_id = #{creatorId}
+            </if>
+        </where>
+    </select>
+
+    <select id="findGroupVPathTopologyVoTask" resultType="com.wdkj.plugs.model.po.PathTopoData">
+        SELECT
+        ti.ID,
+        tt.display_id displayId,
+        tt.dial_id taskId,
+        tt.task_num taskNum,
+        tt.source_ip sourceIp,
+        tt.show_source_ip showSourceIp,
+        tt.task_type taskType,
+        tt.dest_ip destIp,
+        tt.show_dest_ip showDestIp,
+        tt.dest_ip_name destIpName,
+        tt.dest_type destType,
+        tt.config_type configType,
+        er.route_path_layer,
+        tt.routeId
+        FROM
+        path_topology ti
+        INNER JOIN (
+        SELECT
+        er.display_id,
+        pt.group_id,
+        pt.task_id,
+        sdc.ID dial_id,
+        sdc.task_num,
+        sdc.config_type,
+        sdc.source_ip,
+        er.show_source_ip,
+        sdc.task_type,
+        sdc.dest_ip,
+        sdc.show_dest_ip,
+        sdc.dest_ip_name,
+        sdc.dest_type,
+        er.id routeId
+        FROM
+        probe_task_r_group pt
+        JOIN sys_dial_config sdc ON sdc.ID = pt.task_id
+        JOIN engine_route er ON sdc."id" = er .biz_data_id and er.data_source = 0 and status = 1
+        ) tt ON tt.group_id = ANY ( string_to_array( ti.group_ids, ',' ) )
+        AND ( NOT instr ( ti.filter_task_id, tt.task_id ) OR ti.filter_task_id IS NULL )
+        INNER JOIN (
+        SELECT CASE
+        WHEN route_path_layer IS NULL THEN dest_ip
+        WHEN reached = 0 THEN
+        CONCAT ( source_ip,
+        (CASE WHEN route_path_layer IS NULL or route_path_layer = '' THEN '' ELSE CONCAT(',',route_path_layer ) END ),
+        ',', dest_ip ) ELSE CONCAT ( source_ip, ',' ,route_path_layer)
+        END AS route_path_layer,id,
+        dest_ip, biz_data_id, data_source FROM engine_route WHERE data_source = 0 AND status = 1 AND source_ip =
+        #{sourceIp}) er ON tt.dial_id = er.biz_data_id
+        WHERE
+        ti.del_flag = 0
+        AND ti.ID = #{ topoId }
+        <if test="linkIds != null and linkIds.size() > 0">
+            and er.id in
+            <foreach collection="linkIds" item="linkId" index="" open="(" separator="," close=")">
+                #{linkId}
+            </foreach>
+        </if>
+        AND (
+        er.route_path_layer = #{ targetIp }
+        OR (
+        er.route_path_layer LIKE CONCAT ( '%',#{ preIp },',',#{ targetIp }, ',%' )
+        OR er.route_path_layer LIKE CONCAT ( '%',#{ preIp },',',#{ targetIp }, '%' )
+        OR er.route_path_layer LIKE CONCAT ( '%,',#{ preIp },',',#{ targetIp }, '%' )
+        )
+        )
+        order by tt.dial_id
+    </select>
+
+    <select id="findTaskVPathTopologyVoTask" resultType="com.wdkj.plugs.model.po.PathTopoData">
+        SELECT
+        ti.ID,
+        tt.task_id taskId,
+        er.display_id displayId,
+        tt.task_num taskNum,
+        tt.source_ip sourceIp,
+        tt.show_source_ip showSourceIp,
+        tt.task_type taskType,
+        tt.dest_ip destIp,
+        tt.show_dest_ip showDestIp,
+        tt.dest_ip_name destIpName,
+        tt.dest_type destType,
+        tt.config_type configType,
+        er.route_path_layer,
+        tt.routeId
+        FROM
+        path_topology ti
+        LEFT JOIN (
+        SELECT
+        er.display_id,
+        sdc.ID task_id,
+        sdc.ID dial_id,
+        sdc.task_num,
+        sdc.source_ip,
+        er.show_source_ip,
+        sdc.config_type,
+        sdc.task_type,
+        sdc.dest_ip,
+        sdc.show_dest_ip,
+        sdc.dest_ip_name,
+        sdc.dest_type,
+        er.id routeId
+        FROM
+        sys_dial_config sdc
+        JOIN engine_route er ON sdc."id" = er .biz_data_id and er.data_source = 0 and status = 1
+        ) tt ON tt.task_id = ANY ( string_to_array( ti.filter_task_id, ',' ) )
+        JOIN (
+        SELECT CASE
+        WHEN route_path_layer IS NULL THEN dest_ip
+        WHEN reached = 0 THEN
+        CONCAT ( source_ip,
+        (CASE WHEN route_path_layer IS NULL or route_path_layer = '' THEN '' ELSE CONCAT(',',route_path_layer ) END ),
+        ',', dest_ip ) ELSE CONCAT ( source_ip, ',' ,route_path_layer)
+        END AS route_path_layer,
+        id,dest_ip, display_id,biz_data_id, data_source FROM engine_route WHERE data_source = 0 AND status = 1 AND
+        source_ip = #{sourceIp}) er ON tt.dial_id = er.biz_data_id
+        WHERE
+        ti.del_flag = 0
+        AND ti.ID = #{ topoId }
+        <if test="linkIds != null and linkIds.size() > 0">
+            and er.id in
+            <foreach collection="linkIds" item="linkId" index="" open="(" separator="," close=")">
+                #{linkId}
+            </foreach>
+        </if>
+        AND (
+        er.route_path_layer = #{ targetIp }
+        OR (
+        er.route_path_layer LIKE CONCAT ( '%',#{ preIp },',',#{ targetIp }, ',%' )
+        OR er.route_path_layer LIKE CONCAT ( '%',#{ preIp },',',#{ targetIp }, '%' )
+        OR er.route_path_layer LIKE CONCAT ( '%,',#{ preIp },',',#{ targetIp }, '%' )
+        )
+        )
+        order by tt.task_id
+    </select>
+
+    <insert id="addPathTopo" parameterType="com.wdkj.plugs.model.po.PathTopology" useGeneratedKeys="true"
+            keyProperty="id" keyColumn="id">
+		INSERT INTO "path_topology" ("topology_name", "appear_num", "remark", "create_time", "update_time", "group_id",
+									 "org_id", "creator_id","manage_mode","group_ids","background_image_id","layout_model")
+		VALUES (#{topologyName}, #{appearNum}, #{remark}, #{createTime}, #{updateTime}, #{groupId}, #{orgId},
+				#{creatorId},#{manageMode},#{groupIds},#{backgroundImageId},#{layoutModel})
+	</insert>
+
+    <update id="updatePathTopo" parameterType="com.wdkj.plugs.model.po.PathTopology">
+		UPDATE "path_topology"
+		SET "topology_name" = #{topologyName},
+			"appear_num"    = #{appearNum},
+			"remark"        = #{remark},
+			"update_time"   = #{updateTime},
+			"group_id"      = #{groupId},
+			"group_ids"      = #{groupIds},
+        <if test="layoutModel!=null and layoutModel!=''">
+            "layout_model" = #{layoutModel},
+        </if>
+			"background_image_id"      = #{backgroundImageId}
+		WHERE "id" = #{id}
+	</update>
+
+    <update id="updatePathTopoDirection">
+		UPDATE "path_topology"
+		SET "direction_vertical_transverse" = #{directionVerticalTransverse}
+		WHERE "id" = #{topologyId}
+	</update>
+
+    <update id="saveTopoHeadEndShowNodeNum" parameterType="com.wdkj.plugs.model.po.TopoHeadEndShowNodeNum">
+		UPDATE "path_topology"
+		SET "head_show_node_num" = #{headShowNodeNum},"end_show_node_num" = #{endShowNodeNum}
+		WHERE "id" = #{id}
+	</update>
+
+    <update id="updateTopoDirectionVerticalTransverse"
+            parameterType="com.wdkj.plugs.model.po.TopoDirectionVerticalTransverse">
+		UPDATE "path_topology"
+		SET "direction_vertical_transverse" = #{directionVerticalTransverse}
+		WHERE "id" = #{id}
+	</update>
+    <update id="updateTopoFiberOrRoutine" parameterType="com.wdkj.plugs.model.po.TopoFiberOrRoutineModel">
+		UPDATE "path_topology"
+		SET "fiber_routine_model" = #{fiberRoutineModel}
+		WHERE "id" = #{id}
+	</update>
+
+    <update id="setFaultPathTopo" parameterType="com.wdkj.plugs.model.po.PathTopology">
+		UPDATE "path_topology"
+		SET "fault_flag" = #{faultFlag}
+		WHERE "id" = #{id}
+	</update>
+
+
+    <update id="deletePathTopo">
+        UPDATE path_topology
+        set del_flag=1
+        WHERE 1=1
+        <if test="topologyIds != null and topologyIds.size() > 0">
+            and id in
+            <foreach collection="topologyIds" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </update>
+
+    <select id="getFilterTopoTaskList" resultType="com.wdkj.plugs.model.vo.VPathTopoTaskVo">
+        SELECT
+        DISTINCT sd.id,
+        sd.show_source_ip sourceIp,
+        sd.source_port sourcePort,
+        sd.show_dest_ip destIp,
+        sd.dest_port destPort,
+        sd.dest_ip_name destIpName,
+        sd.config_type configType,
+        sd.task_num taskNum,
+        sd.task_type taskType,
+        sd.route_path routePath
+        FROM
+        sys_dial_config sd INNER JOIN probe_task_r_group pt on sd.id=pt.task_id
+        /*INNER JOIN path_topology po on pt.group_id=po.group_id*/
+        INNER JOIN path_topology po on pt.group_id = any(string_to_array(po.group_ids, ','))
+        WHERE po.id = #{topologyId}
+        <if test="groupIds!=null and groupIds.size()>0">
+            and pt.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="filterFlag==1 and filterTaskIds!=null and filterTaskIds.size()>0">
+            and sd.id in
+            <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="filterFlag==0 and filterTaskIds!=null and filterTaskIds.size()>0">
+            and sd.id not in
+            <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="keywords!=null and keywords!=''">
+            AND (
+            sd.task_num LIKE #{keywords}
+            or sd.dest_ip_name LIKE #{keywords}
+            OR sd.show_source_ip LIKE #{keywords}
+            OR sd.source_port LIKE #{keywords}
+            OR sd.show_dest_ip LIKE #{keywords}
+            OR sd.dest_port LIKE #{keywords})
+        </if>
+    </select>
+
+    <!-- start_state 查询启动的任务 -->
+    <select id="getTaskFilterTopoTaskList" resultType="com.wdkj.plugs.model.vo.VPathTopoTaskVo">
+        SELECT
+        DISTINCT sd.id,
+        sd.show_source_ip sourceIp,
+        sd.source_port sourcePort,
+        sd.show_dest_ip destIp,
+        sd.dest_port destPort,
+        sd.dest_ip_name destIpName,
+        sd.config_type configType,
+        sd.task_num taskNum,
+        sd.task_type taskType,
+        sd.route_path routePath,
+        sd.org_id orgId,
+        et."runState",
+        sd.link_num as urlNum,
+        sd.start_state as "startState",
+        sd.dest_type "destType",
+        sd.dest_mac "destMac"
+        FROM
+        sys_dial_config sd
+        left JOIN probe_task_r_group pt on sd.id=pt.task_id
+        left join
+        (SELECT
+        biz_data_id AS "taskId",
+        CASE
+        MIN ("type" )
+        WHEN '1' THEN
+        3
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2 ELSE 0
+        END "runState"
+        FROM
+        engine_event
+        WHERE
+        "status" = 1
+        AND data_source IN ( 0, 4 )
+        GROUP BY
+        biz_data_id
+        ) et
+        on et."taskId" = sd.id
+        WHERE 1=1
+        and sd.parent_Id = 0 and sd.is_paisheng != 1
+        and sd.start_state = 1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sd.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="configType != null">
+            and sd.config_type = #{configType}
+        </if>
+        <if test="groupIds != null and groupIds.size() > 0">
+            and pt.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        <if test="filterFlag==1 and filterTaskIds!=null and filterTaskIds.size()>0">
+            and sd.id in
+            <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="filterFlag==0 and filterTaskIds!=null and filterTaskIds.size()>0">
+            and sd.id not in
+            <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="keywords!=null and keywords!=''">
+            AND (
+            sd.task_num LIKE #{keywords}
+            or sd.dest_ip_name LIKE #{keywords}
+            OR sd.show_source_ip LIKE #{keywords}
+            OR sd.show_dest_ip LIKE #{keywords}
+            )
+        </if>
+    </select>
+
+    <update id="updateFilterTask">
+		update path_topology
+		set filter_task_id=#{ids}
+		WHERE id = #{topologyId}
+	</update>
+
+    <select id="getPathTopoPulldown" resultType="map">
+
+        SELECT
+        ti.id as id,
+        ti.topology_name as "topologyName",
+        ti.remark as remark,
+        ti.default_flag as "defaultFlag",
+        ti.manage_mode as manageMode,
+        ti.update_time as "updateTime"
+        FROM
+        path_topology ti
+        <where>
+            ti.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ti.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ti.creator_id = #{creatorId}
+            </if>
+        </where>
+        order BY ti.create_time desc
+    </select>
+
+    <select id="getPathTopoByIds" resultType="Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        path_topology
+        <where>
+            del_flag = 0
+            <if test="ids != null">
+                and id in
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getPathTopoById" resultType="com.wdkj.plugs.model.vo.VPathTopologyVo">
+		SELECT id,
+			   topology_name  topologyName,
+			   appear_num     appearNum,
+			   remark         remark,
+			   filter_task_id filterTaskId,
+			   group_id       groupId,
+			   group_ids      groupIds,
+			   layout_model  layoutModel,
+			   manage_mode    manageMode
+		FROM path_topology
+		WHERE id = #{id} and del_flag = 0
+	</select>
+
+    <select id="getDefTopo" resultType="com.wdkj.plugs.model.po.TopoDefUser">
+		SELECT id,
+			   def_topoid  as defTopoid,
+			   user_id     as userId,
+			   topo_type   as topoType,
+			   update_time as updateTime
+		FROM topo_def_user
+		WHERE user_id = #{userId}
+		  and topo_type = #{topoType} limit 1
+	</select>
+
+    <update id="updateTopoDefault">
+		UPDATE path_topology
+		SET default_flag = 1
+		WHERE id = #{id}
+	</update>
+    <update id="updateTopoDefaultByUserId">
+		UPDATE path_topology
+		SET default_flag = 0
+		WHERE creator_id = #{userId}
+	</update>
+    <select id="getPathTopoDefalut" resultType="integer">
+		SELECT id
+		FROM path_topology
+		WHERE creator_id = #{creatorId}
+		  AND default_flag = 1
+		  AND del_flag = 0
+		ORDER BY create_time desc limit 1
+	</select>
+
+    <select id="getTopoId" resultType="com.wdkj.plugs.model.vo.VPathTopologyVo">
+        SELECT
+        pt.id,
+        pt.topology_name "topologyName",
+        pt.group_id "groupId",
+        pt.appear_num "appearNum",
+        pt.filter_task_id "filterTaskId",
+        pt.fault_flag "faultFlag",
+        pt.manage_mode "manageMode",
+        pt.group_ids "groupIds",
+        bi.image "backgroundImage",
+        pt.layout_model "layoutModel",
+        pt.fiber_routine_model fiberRoutineModel,
+        pt.direction_vertical_transverse directionVerticalTransverse,
+        pt.head_show_node_num headShowNodeNum,
+        pt.config_show_field "configShowField",
+        pt.end_show_node_num endShowNodeNum
+        FROM
+        path_topology pt
+        left join background_image bi on bi.id = pt.background_image_id
+        <where>
+            pt.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and pt.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and pt.creator_id = #{creatorId}
+            </if>
+            <if test="topologyId !=null">
+                and pt.id = #{topologyId}
+            </if>
+        </where>
+        ORDER BY pt.update_time DESC
+        LIMIT 1
+    </select>
+
+    <select id="getLinkRoutePath" resultType="com.wdkj.plugs.model.to.LinkRoutePath">
+
+        SELECT
+        sl.id "linkId",
+        sl.source_ip "probeIp",
+        sl.show_source_ip "showProbeIp",
+        sl.org_id "orgId",
+        sl.dest_ip "destIp",
+        sl.show_Dest_ip "showDestIp",
+        sg."name" "probeName",
+        sg.code "probeCode",
+        (
+        CASE
+        WHEN sl.route_path_layer LIKE CONCAT ( '%,', sl.dest_ip ) OR sl.route_path_layer = sl.dest_ip
+        THEN 1 ELSE 0
+        END
+        ) AS "destType",
+        CONCAT( sl.source_ip , ',', sl.route_path_layer,
+        /*CONCAT( sl.source_ip , ',',*/
+        CASE
+        WHEN sl.route_path_layer like CONCAT('%,',sl.dest_ip) or sl.route_path_layer=sl.dest_ip
+        THEN '' ELSE CONCAT(',', sl.dest_ip)
+        /*THEN REPLACE(sl.route_path_layer, sl.dest_ip, sl.show_dest_ip) ELSE CONCAT (sl.route_path_layer, ',',
+        sl.show_dest_ip )*/
+        END ) as "routePath",
+        sg.id "probeId",
+        sdc.dest_type taskDestType,
+        sl.untrust_nodes "untrustNodes",
+        sdc.id taskId
+        FROM
+        path_topology pt
+        INNER JOIN probe_task_r_group pr ON pr.group_id = any(string_to_array(pt.group_ids, ','))
+        INNER JOIN engine_route sl ON pr.task_id = sl.biz_data_id and (report_time > 0 and sl.data_source in (0,4) and
+        status = 1 )
+        /*LEFT JOIN sys_gether sg on sl.probe_id = sg.id AND sg.org_id = sl.org_id and sg.type=1*/
+        LEFT JOIN sys_gether sg on sl.probe_id = sg.id
+        LEFT JOIN sys_dial_config sdc on sdc.id = sl.biz_data_id
+        <where>
+            pt.id = #{topologyId}
+            and sdc.start_state = 1
+            AND(NOT instr( pt.filter_task_id ,sl.biz_data_id ) or pt.filter_task_id is null)
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and sl.creator_id = #{creatorId}
+            </if>
+        </where>
+        ORDER BY sl.report_time desc
+    </select>
+
+
+    <select id="getTaskLinkRoutePath" resultType="com.wdkj.plugs.model.to.LinkRoutePath">
+        SELECT
+        sl.id "linkId",
+        sl.source_ip "probeIp",
+        sl.show_source_ip "showProbeIp",
+        sl.org_id "orgId",
+        sl.dest_ip "destIp",
+        sl.show_dest_ip "showDestIp",
+        sg."name" "probeName",
+        sg.code "probeCode",
+        sl.reached AS "destType",
+        CONCAT( sl.source_ip , ',', sl.route_path_layer,
+        /*CONCAT( sl.show_source_ip , ',',*/
+        CASE
+        WHEN sl.route_path_layer like CONCAT('%,',sl.dest_ip) or sl.route_path_layer=sl.dest_ip
+        THEN '' ELSE CONCAT(',', sl.dest_ip)
+        /*THEN REPLACE(sl.route_path_layer, sl.dest_ip, sl.show_dest_ip) ELSE CONCAT (sl.route_path_layer, ',',
+        sl.show_dest_ip )*/
+        END ) as "routePath",
+        sg.id "probeId",
+        sdc.dest_type taskDestType,
+        sl.untrust_nodes "untrustNodes",
+        sdc.id taskId
+        FROM
+        sys_dial_config sdc
+        INNER JOIN engine_route sl ON sdc.id = sl.biz_data_id and report_time > 0 and sl.data_source in (0,4) and status
+        = 1
+        LEFT JOIN sys_gether sg on sl.probe_id = sg.id
+        <where>
+            sdc.id = any(string_to_array(#{filterTaskId}, ','))
+            and sdc.start_state = 1
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and sl.creator_id = #{creatorId}
+            </if>
+        </where>
+        ORDER BY sl.report_time desc
+    </select>
+
+    <select id="getFaultIpList" resultType="com.wdkj.plugs.model.vo.VFaultIpVo">
+        <!--SELECT
+        tr.id AS id,
+        concat(tr.fault_start_time,'发生',
+        case when tr.fault_type=1 then '中断'
+        when tr.fault_type=2 then '时延劣化'
+        when tr.fault_type=3 then '丢包劣化' end
+        ,'，疑似故障链路（',substr(error_ips,1),'），故障历时：') "faultDesc",
+        /*(CASE
+        WHEN tr.recovery_time!='' THEN
+        EXTRACT('SECOND' from CAST(tr.fault_start_time AS TIMESTAMP) - CAST(tr.recovery_time AS TIMESTAMP))
+        ELSE
+        EXTRACT('SECOND' FROM CAST(tr.fault_start_time AS TIMESTAMP) - NOW()) END) "faultTime",*/
+        (CASE
+        WHEN (tr.recovery_time IS NOT NULL ) THEN
+        EXTRACT(epoch from CAST(tr.recovery_time AS TIMESTAMPTZ) - CAST(tr.fault_start_time AS TIMESTAMPTZ) )
+        ELSE
+        EXTRACT(epoch FROM CAST(sysdate AS TIMESTAMPTZ) - CAST(tr.fault_start_time AS TIMESTAMPTZ))
+        END) "faultTime",
+
+        COUNT(1) "faultLink",
+        tr.link_ids "linkIds",
+        tr.fault_type state,
+        INET_NTOA(tr.exact_ip) "ip"
+        FROM
+        alarm tr
+        WHERE
+        tr.recoveryed = 0
+        AND (tr.data_source = 0 OR tr.data_source = 4)
+        AND tr.fault_type &lt;= 3
+        <if test="ipCollect != null and ipCollect.size() > 0">
+            AND tr.exact_ip in
+            <foreach collection="ipCollect" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND tr.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        tr.fault_type,tr.exact_ip,tr.id-->
+        SELECT
+        tr.id id,
+        concat(to_char(to_timestamp(tr.alarm_start_time), 'yyyy-mm-dd hh24:mi:ss'),'发生',
+        case when tr.alarm_type=1 then '中断'
+        when tr.alarm_type=2 then '劣化'
+        when tr.alarm_type=3 then '丢包劣化'
+        when tr.alarm_type=4 then '时延丢包劣化' end
+        ,'，疑似故障链路（',substr(alarm_ip,1),'），故障历时：') "faultDesc",
+        CASE WHEN ( tr.recovery_time IS NOT NULL )
+        THEN tr.recovery_time - tr.alarm_start_time
+        ELSE EXTRACT(epoch FROM CAST(NOW() AS TIMESTAMPTZ)) - tr.alarm_start_time
+        END faultTime,
+        COUNT(1) "faultLink",
+        string_agg(tr.rel_id,',') "linkIds",
+        tr.alarm_type state,
+        ev.ip "ip"
+        FROM
+        engine_alarm_derive tr
+        left join engine_event ev on ev.id = tr.event_id
+        WHERE
+        tr.recoveryed = 1
+        AND (tr.data_source = 0 OR tr.data_source = 4)
+        AND tr.alarm_type &lt;= 4
+        <if test="ipCollect != null and ipCollect.size() > 0">
+            AND ev.ip in
+            <foreach collection="ipCollect" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND tr.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        tr.alarm_type,ev.ip,tr.id
+    </select>
+
+    <select id="getFaultIpListByIp" resultType="com.wdkj.plugs.model.vo.VFaultIpVo">
+        SELECT
+        tr.id AS id,
+        concat(tr.fault_start_time,'发生',
+        case when tr.fault_type=1 then '中断'
+        when tr.fault_type=2 then '时延劣化'
+        when tr.fault_type=3 then '丢包劣化' end
+        ,'，疑似故障链路（',substr(error_ips,1),'），故障历时：') "faultDesc",
+        (CASE
+        WHEN tr.recovery_time!='' THEN
+        EXTRACT('SECOND' from CAST(tr.fault_start_time AS TIMESTAMP) - CAST(tr.recovery_time AS TIMESTAMP))
+        ELSE
+        EXTRACT('SECOND' FROM CAST(tr.fault_start_time AS TIMESTAMP) - NOW()) END) "faultTime",
+        COUNT(1) "faultLink",
+        tr.link_ids "linkIds",
+        tr.fault_type state,
+        INET_NTOA(tr.exact_ip) "ip"
+        FROM
+        alarm tr
+        WHERE
+        tr.recoveryed = 0
+        AND (tr.data_source = 0 OR tr.data_source = 4)
+        AND tr.fault_type &lt;= 3
+        <if test="ip != null and ip != '' ">
+            AND tr.exact_ip = #{ip}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND tr.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        tr.fault_type,tr.exact_ip,tr.id
+    </select>
+
+    <!--<select id="getFaultIpList" resultType="com.wdkj.plugs.model.vo.VFaultIpVo">
+        SELECT
+            tr.id as id,
+            GROUP_CONCAT(tr.fault_desc separator '#$') faultDesc,
+            COUNT(1) faultLink,
+            t.link_id linkIds,
+            t.fault_type state,
+            INET_NTOA( tr.exact_ip ) ip
+        FROM
+        alarm tr LEFT JOIN
+            ( select r.report_id id, '1' fault_type,GROUP_CONCAT(DISTINCT l.link_id) link_id,sl.source_ip,l.extra_flag as extra_flag from report_2_broken_event r inner join log_broken_event l on r.event_id=l.id
+            LEFT JOIN sys_link sl on sl.id=l.link_id	group by r.report_id,sl.source_ip
+            union
+            select r.report_id id, '2' fault_type,GROUP_CONCAT(DISTINCT l.link_id) link_id,sl.source_ip,0 as extra_flag from report_2_degradation_event r inner join log_degradation_event l on r.event_id=l.id LEFT JOIN sys_link sl on sl.id=l.link_id	group by r.report_id,sl.source_ip
+            union
+            select r.report_id id, '3' fault_type,GROUP_CONCAT(DISTINCT l.link_id) link_id,sl.source_ip,0 as extra_flag from report_2_lose_degradation_event r inner join log_lose_de_event l on r.event_id=l.id LEFT JOIN sys_link sl on sl.id=l.link_id	group by r.report_id,sl.source_ip
+            ) t on tr.id = t.id
+        WHERE
+        ( tr.data_source = 0 OR tr.data_source = 4 )
+        and recoveryed = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND tr.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY tr.id
+    </select>-->
+
+    <select id="getPathTopoByName" resultType="com.wdkj.plugs.model.po.PathTopology">
+		SELECT id,
+			   topology_name  "topologyName",
+			   appear_num     "appearNum",
+			   remark         remark,
+			   filter_task_id "filterTaskId",
+			   group_id       "groupId"
+		FROM path_topology
+		WHERE topology_name = #{topologyName}
+		  and del_flag = 0 limit 1
+	</select>
+
+    <select id="findPathTopoByNames" resultType="com.wdkj.plugs.model.po.PathTopology">
+		SELECT id,
+			   topology_name  "topologyName",
+			   appear_num     "appearNum",
+			   remark         remark,
+			   filter_task_id "filterTaskId",
+			   group_id       "groupId"
+		FROM path_topology
+		WHERE topology_name = #{topologyName}
+		  and del_flag = 0
+	</select>
+    <select id="findDefByuserId" resultType="Integer">
+		SELECT count(id)
+		FROM topo_def_user
+		WHERE user_id = #{userId}
+		  and topo_type = #{type}
+	</select>
+    <select id="getInterfaceDeviceName"
+            resultType="com.wdkj.plugs.model.vo.VPathTopoInterfaceVo">
+        SELECT interface_ip "interfaceIp",
+        device_name "deviceName"
+        FROM interface_manager
+        WHERE instr(probe_id, #{probeCode})
+        and del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+    <select id="getDestName" resultType="java.lang.String">
+        select
+        sdc.dest_ip_name
+        from
+        sys_dial_config sdc
+        left join probe_task_r_group r on r.task_id = sdc.id
+        where sdc.dest_ip = #{ip}
+        and LENGTH(sdc.dest_ip_name) > 0
+        <if test="groupId != null and groupId != ''">
+            and
+            r.group_id = #{groupId}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sdc.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by sdc.id desc
+        limit 1
+    </select>
+
+    <select id="getDestNameList" resultType="com.wdkj.plugs.model.to.TopoNameIp">
+        select
+        sdc.dest_ip_name as "name",
+        sdc.dest_ip as "ip"
+        from
+        sys_dial_config sdc
+        <if test="groupId != null and groupId != ''">
+            left join probe_task_r_group r on r.task_id = sdc.id
+        </if>
+        where LENGTH(sdc.dest_ip_name) > 0
+        <if test="groupId != null and groupId != ''">
+            and r.group_id = #{groupId}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sdc.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="getherCode != null and getherCode != ''">
+            and sdc.gether_code like CONCAT('%',#{getherCode},'%')
+        </if>
+        order by sdc.id desc
+    </select>
+    <select id="getDeviceNameList" resultType="com.wdkj.plugs.model.to.TopoNameIp">
+        <!--select
+        port.if_ip AS "ip",
+        dev.device_name AS "name"
+        from snmp_dev_port port
+        left JOIN device dev on port.dev_id = dev.id
+        WHERE dev.del_flag  = 0
+        and port.if_ip is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and dev.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by port.id desc-->
+
+        select
+        p.if_ip AS "ip",
+        CASE WHEN
+        d.device_name IS NULL or d.device_name = '' THEN
+        dbi.sysname
+        ELSE d.device_name
+        END AS "name"
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        left join snmp_dev_info sdi on d.id = sdi.dev_id
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id
+        where p.v4_device_id > 0 and p.if_ip is not null
+        <if test="gentherId != null">
+            and #{gentherId} = any (string_to_array(sdi.probe_id,','))
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order by p.id desc
+    </select>
+    <select id="getDeviceNameListTwo" resultType="com.wdkj.plugs.model.to.TopoNameIp">
+        <!--select
+        dev.device_ip AS "ip",
+        dev.device_name AS "name"
+        from device dev
+        WHERE dev.del_flag  = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and dev.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by dev.id desc-->
+        select
+        dev.device_ip AS "ip",
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        b.sysname
+        ELSE dev.device_name
+        END AS name
+        from device dev
+        left join snmp_dev_info sdi on sdi.dev_id = dev.id
+        left join snmp_dev_base_info b on b.dev_id = dev.id
+        WHERE dev.del_flag = 0 and dev.device_ip is not null
+        <if test="gentherId != null and gentherId != ''">
+            and #{gentherId} = any (string_to_array(sdi.probe_id,','))
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and dev.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by dev.id desc
+    </select>
+    <select id="getDeviceName" resultType="java.lang.String">
+        select dev_name
+        from snmp_dev_info
+        where dev_ip = #{ip} and del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        limit 1
+    </select>
+
+    <update id="updateDef">
+		update topo_def_user
+		set def_topoid=#{topoid},
+			update_time = #{date}
+		WHERE user_id = #{userId}
+		  and topo_type = #{type}
+	</update>
+
+
+    <update id="updateLayoutModel">
+		update path_topology
+		set layout_model = #{layoutModel}
+		WHERE id = #{topologyId}
+	</update>
+
+    <update id="updateConfigShowField">
+		update path_topology
+		set config_show_field = #{configShowField}
+		WHERE id = #{topologyId}
+	</update>
+
+    <insert id="saveDef">
+		INSERT INTO "topo_def_user"
+		("def_topoid",
+		 "user_id",
+		 "topo_type",
+		 "update_time")
+		VALUES (#{topoid},
+				#{userId},
+				#{type},
+				#{date})
+	</insert>
+
+    <!--判断是否中断-->
+    <select id="getBroken" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+		SELECT ip,
+			   extra_flag as  "extraFlag",
+			   (CASE
+					WHEN pre_furthest_ip = 0 THEN
+						null
+					ELSE
+						pre_furthest_ip
+				   END)   as  "preFurthestIp",
+			   log_tracert_id "logTracertId",
+			   id
+		FROM log_broken_event
+		where link_id = #{linkId}
+		  and status = 0
+		order by id desc LIMIT 1
+	</select>
+
+    <!-- 获取路由故障事件信息 -->
+    <select id="getRouteEventLog" resultType="com.wdkj.plugs.model.po.LogEventRoute">
+		SELECT id,
+			   trace_data traceData
+		FROM log_event_route
+		where id = #{logTracertId}
+
+	</select>
+
+    <select id="getPropTaskCount" resultType="Integer">
+        SELECT
+        count( tt.task_id ) manageNum
+        FROM
+        path_topology ti
+        LEFT JOIN (
+        SELECT
+        pt.group_id ,
+        pt.task_id
+        FROM
+        probe_task_r_group pt
+        JOIN sys_dial_config sdc ON sdc.id = pt.task_id
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and sdc.creator_id = #{creatorId}
+            </if>
+        </where>
+        ) tt ON ti.group_id = tt.group_id
+        and (not instr(ti.filter_task_id,tt.task_id) OR ti.filter_task_id is null)
+        <where>
+            and ti.del_flag = 0
+            <if test="topologyId != null">
+                and ti.id = #{topologyId}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ti.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ti.creator_id = #{creatorId}
+            </if>
+        </where>
+    </select>
+
+    <select id="queryPropTaskCount" resultType="Integer">
+        SELECT
+        count(1) manageNum
+        FROM
+        sys_dial_config sd
+        <if test="groupIds!=null and groupIds.size()>0">
+            INNER JOIN probe_task_r_group pt on sd.id=pt.task_id
+        </if>
+        /* INNER JOIN path_topology po on pt.group_id=po.group_id*/
+        WHERE 1=1 and sd.start_state = 1
+        <if test="groupIds!=null and groupIds.size()>0">
+            and pt.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="filterTaskIds!=null and filterTaskIds.size()>0">
+            and sd.id not in
+            <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <!-- 分组不为空 才加分组查询条件，提升查询速度 -->
+    <select id="queryTaskPropTaskCount" resultType="Integer">
+        SELECT
+        count(sd.id) manageNum
+        FROM
+        sys_dial_config sd
+        <if test="groupIds!=null and groupIds.size()>0">
+            INNER JOIN probe_task_r_group pt on sd.id=pt.task_id
+        </if>
+        /*INNER JOIN path_topology po on pt.group_id=po.group_id*/
+        WHERE 1=1 and sd.start_state = 1
+        <if test="groupIds!=null and groupIds.size()>0">
+            and pt.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="filterTaskIds!=null and filterTaskIds.size()>0">
+            and sd.id in
+            <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="queryFilterTopoTasks" resultType="com.wdkj.plugs.model.vo.topo.VPathTopoTaskVO">
+        SELECT
+        distinct data.id,
+        data.sourceIp,
+        data.showSourceIp,
+        data.sourcePort,
+        data.destIp,
+        data.showDestIp,
+        data.destPort,
+        data.destIpName,
+        data.configType,
+        data.taskNum,
+        data.taskType,
+        data.routePath,
+        data.filterTaskId,
+        data.createTime,
+        <!--data.routeId,
+        data.reportTime,-->
+        data.recoveryTime,
+        data.alarmStartTime,
+        data.state,
+        data.alarmId,
+        data.probeName
+        from(
+        SELECT
+        sd.id,
+        sg.ip sourceIp,
+        sg.show_ip showSourceIp,
+        sd.source_port sourcePort,
+        sd.dest_ip destIp,
+        sd.show_dest_ip showDestIp,
+        sd.dest_port destPort,
+        sd.dest_ip_name destIpName,
+        sd.config_type configType,
+        sd.task_num taskNum,
+        sd.task_type taskType,
+        sd.route_path routePath,
+        po.filter_task_id filterTaskId,
+        to_char(sd.create_time, 'yyyy-mm-dd hh24:mi:ss') createTime,
+        <!--er.id routeId,
+        er.report_time reportTime,-->
+        ead.recovery_time recoveryTime,
+        ead.alarm_start_time alarmStartTime,
+        case WHEN ead.alarm_type is null then 1000
+        ELSE ead.alarm_type
+        END state,
+        ead.alarm_id alarmId,
+        sg.name probeName
+        FROM
+        sys_dial_config sd
+        INNER JOIN probe_task_r_group pt on sd.id=pt.task_id
+        INNER JOIN path_topology po on pt.group_id = any(string_to_array(po.group_ids, ','))
+        <!--INNER JOIN (
+        SELECT
+        id,a.biz_data_id, data_source,a.report_time,org_id
+        FROM
+        engine_route A,
+        ( SELECT MAX ( report_time ) report_time, biz_data_id,source_ip,dest_ip FROM engine_route where status =1 and
+        (data_source = 0 or data_source= 4) GROUP
+        BY
+        biz_data_id,source_ip,dest_ip ) TEMP
+        WHERE
+        A.report_time = TEMP.report_time
+        AND A.biz_data_id = TEMP.biz_data_id
+        ) er on er.biz_data_id = sd.id and ( er."data_source" = 0 OR er."data_source" = 4 )-->
+        left join engine_alarm_derive ead on ead.biz_data_id = sd.id and
+        (( ead."data_source" = 0 OR ead."data_source" = 4 ) and ead.recoveryed != 0 and ead.clean_flag = 0 and
+        ead.alarm_type in(1,2,3,4))
+        left join sys_gether sg on sd.gether_code = sg.code
+        WHERE po.id = #{topologyId}
+        and (sd.dest_ip is not null or sd.dest_ip != '')
+        and sd.start_state = 1
+        <if test="groupIds!=null and groupIds.size()>0">
+            and pt.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="filterTaskIds!=null and filterTaskIds.size()>0">
+            and sd.id not in
+            <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ORDER BY sd.create_time
+        )data
+    </select>
+
+
+    <select id="queryTaskFilterTopoTasks" resultType="com.wdkj.plugs.model.vo.topo.VPathTopoTaskVO">
+        select
+        distinct data.id,
+        data.sourceIp,
+        data.showSourceIp,
+        data.sourcePort,
+        data.destIp,
+        data.showDestIp,
+        data.destPort,
+        data.destIpName,
+        data.configType,
+        data.taskNum,
+        data.taskType,
+        data.routePath,
+        data.filterTaskId,
+        data.createTime,
+        <!--data.routeId,
+        data.reportTime,-->
+        data.recoveryTime,
+        data.alarmStartTime,
+        data.state,
+        data.alarmId,
+        data.probeName
+        from(
+        SELECT
+        sd.id,
+        sg.ip sourceIp,
+        sg.show_ip showSourceIp,
+        sd.source_port sourcePort,
+        sd.dest_ip destIp,
+        sd.show_dest_ip showDestIp,
+        sd.dest_port destPort,
+        sd.dest_ip_name destIpName,
+        sd.config_type configType,
+        sd.task_num taskNum,
+        sd.task_type taskType,
+        sd.route_path routePath,
+        po.filter_task_id filterTaskId,
+        to_char(sd.create_time, 'yyyy-mm-dd hh24:mi:ss') createTime,
+        <!--er.id routeId,
+        er.report_time reportTime,-->
+        ead.recovery_time recoveryTime,
+        ead.alarm_start_time alarmStartTime,
+        case WHEN ead.alarm_type is null then 1000
+        ELSE ead.alarm_type
+        END state,
+        ead.alarm_id alarmId,
+        sg.name probeName
+        FROM
+        path_topology po
+        INNER JOIN sys_dial_config sd on sd.id= any(string_to_array(po.filter_task_id, ','))
+        <!--
+        INNER JOIN (
+        SELECT
+        id,a.biz_data_id, data_source,a.report_time,org_id
+        FROM
+        engine_route A,
+        ( SELECT MAX ( report_time ) report_time, biz_data_id,source_ip,dest_ip FROM engine_route where status =1 and
+        (data_source = 0 or data_source= 4) GROUP
+        BY
+        biz_data_id,source_ip,dest_ip ) TEMP
+        WHERE
+        A.report_time = TEMP.report_time
+        AND A.biz_data_id = TEMP.biz_data_id
+        ) er on er.biz_data_id = sd.id and ( er."data_source" = 0 OR er."data_source" = 4 )-->
+        left join engine_alarm_derive ead on ead.biz_data_id = sd.id and
+        (( ead."data_source" = 0 OR ead."data_source" = 4 ) and ead.recoveryed != 0 and ead.clean_flag = 0 and
+        ead.alarm_type in(1,2,3,4))
+        left join sys_gether sg on sd.gether_code = sg.code
+        WHERE
+        po.id = #{topologyId}
+        and (sd.dest_ip is not null or sd.dest_ip != '')
+        and sd.start_state = 1
+        <!--<if test="filterTaskIds!=null and filterTaskIds.size()>0">
+            and sd.id not in
+            <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>-->
+        ORDER BY sd.create_time
+        )data
+    </select>
+
+    <select id="queryLastEngineRouteId" resultType="java.lang.Integer">
+        SELECT
+        id routeId
+        FROM
+        engine_route
+        WHERE
+        <if test="taskId != null">
+            "biz_data_id" = #{taskId} AND
+        </if>
+        ( "data_source" = 0 OR "data_source" = 4 )
+        ORDER BY
+        report_time DESC
+        limit 1
+    </select>
+    <select id="queryEngineRouteById" resultType="com.wdkj.plugs.model.po.EngineRoute">
+		SELECT
+		id,
+		biz_data_id bizDataId,
+		data_source dataSource
+	    FROM engine_route WHERE id =#{routeId}
+	</select>
+    <select id="getEngineEventPOByrRouteId" resultType="com.wdkj.plugs.model.po.alarm.EngineEventPO">
+		SELECT
+		ee.ID,
+		ee.ip,
+		ee.extra_ip AS "extraFlag",
+		ee.pre_furthest_ip as "preFurthestIp",
+		ee.log_tracert_id "logTracertId"
+		FROM engine_event ee
+		WHERE
+			ee.rel_id = #{linkId}
+		  AND TYPE = 1
+		order by id desc LIMIT 1
+	</select>
+    <select id="getInterrupt" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+		SELECT
+			ee.id,
+			ee.ip,
+			ee.pre_furthest_ip as "preFurthestIp",
+			ee.log_tracert_id "logTracertId"
+		FROM engine_event ee
+		WHERE
+			ee.rel_id = #{linkId}
+		  AND ee."type" = 1
+		  AND ee."status" = 1
+		order by ee.id desc LIMIT 1
+	</select>
+    <select id="findDevicesByIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        id,
+        voucher_id "voucherId",
+        device_code "deviceCode",
+        device_name "deviceName",
+        device_ip "deviceIp",
+        device_type "deviceType",
+        factory,
+        device_model "deviceModel",
+        org_id "orgId"
+        from device
+        where del_flag = 0
+        <if test="devIds != null and devIds.size() > 0">
+            and id in
+            <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                #{devId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getSnmpLinkCompletionDataById" resultType="com.wdkj.plugs.model.po.SnmpLinkCompletionData">
+        select
+        id,
+        task_id as "taskId",
+        create_ts as "createTs",
+        route_path as "routePath",
+        route_id as "routeId"
+        from snmp_link_completion_data
+        where 1 =1
+        <if test="routeIds != null and routeIds.size() > 0">
+            and route_id in
+            <foreach collection="routeIds" item="routeId" index="" open="(" separator="," close=")">
+                #{routeId}
+            </foreach>
+        </if>
+        ORDER BY create_ts desc
+    </select>
+    <!--<select id="getALlPathLinkPara" resultType="com.wdkj.plugs.model.bo.path.RouteParaQuery">
+        SELECT
+        route_id routeId,
+        pre_ip preIp,
+        cur_ip curIp,
+        delay delay,
+        lose_rate loseRate
+        FROM
+        path_link_data
+        <where>
+            <if test="routeIds != null and routeIds.size() > 0">
+                and route_id in
+                <foreach collection="routeIds" item="routeId" index="" open="(" separator="," close=")">
+                    #{routeId}
+                </foreach>
+            </if>
+        </where>
+
+    </select>-->
+    <select id="getALlPathLinkPara" resultType="com.wdkj.plugs.model.bo.path.RouteParaQuery">
+        SELECT
+        route_id routeId,
+        pre_ip preIp,
+        cur_ip curIp,
+        delay delay,
+        lose_rate loseRate
+        FROM
+        path_link_data
+        <if test="startTime !=null and startTime != ''  and endTime !=null and endTime != ''">
+            <where>
+                <![CDATA[ TO_DATE(create_time, 'YYYY-MM-DD HH24:MI:SS') > #{startTime}]]>
+                <![CDATA[ and TO_DATE(create_time, 'YYYY-MM-DD HH24:MI:SS')  <= #{endTime}]]>
+            </where>
+        </if>
+    </select>
+
+
+    <select id="queryEngineLinkRouteResultDataByRouteId"
+            resultType="com.wdkj.plugs.model.po.route.EngineLinkRouteResultPo">
+
+        SELECT
+        link.next_node_ip as "ip" ,
+        rl.dev_id as "devId",
+        rl.link_id as "linkId",
+        rl.route_id as "routeId"
+        FROM engine_link_route rl
+        LEFT JOIN engine_link link on link.id =rl.link_id
+        <where>
+            rl.layer_flag = 1
+            and rl.dev_id > 0
+            <if test="routeIdAll != null and routeIdAll.size()>0">
+                and rl.route_id IN
+                <foreach collection="routeIdAll" open="(" close=")" separator="," item="routeId">
+                    #{routeId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="getSpecialLines" resultType="java.lang.String">
+        select DISTINCT special_z_ip from special_data sd
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sd.org_id in
+                <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getSpecialDataList" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select id ,
+        special_z_ip as "specialZIp",
+        special_a_ip as "specialAIp",
+        operator,
+        downstream_bandwidth as "downstreamBandwidth"
+        from special_data
+        where delete_flag = 0
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <select id="findGroupInfosByTaskIds" resultType="Map">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        prg.task_id taskId
+        FROM
+        probe_task_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+        <if test="ids != null and ids.size() > 0">
+            WHERE prg.task_id in
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getEngineRouteCount" resultType="com.wdkj.plugs.model.po.route.EngineRouteTaskLinkNumPo">
+        select
+        biz_data_id as "taskId",
+        count (*) as "numLink"
+        from engine_route
+        where data_source in( 0 , 4)
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        group by biz_data_id
+    </select>
+
+    <select id="queryPathTopologyCoordinate" resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight,
+        type pathTopoCoorType
+        from path_topology_coordinate
+        <where>
+            /*type = 0*/
+            1=1
+            <if test="query.nodeId != null ">
+                and node_id = #{query.nodeId}
+            </if>
+            <if test="query.pathTopologyId != null ">
+                and path_topology_id = #{query.pathTopologyId}
+            </if>
+            <if test="query.pathTopoCoorType != null ">
+                and type = #{query.pathTopoCoorType}
+            </if>
+        </where>
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="queryPhysTopologyCoordinateByTopoIdAndUserId"
+            resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight,
+        type pathTopoCoorType
+        from path_topology_coordinate
+        <where>
+            node_id = '0'
+            <if test="query.pathTopologyId != null ">
+                and path_topology_id = #{query.pathTopologyId}
+            </if>
+            <if test="query.pathTopoCoorType != null ">
+                and type = #{query.pathTopoCoorType}
+            </if>
+        </where>
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="queryPathTopologyCoordinates" resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight,
+        create_time createTime,
+        type pathTopoCoorType
+        from path_topology_coordinate
+        <where>
+            1=1
+            <if test="query.pathTopologyId != null ">
+                and path_topology_id = #{query.pathTopologyId}
+            </if>
+            <if test="pathTopoCoorType != null ">
+                and type = #{pathTopoCoorType}
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertPathTopologyCoordinate" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.PhysicTopologyNotesPO"
+            useGeneratedKeys="true">
+        insert into path_topology_coordinate (
+        zoom_x_multiple , zoom_y_multiple , user_id , create_time,path_topology_id,coordinate_x,coordinate_y,coordinate_width,coordinate_height
+         ,node_id, node_x, node_y,type) values (
+        #{pathTopologyCoordinates.zoomXMultiple} , #{pathTopologyCoordinates.zoomYMultiple} , #{pathTopologyCoordinates.userId} ,
+        CURRENT_TIMESTAMP,#{pathTopologyCoordinates.pathTopologyId}, #{pathTopologyCoordinates.coordinateX}, #{pathTopologyCoordinates.coordinateY},
+         #{pathTopologyCoordinates.coordinateWidth},#{pathTopologyCoordinates.coordinateHeight},
+         #{pathTopologyCoordinates.nodeId},#{pathTopologyCoordinates.nodeX},#{pathTopologyCoordinates.nodeY},#{pathTopologyCoordinates.pathTopoCoorType}
+         )
+
+    </insert>
+
+    <insert id="insertNodeCoordinates" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.PathTopologyCoordinate"
+            useGeneratedKeys="true">
+        insert into path_topology_coordinate ( user_id , create_time,path_topology_id ,node_id, node_x,
+        node_y,zoom_x_multiple,zoom_y_multiple,coordinate_x,coordinate_y,type) values
+        <foreach collection="nodeCoordinates" item="item" index="index" open="" close="" separator=",">
+            (
+            #{item.userId},
+            CURRENT_TIMESTAMP,
+            #{item.pathTopologyId},
+            #{item.nodeId},
+            #{item.nodeX},
+            #{item.nodeY},
+            #{item.zoomXMultiple},
+            #{item.zoomYMultiple},
+            #{item.coordinateX},
+            #{item.coordinateY},
+            #{item.pathTopoCoorType}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteNodeCoordinates">
+        DELETE FROM path_topology_coordinate WHERE
+        path_topology_id = #{pathTopologyCoordinate.pathTopologyId}
+        and type = #{pathTopologyCoordinate.pathTopoCoorType}
+    </delete>
+
+
+    <select id="exsitRouteChange" resultType="java.lang.Integer">
+        SELECT count(1) FROM engine_route_change WHERE report_time > #{time}
+        <if test="routePathList != null and routePathList.size() > 0">
+            and new_route_id IN
+            <foreach collection="routePathList" item="item" index="" open="(" separator="," close=")">
+                #{item.linkId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="exsitRouteChangeNewRouteId" resultType="java.lang.Integer">
+        SELECT new_route_id FROM engine_route_change WHERE report_time > #{time}
+    </select>
+
+    <update id="updatePathTopologyCoordinateById" parameterType="com.wdkj.plugs.model.po.PhysicTopologyNotesPO">
+        <!--@mbg.generated-->
+        <foreach collection="pathTopologyCoordinates" item="pathTopologyCoordinate" separator=";">
+            update path_topology_coordinate
+            <set>
+                <if test="pathTopologyCoordinate.zoomXMultiple != null ">
+                    zoom_x_multiple = #{pathTopologyCoordinate.zoomXMultiple} ,
+                </if>
+                <if test="pathTopologyCoordinate.zoomYMultiple != null ">
+                    zoom_y_multiple = #{pathTopologyCoordinate.zoomYMultiple} ,
+                </if>
+                <if test="pathTopologyCoordinate.pathTopologyId != null ">
+                    path_topology_id = #{pathTopologyCoordinate.pathTopologyId},
+                </if>
+                <if test="pathTopologyCoordinate.coordinateX != null ">
+                    coordinate_x = #{pathTopologyCoordinate.coordinateX},
+                </if>
+                <if test="pathTopologyCoordinate.coordinateY != null ">
+                    coordinate_y = #{pathTopologyCoordinate.coordinateY},
+                </if>
+                <if test="pathTopologyCoordinate.coordinateWidth != null ">
+                    coordinate_width = #{pathTopologyCoordinate.coordinateWidth},
+                </if>
+                <if test="pathTopologyCoordinate.coordinateHeight != null ">
+                    coordinate_height = #{pathTopologyCoordinate.coordinateHeight},
+                </if>
+                <if test="pathTopologyCoordinate.nodeId != null ">
+                    node_id = #{pathTopologyCoordinate.nodeId},
+                </if>
+                <if test="pathTopologyCoordinate.nodeX != null ">
+                    node_x = #{pathTopologyCoordinate.nodeX},
+                </if>
+                <if test="pathTopologyCoordinate.nodeY != null ">
+                    node_y = #{pathTopologyCoordinate.nodeY},
+                </if>
+            </set>
+            where path_topology_id = #{pathTopologyCoordinate.pathTopologyId}
+            <if test="pathTopologyCoordinate.nodeId != null ">
+                and node_id = #{pathTopologyCoordinate.nodeId}
+            </if>
+            <if test="pathTopologyCoordinate.pathTopoCoorType != null ">
+                and type = #{pathTopologyCoordinate.pathTopoCoorType}
+            </if>
+        </foreach>
+    </update>
+
+    <select id="getDefaultBackgroundImage" resultType="com.wdkj.plugs.model.po.BackgroundImage">
+        select
+        bi.image as "image"
+        from background_image bi
+        where
+        bi.del_flag = 0
+        and bi.default_status = 1
+        order by bi.modify_time
+        limit 1
+    </select>
+
+    <select id="getDefaultLayoutModel" resultType="map">
+        select
+        avg_hop avgHop,
+        path_param pathParam
+        from path_param_setting
+        limit 1
+    </select>
+
+    <select id="finAllDeviceByOrgIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        d.id,
+        d.device_ip "deviceIp",
+        d.device_type "deviceType",
+        d.device_model deviceModel,
+        d.device_name sysname
+        from
+        device d
+        where d.del_flag = 0
+        and d.device_ip is not null
+        and d.device_type is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order BY d.create_time desc
+    </select>
+    <select id="finAllDeviceByDevIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT
+        p.id,
+        p.if_ip deviceIp,
+        dev.device_type deviceType
+        from snmp_dev_port p
+        left join (
+            select
+            d.id,
+            d.device_type
+            from
+            device d
+            where d.del_flag = 0
+            and d.device_ip is not null
+            and d.device_type is not null
+            <if test="orgIds != null and orgIds.size() > 0">
+                and d.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        ) dev on dev.id = p.dev_id
+        where p.v4_device_id > 0
+        and p.if_ip is not null
+        order by p.if_idx asc
+    </select>
+
+    <select id="findSysDataTableByKey" resultType="com.wdkj.plugs.model.po.SysDataTable">
+        SELECT
+        sdt."id" ,
+        sdt."key",
+        sdt."value" ,
+        sdt."lable" ,
+        sdt."status",
+        sdt."sort",
+        sdt."fn_key" as fnKey
+        from sys_data_table sdt
+        where
+        sdt.status=1
+        and sdt.key = #{key}
+    </select>
+
+    <select id="getTopoHeadEndShowNodeNumById" resultType="com.wdkj.plugs.model.po.TopoHeadEndShowNodeNum">
+        SELECT
+        pt.id,
+        pt.head_show_node_num headShowNodeNum,
+        pt.end_show_node_num endShowNodeNum
+        from path_topology pt
+        where pt.id = #{id}
+    </select>
+
+    <select id="getTopoFiberOrRoutineById" resultType="com.wdkj.plugs.model.po.TopoFiberOrRoutineModel">
+        SELECT
+        pt.id,
+        pt.fiber_routine_model fiberRoutineModel
+        from path_topology pt
+        where pt.id = #{id}
+    </select>
+    <select id="querySnmpDevPortById" resultType="com.wdkj.plugs.model.po.device.DevPort">
+        select show_if_ip as "showIfIp" , id from snmp_dev_port where if_idx > 0 and (show_if_ip is not null or
+        show_if_ip != '')
+        <if test="postIds != null and postIds.size() > 0">
+            and id in
+            <foreach collection="postIds" item="postId" index="" open="(" separator="," close=")">
+                #{postId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="querySnmpDevPortAll" resultType="com.wdkj.plugs.model.po.device.DevPort">
+        select show_if_ip as "showIfIp" , id from snmp_dev_port where if_idx > 0 and (show_if_ip is not null or
+        show_if_ip != '')
+        <if test="id != null">
+            and id > #{id}
+        </if>
+        order by id asc
+        limit 5000
+    </select>
+    <select id="querySnmpDevPortAndGetherCodeAll" resultType="com.wdkj.plugs.model.po.device.DevPort">
+        SELECT
+        p.id,
+        string_agg(DISTINCT p.show_if_ip, ';') as "showIfIp",
+        string_agg(DISTINCT sg.code, ';') as "getherCode"
+        FROM
+        sys_gether sg
+        JOIN snmp_dev_info sdi ON position(sg.id::text in sdi.probe_id) > 0
+        JOIN snmp_task st ON sdi.id = st.dev_id AND st.rate_type = 2
+        JOIN snmp_dev_port p ON sdi.dev_id = p.dev_id AND p.if_idx > 0 AND (p.show_if_ip is not null or p.show_if_ip !=
+        '')
+        <where>
+            1=1
+            <if test="getherCodes != null and getherCodes.size() > 0">
+                AND sg.code in
+                <foreach collection="getherCodes" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY
+        p.id
+    </select>
+
+
+    <select id="getAlarmList" resultType="com.wdkj.plugs.model.po.PathTopoAlarm">
+        select alarm_type as alarmType ,
+        alarm_ip as alarmIp ,
+        rel_id as routeId
+        from engine_alarm_derive
+        where
+        biz_data_id in
+        <foreach collection="taskIdList" item="taskId" index="" open="(" separator="," close=")">
+            #{taskId}
+        </foreach>
+        and status = 1
+        and data_source = 0
+    </select>
+
+
+    <select id="queryProbeState" resultType="java.lang.String">
+        SELECT distinct ip from sys_gether WHERE type = 1 and status = 2;
+    </select>
+    <select id="getPathTopoDelayLossFlowMinute" resultType="java.lang.String">
+        SELECT "value" from sys_data_table WHERE key = 'pathTopoDelayLossFlowMinute' and status = 1;
+    </select>
+
+
+    <select id="queryPathTopologyCoordinateList" resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight,
+        type pathTopoCoorType
+        from path_topology_coordinate
+        <where>
+            <if test="userId != null ">
+                user_id = #{userId}
+            </if>
+            <if test="pathTopoCoorType != null ">
+                and type = #{pathTopoCoorType}
+            </if>
+            <if test="topoIds != null and topoIds.size() > 0">
+                AND path_topology_id in
+                <foreach collection="topoIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+
+    </select>
+
+
+    <insert id="batchInsertPhysTopologyCoordinate" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.PathTopologyCoordinate" useGeneratedKeys="true">
+        insert into path_topology_coordinate (
+        zoom_x_multiple , zoom_y_multiple , user_id ,
+        create_time,path_topology_id,coordinate_x,coordinate_y,coordinate_width,coordinate_height
+        ,node_id, node_x, node_y,type ) values
+
+        <foreach item="pathTopologyCoordinate" index="index" collection="lists" separator=",">
+            (
+            #{pathTopologyCoordinate.zoomXMultiple} , #{pathTopologyCoordinate.zoomYMultiple} ,
+            #{pathTopologyCoordinate.userId} ,
+            CURRENT_TIMESTAMP,#{pathTopologyCoordinate.pathTopologyId}, #{pathTopologyCoordinate.coordinateX},
+            #{pathTopologyCoordinate.coordinateY},
+            #{pathTopologyCoordinate.coordinateWidth},#{pathTopologyCoordinate.coordinateHeight},
+            #{pathTopologyCoordinate.nodeId},#{pathTopologyCoordinate.nodeX},#{pathTopologyCoordinate.nodeY},#{pathTopologyCoordinate.pathTopoCoorType}
+            )
+        </foreach>
+
+    </insert>
+
+
+    <select id="findDashboardComponentByContainTopoIds" resultType="com.wdkj.plugs.model.po.DashboardComponent">
+        SELECT
+        id,
+        topo_id as topoId
+        FROM
+        dashboard_component
+        where
+        type_code ='route_topo'
+        <if test="topoIds != null and topoIds.size() > 0">
+            and
+            <foreach collection="topoIds" item="topoId" index="" open="(" separator="or" close=")">
+                #{topoId} = any(string_to_array(topo_id, ','))
+            </foreach>
+        </if>
+    </select>
+
+    <update id="batchUpdateDashboardComponentUpdateTopoIds"
+            parameterType="com.wdkj.plugs.model.po.DashboardComponentUpdateTopoId">
+        <!--@mbg.generated-->
+        <foreach collection="records" item="record" separator=";">
+            update dashboard_component
+            <set>
+                <if test="record.topoId != null">
+                    topo_id = #{record.topoId},
+                </if>
+            </set>
+            where id = #{record.id}
+        </foreach>
+    </update>
+
+
+    <select id="getPathDedicatedLineMatchRules" resultType="java.lang.String">
+        SELECT "value" from sys_data_table WHERE key = 'pathDedicatedLineMatchRules' and status = 1 order by id desc limit 1
+    </select>
+
+
+
+    <select id="findAllOrgIds" resultType="java.lang.Integer">
+		select s.id from sys_org s where  s.is_delete=0
+	</select>
+
+</mapper>

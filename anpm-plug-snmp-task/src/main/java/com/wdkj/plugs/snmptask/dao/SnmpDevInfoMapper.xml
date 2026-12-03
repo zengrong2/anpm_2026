@@ -1,0 +1,1390 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.snmptask.dao.ISnmpDevInfoDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SnmpDevInfo">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="device_ip" property="devIp" jdbcType="VARCHAR"/>
+        <result column="device_name" property="devName" jdbcType="VARCHAR"/>
+        <result column="device_type" property="devType" jdbcType="INTEGER"/>
+        <result column="factory" property="devFactory" jdbcType="VARCHAR"/>
+        <result column="device_model" property="devModel" jdbcType="VARCHAR"/>
+        <result column="dev_level" property="devLevel" jdbcType="VARCHAR"/>
+        <result column="secret_key" property="secretKey" jdbcType="VARCHAR"/>
+        <result column="snmp_version" property="snmpVersion" jdbcType="INTEGER"/>
+        <result column="snmp_port" property="snmpPort" jdbcType="INTEGER"/>
+        <result column="snmp_community" property="community" jdbcType="VARCHAR"/>
+        <result column="context_name" property="contextName" jdbcType="VARCHAR"/>
+        <result column="security_level" property="securityLevel" jdbcType="INTEGER"/>
+        <result column="user_name" property="securityName" jdbcType="VARCHAR"/>
+        <result column="verify_protocol" property="encryptType" jdbcType="INTEGER"/>
+        <result column="password" property="encryptPassword" jdbcType="VARCHAR"/>
+        <result column="private_protocol" property="privacyType" jdbcType="INTEGER"/>
+        <result column="encipher_password" property="privacyPassword" jdbcType="VARCHAR"/>
+        <result column="del_flag" property="delFlag" jdbcType="INTEGER"/>
+        <result column="org_id" property="orgId" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="be_thr_value" property="beThrValue" jdbcType="INTEGER"/>
+        <result column="de_thr_value" property="deThrValue" jdbcType="INTEGER"/>
+        <result column="last_update_ts" property="lastUpdateTs" jdbcType="INTEGER"/>
+        <result column="lr_de_thr_value" property="lrDeThrValue" jdbcType="INTEGER"/>
+        <result column="gether_id" property="getherId" jdbcType="INTEGER"/>
+        <result column="creator_id" property="creatorId" jdbcType="INTEGER"/>
+        <result column="maintain_level" property="maintainLevel" jdbcType="INTEGER"/>
+        <result column="manager_status" property="managerStatus" jdbcType="INTEGER"/>
+        <result column="probe_id" property="probeId" jdbcType="VARCHAR"/>
+        <result column="task_code" property="taskCode" jdbcType="VARCHAR"/>
+        <result column="dev_id" property="devId" jdbcType="INTEGER"/>
+        <result column="voucher_id" property="voucherId" jdbcType="VARCHAR"/>
+        <result column="group_ids" property="groupId" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <select id="getById" resultType="com.wdkj.plugs.model.po.SnmpDevInfo">
+    select
+        sdi.id,
+        dev.device_ip AS devIp,
+        dev.device_name AS devName,
+        dev.factory AS devFactory,
+        dev.show_device_model AS devModel,
+        dev.device_type AS devType,
+        dev.id AS devId,
+        dev.voucher_id AS voucherId,
+        dev.group_ids AS groupId,
+        sdi.secret_key AS secretKey,
+        sdi.status,
+        sdi.fail_info failInfo,
+        sdi.manager_status AS managerStatus,
+        sdi.probe_id AS probeId,
+        sdi.gether_id AS getherId,
+        sg.name AS getherName,
+        sdi.be_thr_value AS beThrValue,
+        sdi.de_thr_value AS deThrValue,
+        sdi.lr_de_thr_value AS lrDeThrValue,
+        sdi.org_id orgId,
+        dev.maintain_level AS maintainLevel,
+        sdi.task_code AS taskCode,
+        to_char((sdi.create_time),'YYYY-MM-DD HH24:MI:SS') as createTime ,
+        (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) AS orgName,
+        pg.groupNames
+    from snmp_dev_info sdi
+         LEFT JOIN sys_org so ON sdi.org_id = so.id
+         LEFT JOIN sys_gether sg ON sg.id = sdi.gether_id
+         LEFT JOIN device dev ON dev.id = sdi.dev_id
+        LEFT JOIN device_voucher v ON v.id = dev.voucher_id
+         LEFT JOIN (SELECT prg.dev_id,string_agg(g.name,',') AS groupNames FROM snmp_task_r_group prg JOIN group_info g ON g.id=prg.group_id GROUP BY dev_id ) pg
+                   ON pg.dev_id = dev.id
+     where sdi.id=#{id} and sdi.del_flag = 0
+  </select>
+
+
+    <select id="getDevIdById" resultType="java.lang.Integer">
+    select
+        sdi.dev_id
+    from snmp_dev_info sdi
+     where sdi.id=#{id} and sdi.del_flag = 0
+  </select>
+
+    <select id="queryByPage" resultType="com.wdkj.plugs.model.vo.VSnmpDevInfoVo">
+        select * from (
+        select
+        sdi.id,
+        sdi.org_id as orgId,
+        sdi.secret_key AS secretKey,
+        sdi.status,
+        sdi.fail_info failInfo,
+        sdi.manager_status AS managerStatus,
+        sdi.probe_id AS probeId,
+        sdi.gether_id AS getherId,
+        sdi.be_thr_value AS beThrValue,
+        sdi.de_thr_value AS deThrValue,
+        sdi.lr_de_thr_value AS lrDeThrValue,
+        sdi.task_code AS taskCode,
+
+        dev.id AS devId,
+        dev.device_ip AS devIp,
+        dev.show_device_ip AS "showDevIp",
+        dev.error_status as errorStatus,
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =sdi.dev_id ORDER BY create_ts desc limit 1 )
+        ELSE dev.device_name
+        END AS devName,
+        dev.factory AS devFactory,
+        dev.show_device_model AS devModel,
+        dev.device_type AS devType,
+        dev.group_ids AS groupIds,
+        dev.repeat_dev_id AS repeatDevId,
+        dev.maintain_level AS maintainLevel,
+        dev.voucher_id as voucherId,
+
+        to_char((sdi.create_time),'YYYY-MM-DD HH24:MI:SS') as createTime,
+        (
+        SELECT COUNT(dev_id) FROM snmp_repeat sr WHERE hide_flag=0 and sdi.dev_id = sr.dev_id AND sdi.org_id=sr.org_id
+        and (sr.rping_id =0 or sr.rping_id is null)
+        ) AS lineNum,
+        dev.repeat_snmp_no repeatSnmpNo
+        from snmp_dev_info sdi
+        LEFT JOIN device dev ON dev.id = sdi.dev_id
+
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdi.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.groupIds!=null and obj.groupIds.size() > 0">
+                and (
+                <foreach collection="obj.groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                    #{groupId} = any(string_to_array(dev.group_ids, ','))
+                </foreach>
+                )
+            </if>
+            <if test="obj.devFactory!=null and obj.devFactory!=''">
+                and dev.factory=#{obj.devFactory}
+            </if>
+            <if test="obj.maintainLevel!=null">
+                and dev.maintain_level=#{obj.maintainLevel}
+            </if>
+            <if test="obj.devType!=null">
+                and dev.device_type=#{obj.devType}
+            </if>
+            <if test="obj.devModel!=null and  obj.devModel!=''">
+                and dev.show_device_model=#{obj.devModel}
+            </if>
+            <if test="obj.orgs != null and obj.orgs.size() > 0">
+                and sdi.org_id in
+                <foreach collection="obj.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.status!=null and obj.status == 0">
+                and (sdi.status=0 and (dev.error_status!=2 or dev.error_status is null))
+            </if>
+            <if test="obj.status!=null and obj.status == 1">
+                and (sdi.status =1 or dev.error_status=2)
+            </if>
+            <if test="userId!=null">
+                and sdi.creator_id=#{userId}
+            </if>
+        </where>
+        <if test="obj.fieldName!=null and obj.orderBy!=null">
+            order by ${obj.fieldName} ${obj.orderBy}
+        </if>
+        ) t
+        <if test="obj.data!=null and  obj.data!=''">
+            where (
+            "showDevIp" like concat('%',#{obj.data},'%')
+            or devName like concat('%',#{obj.data},'%')
+            or taskCode like concat('%',#{obj.data},'%')
+            )
+        </if>
+    </select>
+
+
+    <select id="queryByPage2" resultType="com.wdkj.plugs.model.vo.VSnmpDevInfoVo">
+        select * from (
+        select
+        sdi.id,
+        dev.device_ip AS devIp,
+        dev.show_device_ip AS "showDevIp",
+        dev.error_status as errorStatus,
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =sdi.dev_id ORDER BY create_ts desc limit 1 )
+        ELSE dev.device_name
+        END AS devName,
+        /*dbi.sysname AS devName,*/
+        dev.factory AS devFactory,
+        dev.show_device_model AS devModel,
+        dev.device_type AS devType,
+        dev.group_ids AS groupIds,
+        t.name AS devTypeName,
+        f.name AS devFactoryName,
+        dev.repeat_dev_id AS repeatDevId,
+        dev.id AS devId,
+        sdi.secret_key AS secretKey,
+        sdi.status,
+        sdi.fail_info failInfo,
+        sdi.manager_status AS managerStatus,
+        sdi.probe_id AS probeId,
+        sdi.gether_id AS getherId,
+        sg.name AS getherName,
+        sg.status as "getherStatus",
+        sdi.be_thr_value AS beThrValue,
+        sdi.de_thr_value AS deThrValue,
+        sdi.lr_de_thr_value AS lrDeThrValue,
+        dev.maintain_level AS maintainLevel,
+        sdi.task_code AS taskCode,
+        to_char((sdi.create_time),'YYYY-MM-DD HH24:MI:SS') as createTime ,
+        sr.line_num AS lineNum,
+        (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) AS orgName,
+        v.name voucherName
+        from snmp_dev_info sdi
+        LEFT JOIN (SELECT dev_id,org_id,COUNT(dev_id) line_num FROM snmp_repeat WHERE hide_flag=0 GROUP BY
+        dev_id,org_id) sr
+        ON sdi.dev_id = sr.dev_id AND sdi.org_id=sr.org_id
+        LEFT JOIN sys_org so ON sdi.org_id = so.id
+        LEFT JOIN sys_gether sg ON sg.id = sdi.gether_id
+        LEFT JOIN device dev ON dev.id = sdi.dev_id
+        LEFT JOIN device_factory f ON f.id = dev_factory
+        LEFT JOIN device_type t ON t.id = dev.device_type
+        LEFT JOIN device_voucher v ON v.id = dev.voucher_id
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdi.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.groupIds!=null and obj.groupIds.size() > 0">
+                and (
+                <foreach collection="obj.groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                    #{groupId} = any(string_to_array(dev.group_ids, ','))
+                </foreach>
+                )
+            </if>
+            <if test="obj.devFactory!=null and obj.devFactory!=''">
+                and dev.factory=#{obj.devFactory}
+            </if>
+            <if test="obj.maintainLevel!=null">
+                and dev.maintain_level=#{obj.maintainLevel}
+            </if>
+            <if test="obj.devType!=null">
+                and dev.device_type=#{obj.devType}
+            </if>
+            <if test="obj.devModel!=null and  obj.devModel!=''">
+                and dev.show_device_model=#{obj.devModel}
+            </if>
+            <if test="obj.orgs != null and obj.orgs.size() > 0">
+                and sdi.org_id in
+                <foreach collection="obj.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <!--<if test="obj.status!=null">
+                and sdi.status=#{obj.status}
+            </if>-->
+            <if test="obj.status!=null and obj.status == 0">
+                and (sdi.status=0 and (dev.error_status!=2 or dev.error_status is null))
+            </if>
+            <if test="obj.status!=null and obj.status == 1">
+                and (sdi.status =1 or dev.error_status=2)
+            </if>
+            <if test="userId!=null">
+                and sdi.creator_id=#{userId}
+            </if>
+        </where>
+        <if test="obj.fieldName!=null and obj.orderBy!=null">
+            order by ${obj.fieldName} ${obj.orderBy}
+        </if>)
+        <if test="obj.data!=null and  obj.data!=''">
+            where (
+            "showDevIp" like concat('%',#{obj.data},'%')
+            or devName like concat('%',#{obj.data},'%')
+            or taskCode like concat('%',#{obj.data},'%')
+            )
+        </if>
+    </select>
+
+    <select id="getList" resultType="com.wdkj.plugs.model.vo.VSnmpDevInfoVo">
+        select
+        sdi.id,
+        dev.device_ip AS devIp,
+        dev.show_device_ip AS "showDevIp",
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =sdi.dev_id ORDER BY create_ts desc limit 1 )
+        ELSE dev.device_name
+        END AS devName,
+        /*dbi.sysname AS devName,*/
+        dev.factory AS devFactory,
+        dev.show_device_model AS devModel,
+        dev.device_type AS devType,
+        t.name AS devTypeName,
+        f.name AS devFactoryName,
+        sdi.secret_key AS secretKey,
+        sdi.status,
+        sdi.fail_info failInfo,
+        sdi.manager_status AS managerStatus,
+        sdi.probe_id AS probeId,
+        sdi.gether_id AS getherId,
+        sg.name AS getherName,
+        sdi.be_thr_value AS beThrValue,
+        sdi.de_thr_value AS deThrValue,
+        sdi.lr_de_thr_value AS lrDeThrValue,
+        dev.maintain_level AS maintainLevel,
+        sdi.task_code AS taskCode,
+        to_char((sdi.create_time),'YYYY-MM-DD HH24:MI:SS') as createTime ,
+        sr.line_num AS lineNum,
+        (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) AS orgName,
+        pg.groupNames,
+        dev.group_ids groupIds
+        from snmp_dev_info sdi
+        LEFT JOIN (SELECT dev_id,org_id,COUNT(dev_id) line_num FROM snmp_repeat WHERE hide_flag=0 GROUP BY
+        dev_id,org_id) sr
+        ON sdi.dev_id = sr.dev_id AND sdi.org_id=sr.org_id
+        LEFT JOIN sys_org so ON sdi.org_id = so.id
+        LEFT JOIN sys_gether sg ON sg.id = sdi.gether_id
+        LEFT JOIN device dev ON dev.id = sdi.dev_id
+        /*LEFT JOIN snmp_dev_base_info dbi ON dbi.dev_id = sdi.dev_id*/
+        LEFT JOIN device_factory f ON f.id = dev_factory
+        LEFT JOIN device_type t ON t.id = dev.device_type
+        LEFT JOIN (SELECT prg.dev_id,string_agg(g.name,',') AS groupNames FROM snmp_task_r_group prg JOIN group_info g
+        ON g.id=prg.group_id GROUP BY dev_id ) pg
+        ON pg.dev_id = dev.id
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdi.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.devFactory!=null and obj.devFactory!=''">
+                and dev.factory=#{obj.devFactory}
+            </if>
+            <if test="obj.maintainLevel!=null">
+                and dev.maintain_level=#{obj.maintainLevel}
+            </if>
+            <if test="obj.devType!=null">
+                and dev.device_type=#{obj.devType}
+            </if>
+            <if test="obj.devModel!=null and  obj.devModel!=''">
+                and dev.show_device_model=#{obj.devModel}
+            </if>
+            <if test="obj.orgs != null and obj.orgs.size() > 0">
+                and sdi.org_id in
+                <foreach collection="obj.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.groupIds != null and obj.groupIds.size() > 0">
+                <foreach collection="obj.groupIds" item="item" index="">
+                    and dev.group_ids like concat('%',#{item},'%')
+                </foreach>
+            </if>
+            <if test="obj.status!=null">
+                and sdi.status=#{obj.status}
+            </if>
+            <if test="obj.data!=null and  obj.data!=''">
+                and (dev.show_device_ip like concat('%',#{obj.data},'%')
+                or dev.device_name like concat('%',#{obj.data},'%'))
+            </if>
+            <if test="userId!=null">
+                and sdi.creator_id=#{userId}
+            </if>
+        </where>
+        <if test="obj.fieldName!=null and obj.orderBy!=null">
+            order by ${obj.fieldName} ${obj.orderBy}
+        </if>
+    </select>
+
+    <select id="getByDevIpAndDeleteFlag" resultMap="BaseResultMap">
+    select * from snmp_dev_info sdi left join device dev ON dev.id = sdi.dev_id
+    where dev.device_ip = #{devIp} and del_flag=#{deleteFlag}
+  </select>
+
+    <select id="selectByPrimaryKey" resultType="com.wdkj.plugs.model.po.SnmpDevInfo"
+            parameterType="java.lang.Integer">
+    select
+        sdi.id,
+        dev.device_ip AS devIp,
+        dev.show_device_ip AS "showDevIp",
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =sdi.dev_id ORDER BY create_ts desc limit 1 )
+        ELSE dev.device_name
+        END AS devName,
+        /*dbi.sysname AS devName,*/
+        dev.factory AS devFactory,
+        dev.show_device_model AS devModel,
+        dev.device_type AS devType,
+        dev.id AS devId,
+        dev.voucher_id AS voucherId,
+        dev.group_ids AS groupId,
+        sdi.secret_key AS secretKey,
+        sdi.status,
+        sdi.fail_info failInfo,
+        sdi.org_id orgId,
+        sdi.manager_status AS managerStatus,
+        sdi.probe_id AS probeId,
+        sdi.gether_id AS getherId,
+        sg.name AS getherName,
+        sdi.be_thr_value AS beThrValue,
+        sdi.de_thr_value AS deThrValue,
+        sdi.lr_de_thr_value AS lrDeThrValue,
+        dev.maintain_level AS maintainLevel,
+        sdi.task_code AS taskCode,
+        to_char((sdi.create_time),'YYYY-MM-DD HH24:MI:SS') as createTime ,
+        (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) AS orgName,
+        sg."name" as getherName,
+        v.name voucherName
+    from snmp_dev_info sdi
+     LEFT JOIN sys_org so ON sdi.org_id = so.id
+     LEFT JOIN sys_gether sg on sdi.gether_id = sg.id
+    LEFT JOIN device dev ON dev.id = sdi.dev_id
+    LEFT JOIN device_voucher v ON v.id = dev.voucher_id
+    where sdi.id = #{id,jdbcType=INTEGER} and sdi.del_flag = 0
+  </select>
+
+    <select id="getByDeleteFlag" resultMap="BaseResultMap">
+    select * from snmp_dev_info
+    where del_flag=#{deleteFlag}
+  </select>
+
+    <select id="findById" resultMap="BaseResultMap">
+    select * from snmp_dev_info
+    where id=#{id} and del_flag = 0 limit 1
+  </select>
+
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+    delete from snmp_dev_info
+    where id = #{id,jdbcType=INTEGER}
+  </delete>
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.SnmpDevInfo"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    insert into snmp_dev_info (id, dev_ip, dev_name,
+      dev_factory, dev_model, dev_level,
+      secret_key, security_level,
+      security_name, encrypt_type, encrypt_password,
+      privacy_type, privacy_password, del_flag,
+      org_id, status, create_time,
+      update_time, be_thr_value, de_thr_value,
+      last_update_ts, lr_de_thr_value,gether_id,snmp_version,snmp_port,community,context_name,creator_id,
+      manager_status,probe_id,show_dev_ip)
+    values (#{id,jdbcType=INTEGER}, #{devIp,jdbcType=VARCHAR}, #{devName,jdbcType=VARCHAR},
+      #{devFactory,jdbcType=VARCHAR}, #{devModel,jdbcType=VARCHAR}, #{devLevel,jdbcType=VARCHAR},
+      #{secretKey,jdbcType=VARCHAR}, #{securityLevel,jdbcType=INTEGER},
+      #{securityName,jdbcType=VARCHAR}, #{encryptType,jdbcType=INTEGER}, #{encryptPassword,jdbcType=VARCHAR},
+      #{privacyType,jdbcType=INTEGER}, #{privacyPassword,jdbcType=VARCHAR}, #{delFlag,jdbcType=INTEGER},
+      #{orgId,jdbcType=INTEGER}, #{status,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateTime,jdbcType=TIMESTAMP}, #{beThrValue,jdbcType=INTEGER}, #{deThrValue,jdbcType=INTEGER},
+      #{lastUpdateTs,jdbcType=INTEGER}, #{lrDeThrValue,jdbcType=INTEGER}, #{getherId,jdbcType=INTEGER},
+      #{snmpVersion,jdbcType=INTEGER},#{snmpPort,jdbcType=INTEGER},#{community,jdbcType=VARCHAR},#{contextName,jdbcType=VARCHAR},
+      #{creatorId,jdbcType=INTEGER},#{managerStatus,jdbcType=INTEGER},#{probeId,jdbcType=VARCHAR},#{showDevIp,jdbcType=VARCHAR})
+  </insert>
+    <insert id="insertSelective" parameterType="com.wdkj.plugs.model.po.SnmpDevInfo"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into snmp_dev_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="devId != null">
+                dev_id,
+            </if>
+            <if test="devIp != null">
+                dev_ip,
+            </if>
+            <if test="devName != null">
+                dev_name,
+            </if>
+            <if test="devType != null">
+                dev_type,
+            </if>
+            <if test="devFactory != null">
+                dev_factory,
+            </if>
+            <if test="devModel != null">
+                dev_model,
+            </if>
+            <if test="devLevel != null">
+                dev_level,
+            </if>
+            <if test="secretKey != null">
+                secret_key,
+            </if>
+            <if test="securityLevel != null">
+                security_level,
+            </if>
+            <if test="securityName != null">
+                security_name,
+            </if>
+            <if test="encryptType != null">
+                encrypt_type,
+            </if>
+            <if test="encryptPassword != null">
+                encrypt_password,
+            </if>
+            <if test="privacyType != null">
+                privacy_type,
+            </if>
+            <if test="privacyPassword != null">
+                privacy_password,
+            </if>
+            <if test="delFlag != null">
+                del_flag,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+            <if test="beThrValue != null">
+                be_thr_value,
+            </if>
+            <if test="deThrValue != null">
+                de_thr_value,
+            </if>
+            <if test="lastUpdateTs != null">
+                last_update_ts,
+            </if>
+            <if test="lrDeThrValue != null">
+                lr_de_thr_value,
+            </if>
+            <if test="getherId != null">
+                gether_id,
+            </if>
+            <if test="snmpVersion != null">
+                snmp_version,
+            </if>
+            <if test="snmpPort != null">
+                snmp_port,
+            </if>
+            <if test="community != null">
+                community,
+            </if>
+            <if test="contextName != null">
+                context_name,
+            </if>
+
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+            <if test="maintainLevel != null">
+                maintain_level,
+            </if>
+            <if test="managerStatus != null">
+                manager_status,
+            </if>
+            <if test="probeId != null">
+                probe_id,
+            </if>
+            <if test="showDevIp != null">
+                show_dev_ip,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="devId != null">
+                #{devId,jdbcType=INTEGER},
+            </if>
+            <if test="devIp != null">
+                #{devIp,jdbcType=VARCHAR},
+            </if>
+            <if test="devName != null">
+                #{devName,jdbcType=VARCHAR},
+            </if>
+            <if test="devType != null">
+                #{devType,jdbcType=INTEGER},
+            </if>
+            <if test="devFactory != null">
+                #{devFactory,jdbcType=VARCHAR},
+            </if>
+            <if test="devModel != null">
+                #{devModel,jdbcType=VARCHAR},
+            </if>
+            <if test="devLevel != null">
+                #{devLevel,jdbcType=VARCHAR},
+            </if>
+            <if test="secretKey != null">
+                #{secretKey,jdbcType=VARCHAR},
+            </if>
+            <if test="securityLevel != null">
+                #{securityLevel,jdbcType=INTEGER},
+            </if>
+            <if test="securityName != null">
+                #{securityName,jdbcType=VARCHAR},
+            </if>
+            <if test="encryptType != null">
+                #{encryptType,jdbcType=INTEGER},
+            </if>
+            <if test="encryptPassword != null">
+                #{encryptPassword,jdbcType=VARCHAR},
+            </if>
+            <if test="privacyType != null">
+                #{privacyType,jdbcType=INTEGER},
+            </if>
+            <if test="privacyPassword != null">
+                #{privacyPassword,jdbcType=VARCHAR},
+            </if>
+            <if test="delFlag != null">
+                #{delFlag,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=INTEGER},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="beThrValue != null">
+                #{beThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="deThrValue != null">
+                #{deThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="lastUpdateTs != null">
+                #{lastUpdateTs,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeThrValue != null">
+                #{lrDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="getherId != null">
+                #{getherId,jdbcType=INTEGER},
+            </if>
+            <if test="snmpVersion != null">
+                #{snmpVersion,jdbcType=INTEGER},
+            </if>
+            <if test="snmpPort != null">
+                #{snmpPort,jdbcType=INTEGER},
+            </if>
+            <if test="community != null">
+                #{community,jdbcType=VARCHAR},
+            </if>
+            <if test="contextName != null">
+                #{contextName,jdbcType=VARCHAR},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId,jdbcType=INTEGER},
+            </if>
+            <if test="maintainLevel != null">
+                #{maintainLevel,jdbcType=INTEGER},
+            </if>
+            <if test="managerStatus != null">
+                #{managerStatus,jdbcType=INTEGER},
+            </if>
+            <if test="probeId != null">
+                #{probeId,jdbcType=VARCHAR},
+            </if>
+            <if test="showDevIp != null">
+                #{showDevIp,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </insert>
+    <update id="setTaskCode">
+        update snmp_dev_info set task_code = #{taskCode} where id=#{id}
+    </update>
+
+    <update id="updateById" parameterType="com.wdkj.plugs.model.po.SnmpDevInfo">
+    update snmp_dev_info
+    set dev_ip = #{devIp,jdbcType=VARCHAR},
+      dev_name = #{devName,jdbcType=VARCHAR},
+      dev_type = #{devType,jdbcType=INTEGER},
+      dev_factory = #{devFactory,jdbcType=VARCHAR},
+      dev_model = #{devModel,jdbcType=VARCHAR},
+      dev_level = #{devLevel,jdbcType=VARCHAR},
+      secret_key = #{secretKey,jdbcType=VARCHAR},
+      security_level = #{securityLevel,jdbcType=INTEGER},
+      security_name = #{securityName,jdbcType=VARCHAR},
+      encrypt_type = #{encryptType,jdbcType=INTEGER},
+      encrypt_password = #{encryptPassword,jdbcType=VARCHAR},
+      privacy_type = #{privacyType,jdbcType=INTEGER},
+      privacy_password = #{privacyPassword,jdbcType=VARCHAR},
+      org_id = #{orgId,jdbcType=INTEGER},
+      update_time = #{updateTime,jdbcType=TIMESTAMP},
+      be_thr_value = #{beThrValue,jdbcType=INTEGER},
+      de_thr_value = #{deThrValue,jdbcType=INTEGER},
+      last_update_ts = #{lastUpdateTs,jdbcType=INTEGER},
+      lr_de_thr_value = #{lrDeThrValue,jdbcType=INTEGER},
+      gether_id = #{getherId,jdbcType=INTEGER},
+      snmp_version = #{snmpVersion,jdbcType=INTEGER},
+      snmp_port = #{snmpPort,jdbcType=INTEGER},
+      community = #{community,jdbcType=VARCHAR},
+      context_name = #{contextName,jdbcType=VARCHAR},
+      maintain_level = #{maintainLevel,jdbcType=VARCHAR},
+      manager_status = #{managerStatus,jdbcType=INTEGER},
+      probe_id = #{probeId,jdbcType=VARCHAR},
+      show_dev_ip = #{showDevIp,jdbcType=VARCHAR}
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+
+    <update id="updateValueNotNullById" parameterType="com.wdkj.plugs.model.po.SnmpDevInfo">
+        update snmp_dev_info
+        <set>
+            <if test="devIp != null">
+                dev_ip = #{devIp,jdbcType=VARCHAR},
+            </if>
+            <if test="devName != null">
+                dev_name = #{devName,jdbcType=VARCHAR},
+            </if>
+            <if test="devFactory != null">
+                dev_factory = #{devFactory,jdbcType=VARCHAR},
+            </if>
+            <if test="devModel != null">
+                dev_model = #{devModel,jdbcType=VARCHAR},
+            </if>
+            <if test="devLevel != null">
+                dev_level = #{devLevel,jdbcType=VARCHAR},
+            </if>
+            <if test="secretKey != null">
+                secret_key = #{secretKey,jdbcType=VARCHAR},
+            </if>
+            <if test="securityLevel != null">
+                security_level = #{securityLevel,jdbcType=INTEGER},
+            </if>
+            <if test="securityName != null">
+                security_name = #{securityName,jdbcType=VARCHAR},
+            </if>
+            <if test="encryptType != null">
+                encrypt_type = #{encryptType,jdbcType=INTEGER},
+            </if>
+            <if test="encryptPassword != null">
+                encrypt_password = #{encryptPassword,jdbcType=VARCHAR},
+            </if>
+            <if test="privacyType != null">
+                privacy_type = #{privacyType,jdbcType=INTEGER},
+            </if>
+            <if test="privacyPassword != null">
+                privacy_password = #{privacyPassword,jdbcType=VARCHAR},
+            </if>
+            <if test="delFlag != null">
+                del_flag = #{delFlag,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=INTEGER},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="beThrValue != null">
+                be_thr_value = #{beThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="deThrValue != null">
+                de_thr_value = #{deThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="lastUpdateTs != null">
+                last_update_ts = #{lastUpdateTs,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeThrValue != null">
+                lr_de_thr_value = #{lrDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="getherId != null">
+                gether_id = #{getherId,jdbcType=INTEGER},
+            </if>
+            <if test="snmpVersion != null">
+                snmp_version = #{snmpVersion,jdbcType=INTEGER},
+            </if>
+            <if test="snmpPort != null">
+                snmp_port = #{snmpPort,jdbcType=INTEGER},
+            </if>
+            <if test="community != null">
+                community = #{community,jdbcType=VARCHAR},
+            </if>
+            <if test="contextName != null">
+                context_name = #{contextName,jdbcType=VARCHAR},
+            </if>
+            <if test="maintainLevel != null">
+                maintain_level = #{maintainLevel,jdbcType=VARCHAR},
+            </if>
+            <if test="managerStatus != null">
+                manager_status = #{managerStatus,jdbcType=INTEGER},
+            </if>
+            <if test="probeId != null">
+                probe_id = #{probeId,jdbcType=VARCHAR},
+            </if>
+            <if test="showDevIp != null">
+                show_dev_ip = #{showDevIp,jdbcType=VARCHAR},
+            </if>
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByDevIpAndDelFlag" parameterType="com.wdkj.plugs.model.po.SnmpDevInfo">
+        update snmp_dev_info
+        <set>
+            <if test="devIp != null">
+                dev_ip = #{devIp,jdbcType=VARCHAR},
+            </if>
+            <if test="devName != null">
+                dev_name = #{devName,jdbcType=VARCHAR},
+            </if>
+            <if test="devFactory != null">
+                dev_factory = #{devFactory,jdbcType=VARCHAR},
+            </if>
+            <if test="devModel != null">
+                dev_model = #{devModel,jdbcType=VARCHAR},
+            </if>
+            <if test="devLevel != null">
+                dev_level = #{devLevel,jdbcType=VARCHAR},
+            </if>
+            <if test="secretKey != null">
+                secret_key = #{secretKey,jdbcType=VARCHAR},
+            </if>
+            <if test="securityLevel != null">
+                security_level = #{securityLevel,jdbcType=INTEGER},
+            </if>
+            <if test="securityName != null">
+                security_name = #{securityName,jdbcType=VARCHAR},
+            </if>
+            <if test="encryptType != null">
+                encrypt_type = #{encryptType,jdbcType=INTEGER},
+            </if>
+            <if test="encryptPassword != null">
+                encrypt_password = #{encryptPassword,jdbcType=VARCHAR},
+            </if>
+            <if test="privacyType != null">
+                privacy_type = #{privacyType,jdbcType=INTEGER},
+            </if>
+            <if test="privacyPassword != null">
+                privacy_password = #{privacyPassword,jdbcType=VARCHAR},
+            </if>
+            <if test="delFlag != null">
+                del_flag = #{delFlag,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=INTEGER},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="beThrValue != null">
+                be_thr_value = #{beThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="deThrValue != null">
+                de_thr_value = #{deThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="lastUpdateTs != null">
+                last_update_ts = #{lastUpdateTs,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeThrValue != null">
+                lr_de_thr_value = #{lrDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="getherId != null">
+                gether_id= #{getherId,jdbcType=INTEGER},
+            </if>
+            <if test="showDevIp != null">
+                show_dev_ip = #{showDevIp,jdbcType=VARCHAR},
+            </if>
+        </set>
+        where dev_ip = #{devIp,jdbcType=INTEGER} and del_flag = #{delFlag,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.SnmpDevInfo">
+    update snmp_dev_info
+    set dev_ip = #{devIp,jdbcType=VARCHAR},
+      dev_name = #{devName,jdbcType=VARCHAR},
+      dev_factory = #{devFactory,jdbcType=VARCHAR},
+      dev_model = #{devModel,jdbcType=VARCHAR},
+      dev_level = #{devLevel,jdbcType=VARCHAR},
+      secret_key = #{secretKey,jdbcType=VARCHAR},
+      security_level = #{securityLevel,jdbcType=INTEGER},
+      security_name = #{securityName,jdbcType=VARCHAR},
+      encrypt_type = #{encryptType,jdbcType=INTEGER},
+      encrypt_password = #{encryptPassword,jdbcType=VARCHAR},
+      privacy_type = #{privacyType,jdbcType=INTEGER},
+      privacy_password = #{privacyPassword,jdbcType=VARCHAR},
+      del_flag = #{delFlag,jdbcType=INTEGER},
+      org_id = #{orgId,jdbcType=INTEGER},
+      status = #{status,jdbcType=INTEGER},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      update_time = #{updateTime,jdbcType=TIMESTAMP},
+      be_thr_value = #{beThrValue,jdbcType=INTEGER},
+      de_thr_value = #{deThrValue,jdbcType=INTEGER},
+      last_update_ts = #{lastUpdateTs,jdbcType=INTEGER},
+      lr_de_thr_value = #{lrDeThrValue,jdbcType=INTEGER},
+      show_dev_ip = #{showDevIp,jdbcType=VARCHAR}
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+
+    <update id="updateAlarmConfig" parameterType="map">
+        UPDATE snmp_dev_info
+        SET be_thr_value = #{beThrValue},
+        de_thr_value = #{deThrValue},
+        lr_de_thr_value = #{lrDeThrValue},
+        last_update_ts = #{lastUpdateTs}
+        <where>
+            <if test="ids!=null and ids!=''">
+                FIND_IN_SET(id,#{ids})
+            </if>
+        </where>
+    </update>
+
+    <update id="deleteSnmpRepeatByDevIp">
+        UPDATE snmp_repeat SET delete_flag = 1, del_time =EXTRACT(epoch from now())::integer  where dev_ip = #{devIp}
+  </update>
+
+    <update id="updateSnmpReaeptOrgIdByDevId">
+        UPDATE snmp_repeat SET org_id = #{orgId},gether_id = #{getherId} where dev_id = #{devId}
+  </update>
+
+    <select id="getGetherById" resultType="com.wdkj.plugs.model.po.SysGether">
+    select * from sys_gether u
+    where id=#{getherId}
+  </select>
+
+    <select id="getCountByIds" resultType="java.lang.Integer">
+        select count(*) from snmp_dev_info sdi
+        where 1=1
+        <if test="query.idList != null and query.idList.size() > 0">
+            and sdi.id in
+            <foreach collection="query.idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.status != null">
+            and sdi.status=#{query.status}
+        </if>
+    </select>
+
+    <select id="getDevIdListBy" resultType="java.lang.Integer">
+        select id from snmp_dev_info sdi left join device dev on dev.id = sdi.dev_id
+        where del_flag=0
+        <if test="snmpDev.getherId != null">
+            and gether_id=#{snmpDev.getherId}
+        </if>
+        <if test="snmpDev.devIp != null">
+            and dev.device_ip=#{snmpDev.devIp}
+        </if>
+        <if test="snmpDev.devFactory != null">
+            and dev.factory=#{snmpDev.devFactory}
+        </if>
+        <if test="snmpDev.devModel != null">
+            and dev.show_device_model=#{snmpDev.devModel}
+        </if>
+    </select>
+
+    <select id="getByOrgIdAndDevIp" resultMap="BaseResultMap">
+        select * from snmp_dev_info sdi left join device dev on dev.id = sdi.dev_id
+        <where>
+            <if test="snmpDev.orgId != null">
+                and org_id=#{snmpDev.orgId}
+            </if>
+            <if test="snmpDev.devIp != null">
+                and dev.device_ip=#{snmpDev.devIp}
+            </if>
+        </where>
+    </select>
+
+    <select id="getGetherListByOrgId" resultType="com.wdkj.plugs.model.po.SysGether">
+   select id,name FROM sys_gether WHERE type=2 and org_id=#{orgId}
+  </select>
+
+    <insert id="saveSnmpGroupRel">
+   insert into snmp_task_r_group (task_id,group_id,dev_id) values(#{id},#{groupId},#{devId})
+  </insert>
+
+    <select id="getGroupIdsById" resultType="java.lang.Integer">
+     SELECT group_id FROM snmp_task_r_group WHERE task_id = #{id}
+  </select>
+
+    <delete id="deleteSnmpGoupRelById">
+    delete from snmp_task_r_group where task_id = #{id} or dev_id = #{devId}
+  </delete>
+
+    <select id="getGroupById" resultType="com.wdkj.plugs.model.po.Group">
+     SELECT id,name FROM group_info WHERE id = #{groupId}
+  </select>
+
+    <delete id="deleteGroupRelByTaskId">
+    delete from snmp_task_r_group where task_id = #{taskId}
+  </delete>
+    <select id="getMsgConfigCon" resultType="map">
+        SELECT
+            id,
+            snmp_task_ids "snmpTaskIds"
+        FROM
+            message_config_condition
+        WHERE
+            #{id} = any (string_to_array(snmp_task_ids,','))
+    </select>
+    <update id="updateMsgConById">
+        update message_config_condition set snmp_task_ids=#{probeTaskIds} WHERE id = #{id}
+    </update>
+
+    <select id="findSnmpRepeatDevIdsById" resultType="java.lang.Integer">
+            select id from snmp_repeat WHERE  (rping_id =0  or rping_id is null) and   dev_id = #{snmpDevId}
+    </select>
+
+    <update id="updateSpecialTaskState">
+        update special_data set state=#{status}
+        WHERE 1= 1
+        <if test="snmpDevIds != null and snmpDevIds.size() > 0">
+            and snmp_repeat_id in
+            <foreach collection="snmpDevIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </update>
+    <update id="updateSpecialSnmpTask">
+        update special_data set snmp_repeat_code=null,biz_link_id =null,snmp_repeat_id=null
+        WHERE snmp_repeat_id in (select id from snmp_repeat WHERE dev_id = #{snmpDevId})
+    </update>
+    <update id="updateSnmpReaeptDelByDevId">
+        update snmp_repeat set delete_flag=1,status=3, del_time = EXTRACT(epoch from now())::integer WHERE dev_id = #{id}   and ( rping_id <![CDATA[ < ]]> 1 or rping_id is null)
+    </update>
+    <update id="updateRepeatStatus">
+        update snmp_repeat set "status"=#{status} WHERE (rping_id =0  or rping_id is null) and  dev_id= #{snmpDevId}
+    </update>
+    <select id="getDevRepeatCount" resultType="int">
+        SELECT
+            count(1)
+        FROM
+            snmp_repeat
+        WHERE
+            dev_id = #{id}
+          AND delete_flag = 0
+          and( rping_id <![CDATA[ < ]]> 1 or rping_id is null)
+    --      AND hide_flag = 0
+    </select>
+
+    <select id="findsnmpRepeatIdsByDevId" resultType="Integer">
+        SELECT
+            id
+        FROM
+            snmp_repeat
+        WHERE
+            dev_id = #{devId}
+          AND delete_flag = 0
+          and( rping_id <![CDATA[ < ]]> 1 or rping_id is null)
+    </select>
+    <!--查询设备型号是否存在-->
+    <select id="getDevModelCount" resultType="int">
+        SELECT count(*) AS model FROM snmp_oid where model = #{devModel}
+    </select>
+    <!--查询设备是否存在-->
+    <select id="getByDevId" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+            d.id,
+            d.voucher_id voucherId,
+            d.device_code deviceCode,
+            d.device_name deviceName,
+            d.device_ip deviceIp,
+            d.device_type deviceType,
+            d.factory,
+            d.show_device_model deviceModel,
+            d.org_id orgId,
+            d.group_ids groupIds,
+            d.gether_code getherCode,
+            d.maintain_level maintainLevel,
+            d.port_num portNum,
+            d.status,
+            d.del_flag delFlag,
+            d.creator_id creatorId,
+            d.create_time createTime,
+            g.id getherId
+        from device d left join sys_gether g on (g.code = d.gether_code)
+        where d.id = #{devId}
+    </select>
+
+    <update id="updateDevStatus">
+        update device set status = #{status},del_flag = 0 where id = #{devId}
+    </update>
+    <update id="updateTaskCode">
+        update device_discovery_data set task_code = NULL,fail_info = #{failInfo} where task_code = #{taskCode}
+    </update>
+    <select id="queryDataByDevId" resultType="Integer">
+        SELECT id from device_discovery_data WHERE dev_id = #{devId} limit 1
+    </select>
+    <update id="updateData">
+        update device_discovery_data set task_code = #{taskCode} where id = #{id}
+    </update>
+    <select id="queryByDevId" resultType="Integer">
+        SELECT count(*) from snmp_dev_info WHERE dev_id = #{devId}
+    </select>
+    <select id="getCodeTableByParentType" resultType="com.wdkj.plugs.core.model.po.CodeTable">
+
+        select  *,fn_key as "fnKey" from  sys_code_table where "parent_type" = #{parentType}
+    </select>
+
+
+    <select id="getSnmpDevInfoByDevId" resultType="Integer">
+        SELECT dev_id from snmp_dev_info
+        WHERE del_flag = 0 and id  = #{id}
+    </select>
+
+
+    <select id="findSnmpDevInfoByDevId" resultType="Integer">
+        SELECT dev_id
+        from snmp_dev_info
+        WHERE del_flag = 0
+        <if test="ids != null and ids.size() > 0">
+            and id in
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <insert id="batchInsertOperatorMessage">
+        insert into engine_operator_message ("type",info,send_type,send_queue_name,send_count,status,confirm_flag,
+        task_id,operator_time,send_time,task_type)
+        values
+        <foreach collection="operatorMessages" item="operatorMessage" separator=",">
+            (
+            #{operatorMessage.type},#{operatorMessage.info},#{operatorMessage.sendType},#{operatorMessage.sendQueueName},
+            #{operatorMessage.sendCount},#{operatorMessage.status},#{operatorMessage.confirmFlag},#{operatorMessage.taskId},
+            #{operatorMessage.operatorTime},#{operatorMessage.sendTime},#{operatorMessage.taskType})
+        </foreach>
+    </insert>
+    <select id="queryGroups" resultType="com.wdkj.plugs.model.po.Group">
+        SELECT id,name,fn_key as fnKey FROM group_info
+    </select>
+    <select id="queryFactoryCodeById" resultType="String">
+        SELECT show_code FROM device_factory where id = #{id}
+    </select>
+
+
+    <select id="findVSnmpDevInfoVoList" resultType="com.wdkj.plugs.model.vo.VSnmpDevInfoVo">
+        select
+        sdi.id,
+        dev.device_ip AS devIp,
+        dev.error_status as errorStatus,
+        dev.factory AS devFactory,
+        dev.show_device_model AS devModel,
+        dev.device_type AS devType,
+        dev.group_ids AS groupIds,
+        dev.id AS devId,
+        sdi.secret_key AS secretKey,
+        sdi.status,
+        sdi.fail_info failInfo,
+        sdi.manager_status AS managerStatus,
+        sdi.probe_id AS probeId,
+        sdi.gether_id AS getherId,
+        sdi.be_thr_value AS beThrValue,
+        sdi.de_thr_value AS deThrValue,
+        sdi.lr_de_thr_value AS lrDeThrValue,
+        dev.maintain_level AS maintainLevel,
+        sdi.task_code AS taskCode,
+        sr.line_num AS lineNum
+        from snmp_dev_info sdi
+        LEFT JOIN (SELECT dev_id,org_id,COUNT(dev_id) line_num FROM snmp_repeat WHERE hide_flag=0 GROUP BY
+        dev_id,org_id) sr
+        ON sdi.dev_id = sr.dev_id AND sdi.org_id=sr.org_id
+        LEFT JOIN device dev ON dev.id = sdi.dev_id
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdi.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.groupIds!=null and obj.groupIds.size() > 0">
+                and (
+                <foreach collection="obj.groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                    #{groupId} = any(string_to_array(dev.group_ids, ','))
+                </foreach>
+                )
+            </if>
+            <if test="obj.devFactory!=null and obj.devFactory!=''">
+                and dev.factory=#{obj.devFactory}
+            </if>
+            <if test="obj.maintainLevel!=null">
+                and dev.maintain_level=#{obj.maintainLevel}
+            </if>
+            <if test="obj.devType!=null">
+                and dev.device_type=#{obj.devType}
+            </if>
+            <if test="obj.devModel!=null and  obj.devModel!=''">
+                and dev.show_device_model=#{obj.devModel}
+            </if>
+            <if test="obj.orgs != null and obj.orgs.size() > 0">
+                and sdi.org_id in
+                <foreach collection="obj.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.status!=null">
+                and sdi.status=#{obj.status}
+            </if>
+
+            <if test="userId!=null">
+                and sdi.creator_id=#{userId}
+            </if>
+        </where>
+
+    </select>
+
+
+    <select id="findVSnmpDevInfoVoList2" resultType="com.wdkj.plugs.model.vo.VSnmpDevInfoVo">
+        select
+        sdi.id,
+        dev.error_status as errorStatus,
+        dev.id AS devId,
+        sdi.status,
+        sdi.task_code AS taskCode
+        from snmp_dev_info sdi
+        LEFT JOIN device dev ON dev.id = sdi.dev_id
+        <where>
+            <if test="obj.devIds != null and obj.devIds.size() > 0">
+                and dev.id in
+                <foreach collection="obj.devIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdi.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.groupIds!=null and obj.groupIds.size() > 0">
+                and (
+                <foreach collection="obj.groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                    #{groupId} = any(string_to_array(dev.group_ids, ','))
+                </foreach>
+                )
+            </if>
+            <if test="obj.devFactory!=null and obj.devFactory!=''">
+                and dev.factory=#{obj.devFactory}
+            </if>
+            <if test="obj.maintainLevel!=null">
+                and dev.maintain_level=#{obj.maintainLevel}
+            </if>
+            <if test="obj.devType!=null">
+                and dev.device_type=#{obj.devType}
+            </if>
+            <if test="obj.devModel!=null and  obj.devModel!=''">
+                and dev.show_device_model=#{obj.devModel}
+            </if>
+            <if test="obj.orgs != null and obj.orgs.size() > 0">
+                and sdi.org_id in
+                <foreach collection="obj.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="obj.status!=null">
+                and sdi.status=#{obj.status}
+            </if>
+
+            <if test="userId!=null">
+                and sdi.creator_id=#{userId}
+            </if>
+        </where>
+
+    </select>
+
+    <select id="queryDeviceGetherByDevIds" resultType="com.wdkj.plugs.model.po.device.DeviceGetherPo">
+        select
+        d.id id,
+        d.factory,
+        s."id" "getherId"
+        from
+        device d
+        left join sys_gether s on d.gether_code = s.code
+        WHERE d.del_flag = 0
+        <if test="ids != null and ids.size() > 0">
+            d.id in
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+    <select id="queryGetherAll" resultType="com.wdkj.plugs.model.po.SysGether">
+                select id,code,name,status from sys_gether
+    </select>
+    <select id="queryDeviceVoucher" resultType="com.wdkj.plugs.model.po.device.DeviceVoucher">
+        select id,name from device_voucher
+    </select>
+
+    <update id="updateDeviceRepeatedErrorStatusByIds">
+        update device set error_info = '',error_status=null ,repeat_dev_id=null
+        where
+        id in
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+
+    <delete id="deleteSnmpFlowData">
+        delete from snmp_repeat_match_flow
+        <where>
+            <if test="snmpRepeatIds != null and snmpRepeatIds.size() &gt; 0">
+                and snmp_repeat_id in
+                <foreach close=")" collection="snmpRepeatIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+    <select id="selectSpecialDataAllByRepeatIds" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM
+        snmp_dev_info sdv,
+        snmp_repeat sr,
+        special_data sd
+        WHERE
+        sdv.dev_id = sr.dev_id
+        AND sr.id = sd.snmp_repeat_id
+        AND sdv.del_flag = 0
+        AND sr.delete_flag = 0
+        AND sd.delete_flag = 0
+        <if test="snmpTaskIds != null and snmpTaskIds.size() &gt; 0">
+            and sdv.id in
+            <foreach close=")" collection="snmpTaskIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <!--   type：类型（1：拨测  2：中继 3：专线 ，4 设备 ， 5：采集任务）-->
+    <insert id="batchInsertCleanTaskExcute">
+        insert into clean_task_excute (task_id,"type","status",excute_time)
+        values
+        <foreach collection="taskIds" item="taskId" separator=",">
+            ( #{taskId},5,0,#{nowTime})
+        </foreach>
+    </insert>
+
+
+    <insert id="batchUpdateCleanTaskExcute">
+        update clean_task_excute
+        set status =1 ,excute_time = #{nowTime}
+        where status =0 and type = 5
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </insert>
+
+
+    <select id="findSnmpDevInfoByIds" resultMap="BaseResultMap">
+        select * from snmp_dev_info
+        where del_flag = 0
+        <if test="ids != null and ids.size() > 0">
+            and id in
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+
+    <update id="updateStatusByIds">
+        update snmp_dev_info set status = #{status},update_time = #{updateTime}
+        where 1=1
+        <if test="ids != null and ids.size() > 0">
+            and id in
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </update>
+
+</mapper>

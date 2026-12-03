@@ -1,0 +1,22 @@
+HELP.md
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ip
+./.idea
+.metadata
+rebel.xml
+README.md
+
+./*/*.iml
+./*.iml
+
+.idea/compiler.xml
+.idea/workspace.xml
+**/target/
+
+**/.mvn
+**/mvnw
+**/mvnw.cmd

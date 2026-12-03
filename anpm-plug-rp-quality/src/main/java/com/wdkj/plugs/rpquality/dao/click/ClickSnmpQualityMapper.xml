@@ -1,0 +1,1067 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.rpquality.dao.click.IClickSnmpQualityDao">
+
+    <!--<select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(DISTINCT t.biz_data_id)
+        FROM link_event_data_sublist t
+        WHERE
+        t.data_source = 1
+        <if test="snmpQualityQuery.type != null and snmpQualityQuery.type==2 ">
+            and t.is_fault = 1
+        </if>
+        <if test="eventType != null and eventType==1 ">
+            and t.event_type = 1
+        </if>
+        <if test="eventType != null and eventType!=1 ">
+            and (t.event_type =2 or t.event_type =3)
+        </if>
+        <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime}) ]]>
+        <![CDATA[ AND t.report_end_ts > toUnixTimestamp(#{snmpQualityQuery.startTime}) ]]>
+        <if test="snmps != null and snmps.size() > 0">
+            AND t.biz_data_id IN
+            <foreach collection="snmps" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>-->
+
+    <select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">
+        select
+        DISTINCT taskId as taskIds
+        from(
+        SELECT
+        task_id AS taskId,
+        <if test = "eventType != null and eventType==1 " >
+            sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS breakDuration
+        </if>
+        <if test = "eventType != null and eventType!=1 " >
+            <if test = "snmpQualityQuery.type != null and snmpQualityQuery.type==2" >
+                SUM (IF(run_time > 0 AND
+                ((has( error_types, 2 )AND delay_recover_flag = 0) or
+                (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+                (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+                ),run_time,0)) AS degradationDuration
+            </if>
+            <if test = "snmpQualityQuery.type != null and snmpQualityQuery.type!=2" >
+                SUM (IF( run_time > 0 AND
+                ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+                (has(error_types,3) and pack_recover_flag = 0) or
+                (has(error_types,4) and (pack_recover_flag = 0 or
+                delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+            </if>
+        </if>
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        <if test = "snmpQualityQuery.type != null and snmpQualityQuery.type!=2" >
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray (if((event_id >0 or delay_event_id  >0),error_type,-1) ) error_types,
+        </if >
+        <if test = "snmpQualityQuery.type != null and snmpQualityQuery.type==2" >
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray (if((alarm_id >0 or delay_alarm_id  >0),error_type,-1) ) error_types,
+        </if>
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        <if test="snmps != null and snmps.size() > 0">
+            AND task_id IN
+            <foreach collection="snmps" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[AND report_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        <if test = "snmpQualityQuery.type != null and snmpQualityQuery.type==2" >
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+        </if>
+        <if test = "snmpQualityQuery.type != null and snmpQualityQuery.type!=2" >
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+        </if>
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag =0)
+        <if test = "eventType != null and eventType!=1" >
+            AND (has (error_types,2) or has (error_types,3) or has (error_types,4))
+        </if>
+        <if test = "eventType != null and eventType==1 " >
+            AND (has (error_types,1))
+        </if>
+        GROUP BY
+        t.task_id
+        )da
+        where
+        <if test = "eventType != null and eventType==1 " >
+            da.breakDuration >0
+        </if>
+        <if test = "eventType != null and eventType!=1 " >
+            da.degradationDuration >0
+        </if>
+
+
+    </select>
+
+    <!--<select id="getDegradSnmpTop" resultType="com.wdkj.plugs.model.vo.VSnmpDegradationTOPN">
+        SELECT
+        le.duration as inferTimeCount,
+        ld.brokenCount as inferCount,
+        le.taskId as id
+        FROM (
+        SELECT
+        le.biz_data_id taskId,
+        count(DISTINCT le.event_id) brokenCount
+        FROM
+        link_event_data_sublist le
+        WHERE
+        le.data_source = 1
+        <if test="isFault != null and isFault==1">AND le.is_fault=1</if>
+        <if test="eventType != null and eventType==1 ">
+            and le.event_type = 1
+        </if>
+        <if test="eventType != null and eventType!=1 ">
+            and (le.event_type =2 or le.event_type =3)
+        </if>
+        AND le.report_end_ts>toUnixTimestamp(#{snmpQualityQuery.startTime})
+        AND le.report_end_ts&lt;=toUnixTimestamp(#{snmpQualityQuery.endTime})
+        <if test="ids != null and ids.size() > 0">
+            AND le.biz_data_id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id
+        )ld
+        LEFT JOIN (
+        SELECT
+        <if test="isFault != 1 and eventType==1">
+            sum(le.broken_event_time) duration,
+        </if>
+        <if test="isFault != 1 and eventType==2">
+            sum(le.degradation_event_time) duration,
+        </if>
+        <if test="isFault == 1 and eventType==1">
+            sum(le.broken_fault_time) duration,
+        </if>
+        <if test="isFault == 1 and eventType==2">
+            sum(le.degradation_fault_time) duration,
+        </if>
+        le.biz_data_id taskId
+        FROM
+        link_event_data le
+        WHERE
+        le.data_source = 1
+        AND le.event_type = #{eventType}
+        AND le.report_end_ts>toUnixTimestamp(#{snmpQualityQuery.startTime})
+        AND le.report_end_ts&lt;=toUnixTimestamp(#{snmpQualityQuery.endTime})
+        <if test="isFault == 1 and eventType==2">
+            AND le.degradation_fault_time>0
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            AND le.biz_data_id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY le.biz_data_id,le.link_id
+        ) le ON  le.taskId = ld.taskId
+        ORDER BY duration DESC
+        LIMIT 5
+    </select>-->
+
+    <select id="getDegradSnmpTop" resultType="com.wdkj.plugs.model.vo.VSnmpDegradationTOPN">
+
+        select
+        *
+        from (
+        SELECT
+        task_id AS id,
+        <if test = "eventType != null and eventType==1 " >
+            sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS inferTimeCount
+        </if>
+        <if test = "eventType != null and eventType!=1 " >
+            <if test = "isFault==1" >
+                SUM (IF(run_time > 0 AND
+                ((has( error_types, 2 )AND delay_recover_flag = 0) or
+                (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+                (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+                ),run_time,0)) AS inferTimeCount
+            </if>
+            <if test = "isFault!=1" >
+                SUM (IF( run_time > 0 AND
+                ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+                (has(error_types,3) and pack_recover_flag = 0) or
+                (has(error_types,4) and (pack_recover_flag = 0 or
+                delay_recover_flag = 0) )), run_time, 0 )) AS inferTimeCount
+            </if>
+        </if>
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        <if test = "isFault != 1" >
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray (if((event_id >0 or delay_event_id  >0),error_type,-1) ) error_types,
+        </if >
+        <if test = "isFault == 1" >
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray (if((alarm_id >0 or delay_alarm_id  >0),error_type,-1) ) error_types,
+        </if>
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        <!--<if test = "isFault == 1" >
+            AND  (alarm_id >0 OR delay_alarm_id>0)
+        </if>
+        <if test = "isFault != 1" >
+            AND  (event_id >0 OR delay_event_id>0)
+        </if>-->
+        <if test="ids != null and ids.size() > 0">
+            AND task_id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[AND report_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        <if test = "isFault == 1" >
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+        </if>
+        <if test = "isFault != 1" >
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+        </if>
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag =0)
+        <if test = "eventType != null and eventType!=1 " >
+            AND (has (error_types,2) or has (error_types,3) or has (error_types,4))
+        </if>
+        <if test = "eventType != null and eventType==1 " >
+            AND (has (error_types,1))
+        </if>
+        GROUP BY
+        t.task_id
+        )
+        where inferTimeCount > 0
+        ORDER BY
+        inferTimeCount DESC
+        LIMIT 5
+    </select>
+
+   <!-- <select  id="getBrokenSnmpTop" resultType="com.wdkj.plugs.model.vo.VSnmpBrokenTOPN">
+         SELECT
+            le.duration as interruptTimeCount,
+            ld.brokenCount as interruptCount,
+            le.taskId as id
+            FROM (
+            SELECT
+            <if test="isFault != 1 and eventType==1">
+                sum(le.broken_event_time) duration,
+            </if>
+            <if test="isFault != 1 and eventType==2">
+                sum(le.degradation_event_time) duration,
+            </if>
+            <if test="isFault == 1 and eventType==1">
+                sum(le.broken_fault_time) duration,
+            </if>
+            <if test="isFault == 1 and eventType==2">
+                sum(le.degradation_fault_time) duration,
+            </if>
+            le.biz_data_id taskId
+            FROM
+            link_event_data le
+            WHERE
+            le.data_source = 1
+              <if test="isFault == 1 and eventType==1">
+                  AND le.broken_fault_time>0
+              </if>
+        <if test="eventType != null and eventType==1 ">
+            and le.event_type = 1
+        </if>
+        <if test="eventType != null and eventType!=1 ">
+            and le.event_type =2
+        </if>
+            AND le.report_end_ts>toUnixTimestamp(#{snmpQualityQuery.startTime})
+            AND le.report_end_ts&lt;=toUnixTimestamp(#{snmpQualityQuery.endTime})
+            <if test="ids != null and ids.size() > 0">
+                AND le.biz_data_id IN
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            GROUP BY le.biz_data_id,le.link_id
+            ) le
+            LEFT JOIN
+            (
+            SELECT
+            le.biz_data_id taskId,
+            count(DISTINCT le.event_id) brokenCount
+            FROM
+        link_event_data_sublist le
+            WHERE
+            le.data_source = 1
+            <if test="isFault != null and isFault==1">AND le.is_fault=1</if>
+        <if test="eventType != null and eventType==1 ">
+            and le.event_type = 1
+        </if>
+        <if test="eventType != null and eventType!=1 ">
+            and (le.event_type =2 or le.event_type =3)
+        </if>
+            AND le.report_end_ts>toUnixTimestamp(#{snmpQualityQuery.startTime})
+            AND le.report_end_ts&lt;=toUnixTimestamp(#{snmpQualityQuery.endTime})
+            <if test="ids != null and ids.size() > 0">
+                AND le.biz_data_id IN
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            GROUP BY le.biz_data_id
+            )ld ON le.taskId = ld.taskId
+            ORDER BY duration DESC
+            limit 5
+
+    </select>-->
+
+    <select  id="getBrokenSnmpTop" resultType="com.wdkj.plugs.model.vo.VSnmpBrokenTOPN">
+
+        select
+        *
+        from(
+        SELECT
+        task_id AS id,
+        <if test = "eventType != null and eventType==1 " >
+            sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS interruptTimeCount
+        </if>
+        <if test = "eventType != null and eventType!=1 " >
+            <if test = "isFault==1" >
+                SUM (IF(run_time > 0 AND
+                ((has( error_types, 2 )AND delay_recover_flag = 0) or
+                (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+                (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+                ),run_time,0)) AS interruptTimeCount
+            </if>
+            <if test = "isFault!=1" >
+                SUM (IF( run_time > 0 AND
+                ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+                (has(error_types,3) and pack_recover_flag = 0) or
+                (has(error_types,4) and (pack_recover_flag = 0 or
+                delay_recover_flag = 0) )), run_time, 0 )) AS interruptTimeCount
+            </if>
+        </if>
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        <if test = "isFault != 1" >
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray (if((event_id >0 or delay_event_id  >0),error_type,-1) ) error_types,
+        </if >
+        <if test = "isFault == 1" >
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray (if((alarm_id >0 or delay_alarm_id  >0),error_type,-1) ) error_types,
+        </if>
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        <if test="ids != null and ids.size() > 0">
+            AND task_id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[AND report_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        <if test = "isFault == 1" >
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+        </if>
+        <if test = "isFault != 1" >
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+        </if>
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag =0)
+        <if test = "eventType != null and eventType!=1 " >
+            AND (has (error_types,2) or has (error_types,3) or has (error_types,4))
+        </if>
+        <if test = "eventType != null and eventType==1 " >
+            AND (has (error_types,1))
+        </if>
+        GROUP BY
+        t.task_id
+        )
+        where interruptTimeCount > 0
+        ORDER BY
+        interruptTimeCount DESC
+        LIMIT 5
+
+    </select>
+
+    <!--查询snmp报表数据-->
+    <select id="getExtractTime"  resultType="com.wdkj.plugs.model.bo.SnmpQualityQuery" >
+        select
+        max(epd.create_ts) endTime,
+        min(epd.create_ts) startTime
+        from
+        extract_snmp_data epd
+        <where>
+            <if test="ids !=null and ids.size >0 ">
+                epd.snmp_id in
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="healthQuery.startTime !=null and healthQuery.startTime != ''">
+                <![CDATA[ AND epd.create_ts > toUnixTimestamp(#{healthQuery.startTime}) ]]>
+            </if>
+            <if test="healthQuery.endTime !=null and healthQuery.endTime != ''">
+                <![CDATA[ AND epd.create_ts <= toUnixTimestamp(#{healthQuery.endTime}) ]]>
+            </if>
+        </where>
+
+    </select>
+
+    <!--<select id="getSnmpCountIndexData" resultType="com.wdkj.plugs.model.vo.VSnmpQualityInfo">
+    select * from (
+        select
+        b.biz_data_id as id,
+        b.brokenDuration as interruptTimeCountNum,
+        b.degradationDuration as inferTimeCountNum,
+        if(f.runTime==0,0,ROUND(((f.runTime- b.brokenDuration - b.degradationDuration)/ f.runTime)* 100,2))  as goodRate,
+		if(f.runTime==0,0,ROUND(((f.runTime- b.brokenDuration)/ f.runTime)* 100,2)) as usableRate,
+        b.brokenCount as brokenCount,
+        b.degradationCount as totalDegrCount,
+        if(b.brokenCount==0,0,ROUND(b.brokenDuration/b.brokenCount)) as avgBrokenLongTime,
+        if(b.degradationCount==0,0,ROUND(b.degradationDuration/b.degradationCount)) as avgDegrLongTime
+        from (
+        SELECT
+        t.biz_data_id as biz_data_id,
+        e.brokenCount AS brokenCount,
+        e.degradationCount AS degradationCount,
+        t.brokenTime as brokenDuration,
+        t.degradationTime as degradationDuration
+        FROM (
+        select
+        <choose>
+            <when test="isFault==1">
+                sum(b.broken_fault_time) as brokenTime,
+                sum(b.degradation_fault_time) as degradationTime,
+            </when>
+            <otherwise>
+                sum(b.broken_event_time) as brokenTime,
+                sum(b.degradation_event_time) as degradationTime,
+            </otherwise>
+        </choose>
+        b.biz_data_id as biz_data_id
+        from  link_event_data b
+        where b.data_source = 1
+        <if test="isFault==1">
+            and (b.broken_fault_time >0 OR b.degradation_fault_time>0)
+        </if>
+        <![CDATA[AND b.report_end_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[AND b.report_end_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        <if test="ids !=null and ids.size() >0 ">
+            and b.biz_data_id in
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by b.biz_data_id
+        ) t
+        left join (
+        select
+        b.biz_data_id as biz_data_id ,
+        COUNT(DISTINCT IF(b.event_type =1, b.event_id, NULL)) AS brokenCount,
+        COUNT(DISTINCT if(b.event_type == 2, b.event_id,null)) + COUNT(DISTINCT if(b.event_type == 3, b.event_id,null))  degradationCount
+        from link_event_data_sublist b
+        where b.data_source = 1
+        <if test="isFault==1">
+            and b.is_fault = 1
+        </if>
+        <![CDATA[AND b.report_end_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[AND b.report_end_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        group by b.biz_data_id
+        ) e on t.biz_data_id = e.biz_data_id
+        ) b
+        left join (
+        select
+        lrt.snmp_id as snmp_id ,
+        sum(lrt.run_time) as runTime
+        from  extract_snmp_data lrt
+        where  <![CDATA[ lrt.create_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[AND lrt.create_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        group by lrt.snmp_id
+        ) f on b.biz_data_id = f.snmp_id
+        )
+        <if test="snmpQualityQuery.screening!=null and snmpQualityQuery.screening==1">
+            having interruptTimeCountNum > 0
+        </if>
+        <if test="snmpQualityQuery.screening!=null and snmpQualityQuery.screening==2">
+            having inferTimeCountNum > 0
+        </if>
+        <if test="snmpQualityQuery.fieldName != null and snmpQualityQuery.fieldName != ''
+                 and snmpQualityQuery.orderBy != null and snmpQualityQuery.orderBy != '' ">
+            ORDER BY ${snmpQualityQuery.fieldName} ${snmpQualityQuery.orderBy}
+        </if>
+    </select>-->
+
+
+    <select id="getSnmpCountIndexData" resultType="com.wdkj.plugs.model.vo.VSnmpQualityInfo">
+        SELECT
+        *
+        FROM
+        (
+        SELECT
+        b.taskId AS id,
+        b.brokenDuration AS interruptTimeCountNum,
+        b.degradationDuration AS inferTimeCountNum,
+        b.packetLossDegradationDuration AS packetLossDegradationDuration,
+        IF(f.runTime == 0,
+        0,
+        ROUND( ( ( f.runTime - b.brokenDuration - b.degradationDuration - b.packetLossDegradationDuration ) / f.runTime ) * 100, 2 )
+        ) AS goodRate,
+        IF(f.runTime == 0,
+        0,
+        ROUND( ( ( f.runTime - b.brokenDuration ) / f.runTime ) * 100, 2 )
+        ) AS usableRate
+        FROM
+        (
+        SELECT
+        task_id AS taskId,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+        <if test = "isFault==1" >
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS degradationDuration,
+
+            SUM (IF(run_time > 0 AND
+            (
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0) OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS packetLossDegradationDuration
+
+        </if>
+        <if test = "isFault!=1" >
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration,
+
+            SUM (IF( run_time > 0 AND
+            (
+            (has(error_types,3) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration
+        </if>
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        <if test = "isFault==1" >
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray ( IF (( alarm_id > 0 OR delay_alarm_id > 0 ), error_type,-1 ) ) error_types,
+        </if>
+        <if test = "isFault!=1" >
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray ( IF (( event_id > 0 OR delay_event_id > 0 ), error_type,-1 ) ) error_types,
+        </if>
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type =1
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator = "," close = ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[AND report_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[AND report_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        <if test = "isFault==1" >
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+        </if>
+        <if test = "isFault!=1" >
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+        </if>
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag=0)
+        GROUP BY
+        t.task_id
+        ) b
+        LEFT JOIN (
+        SELECT
+        task_id AS snmp_id,
+        sum(run_time) runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type =1
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator = "," close = ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[ AND report_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+        ) f ON b.taskId = f.snmp_id
+        )
+        where
+        (interruptTimeCountNum >0 or inferTimeCountNum >0)
+        <if test="snmpQualityQuery.screening!=null and snmpQualityQuery.screening==1">
+            having interruptTimeCountNum > 0
+        </if>
+        <if test="snmpQualityQuery.screening!=null and snmpQualityQuery.screening==2">
+            having inferTimeCountNum > 0
+        </if>
+        <if test="snmpQualityQuery.fieldName != null and snmpQualityQuery.fieldName != ''
+                 and snmpQualityQuery.orderBy != null and snmpQualityQuery.orderBy != '' ">
+            ORDER BY ${snmpQualityQuery.fieldName} ${snmpQualityQuery.orderBy}
+        </if>
+    </select>
+
+
+
+
+    <select id="getSnmpCountIndexDataTemp" resultType="com.wdkj.plugs.model.vo.VSnmpQualityInfo">
+        SELECT
+        *
+        FROM
+        (
+        SELECT
+        b.taskId AS id,
+        b.brokenDuration AS interruptTimeCountNum,
+        b.degradationDuration AS inferTimeCountNum,
+        b.packetLossDegradationDuration AS packetLossDegradationDuration,
+        b.totalDegradationDuration AS totalInferTimeCountNum
+        FROM
+        (
+        SELECT
+        task_id AS taskId,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+        <if test = "isFault==1" >
+            /*SUM (IF(run_time > 0 AND
+            ( (has( error_types, 2 ) or has( error_types, 4 )) AND delay_recover_flag = 0),run_time,0)) AS degradationDuration,
+            SUM (IF(run_time > 0 AND
+            ( (has( error_types, 3 ) or has( error_types, 4 )) AND pack_recover_flag = 0),run_time,0)) AS packetLossDegradationDuration,
+
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0)
+            OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS totalDegradationDuration*/
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventAlarmId>0)
+            OR (delay_recover_flag = 0 and delayEventAlarmId > 0)))
+            ),run_time,0)) AS totalDegradationDuration,
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 4 ) AND (delay_recover_flag = 0 and delayEventAlarmId > 0))
+            ),run_time,0)) AS degradationDuration,
+            SUM (IF(run_time > 0 AND
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND (pack_recover_flag = 0 and eventAlarmId>0))
+            ,run_time,0)) AS packetLossDegradationDuration
+        </if>
+        <if test = "isFault!=1" >
+            /*SUM (IF(run_time > 0 AND
+            ( (has( error_types, 2 ) or has( error_types, 4 )) AND delay_recover_flag = 0),run_time,0)) AS degradationDuration,
+
+            SUM (IF(run_time > 0 AND
+            ( (has( error_types, 3 ) or has( error_types, 4 )) AND pack_recover_flag = 0),run_time,0)) AS packetLossDegradationDuration,
+
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,3) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationDuration*/
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,3) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0 or
+            delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationDuration,
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationDuration,
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration
+        </if>
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        <if test = "isFault==1" >
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray ( IF (( alarm_id > 0 OR delay_alarm_id > 0 ), error_type,-1 ) ) error_types,
+        </if>
+        <if test = "isFault!=1" >
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray ( IF (( event_id > 0 OR delay_event_id > 0 ), error_type,-1 ) ) error_types,
+        </if>
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type =1
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator = "," close = ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[AND report_ts > #{snmpQualityQuery.queryStartTimeLong}]]>
+        <![CDATA[AND report_ts <= #{snmpQualityQuery.queryEndTimeLong}]]>
+        <if test = "isFault==1" >
+            and (alarm_id >0 or delay_alarm_id > 0)
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+            HAVING
+            ( (
+            recoverFlag = 0
+            and alarm_id > 0
+            and has(error_types,1)
+            ) OR (delayRecoverFlag = 0 and delay_alarm_id > 0 ) OR (packRecoverFlag = 0 and alarm_id > 0
+            and has(error_types,3)
+            ))
+        </if>
+        <if test = "isFault!=1" >
+            and (event_id >0 or delay_event_id > 0)
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+            HAVING
+            ( (
+            recoverFlag = 0
+            and event_id > 0
+            and has(error_types,1)
+            ) OR (delayRecoverFlag = 0 and delay_event_id > 0 ) OR (packRecoverFlag = 0 and event_id > 0
+            and has(error_types,3)
+            ))
+        </if>
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag=0)
+        GROUP BY
+        t.task_id
+        ) b
+        )
+        where
+        (interruptTimeCountNum >0 or inferTimeCountNum >0 or packetLossDegradationDuration > 0)
+        <if test="snmpQualityQuery.screening!=null and snmpQualityQuery.screening==1">
+            having interruptTimeCountNum > 0
+        </if>
+        <if test="snmpQualityQuery.screening!=null and snmpQualityQuery.screening==2">
+            having inferTimeCountNum > 0
+        </if>
+    </select>
+
+
+    <select id="getRunTimeTaskList" resultType="com.wdkj.plugs.model.po.VSnmpRunTime">
+
+
+        SELECT
+        task_id AS taskId,
+        sum(run_time) runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type =1
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator = "," close = ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts > toUnixTimestamp(#{snmpQualityQuery.startTime})]]>
+        <![CDATA[ AND report_ts <= toUnixTimestamp(#{snmpQualityQuery.endTime})]]>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+    </select>
+
+
+
+    <select id="getRunTimeTaskListTemp" resultType="com.wdkj.plugs.model.po.VSnmpRunTime">
+        SELECT
+        task_id AS taskId,
+        sum(run_time) runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type =1
+        <![CDATA[AND report_ts > #{snmpQualityQuery.queryStartTimeLong}]]>
+        <![CDATA[AND report_ts <= #{snmpQualityQuery.queryEndTimeLong}]]>
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator = "," close = ")" >
+                #{item}
+            </foreach >
+        </if>
+        AND replenish_flag = 0
+        GROUP BY
+        task_id
+    </select>
+
+
+    <select id="queryTaskEventDurationOfTime" resultType="com.wdkj.plugs.model.vo.VTaskAnalysisDurationInfo">
+
+        SELECT
+        b.taskId AS id,
+        b.eventAlarmId AS eventAlarmId,
+        b.delayEventAlarmId AS delayEventAlarmId,
+        b.brokenDuration AS brokenDuration,
+        b.degradationDuration AS degradationDuration,
+        b.packetLossDegradationDuration AS packetLossDegradationDuration
+        FROM
+        (
+        SELECT
+        task_id AS taskId,
+        eventAlarmId AS eventAlarmId,
+        delayEventAlarmId AS delayEventAlarmId,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+        <if test = "isFault==1" >
+            SUM (IF(run_time > 0 AND
+            ((has( error_types, 2 )AND delay_recover_flag = 0) or
+            (has( error_types, 4 ) AND (delay_recover_flag = 0 and delayEventAlarmId > 0))
+            ),run_time,0)) AS degradationDuration,
+            SUM (IF(run_time > 0 AND
+            (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+            (has( error_types, 4 ) AND (pack_recover_flag = 0 and eventAlarmId>0))
+            ,run_time,0)) AS packetLossDegradationDuration
+        </if>
+        <if test = "isFault!=1" >
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+            (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationDuration,
+            SUM (IF( run_time > 0 AND
+            ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+            (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration
+        </if>
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        max( run_time ) run_time,
+        MAX( eventAlarmId ) eventAlarmId,
+        MAX( delayEventAlarmId ) delayEventAlarmId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( recoverFlag ) recover_flag,
+        MAX( delayRecoverFlag ) delay_recover_flag,
+        MAX( packRecoverFlag ) pack_recover_flag
+        FROM(
+        SELECT
+        task_id,
+        report_ts,
+        max( true_run_time ) run_time,
+        <if test = "isFault==1" >
+            MAX(alarm_id) eventAlarmId,
+            MAX(delay_alarm_id) delayEventAlarmId,
+            groupUniqArray ( IF (( alarm_id > 0 OR delay_alarm_id > 0 ), error_type,-1 ) ) error_types,
+        </if>
+        <if test = "isFault!=1" >
+            MAX(event_id) eventAlarmId,
+            MAX(delay_event_id) delayEventAlarmId,
+            groupUniqArray ( IF (( event_id > 0 OR delay_event_id > 0 ), error_type,-1 ) ) error_types,
+        </if>
+        MAX( recover_flag ) recoverFlag,
+        MAX( delay_recover_flag ) delayRecoverFlag,
+        MAX( pack_recover_flag ) packRecoverFlag
+        FROM
+        task_run_time
+        WHERE
+        task_type =1
+        <if test = "taskIds !=null and taskIds.size() >0 " >
+            AND task_id IN
+            <foreach collection = "taskIds" item = "item" index = "" open = "(" separator = "," close = ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[AND report_ts > #{startTime}]]>
+        <![CDATA[AND report_ts <= #{endTime}]]>
+        <if test = "isFault==1" >
+            and (alarm_id >0 or delay_alarm_id > 0)
+            GROUP BY task_id, alarm_id,delay_alarm_id , report_ts
+            HAVING
+            ( (
+            recoverFlag = 0
+            and alarm_id > 0
+            and has(error_types,1)
+            ) OR (delayRecoverFlag = 0 and delay_alarm_id > 0 ) OR (packRecoverFlag = 0 and alarm_id > 0
+            and has(error_types,3)
+            ))
+        </if>
+        <if test = "isFault!=1" >
+            and (event_id >0 or delay_event_id > 0)
+            GROUP BY task_id, event_id,delay_event_id , report_ts
+            HAVING
+            ( (
+            recoverFlag = 0
+            and event_id > 0
+            and has(error_types,1)
+            ) OR (delayRecoverFlag = 0 and delay_event_id > 0 ) OR (packRecoverFlag = 0 and event_id > 0
+            and has(error_types,3)
+            ))
+        </if>
+        )
+        where
+        (recoverFlag = 0 OR delayRecoverFlag = 0 OR packRecoverFlag = 0)
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventAlarmId >0 OR delayEventAlarmId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag=0)
+        GROUP BY
+        t.task_id,
+        t.eventAlarmId,
+        t.delayEventAlarmId
+        ) b
+    </select>
+
+
+    <select id="getOldRunTimeTaskListTemp" resultType="com.wdkj.plugs.model.po.VSnmpRunTime">
+        SELECT
+        task_id taskId,
+        sum(run_time) runTime
+        FROM
+        task_run_time_day
+        WHERE
+        task_type = 1
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{queryStartTimeLong} ]]>
+        <![CDATA[ AND report_ts < #{queryEndTimeLong} ]]>
+        GROUP BY
+        task_id
+    </select>
+
+</mapper>

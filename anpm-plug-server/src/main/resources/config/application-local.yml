@@ -1,0 +1,261 @@
+#######################################################################################################################################
+#
+#
+# Server Config
+#
+#
+#######################################################################################################################################
+server:
+  address: 0.0.0.0
+  port: 20221
+  ssl:
+    key-store: classpath:config/keystore.p12
+    key-alias: anpm-server
+    enabled: true
+    key-store-password: anpmserver
+    key-store-type: PKCS12
+    enabled-protocols: TLSv1.2,SSLv3
+    ciphers: TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256,TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384,TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,TLS_ECDHE_RSA_WITH_RC4_128_SHA,TLS_RSA_WITH_AES_128_CBC_SHA256,TLS_RSA_WITH_AES_128_CBC_SHA,TLS_RSA_WITH_AES_256_CBC_SHA256,TLS_RSA_WITH_AES_256_CBC_SHA,SSL_RSA_WITH_RC4_128_SHA
+  servlet:
+    session:
+      cookie:
+        http-only: true
+      timeout: 60s
+  report:
+    template-path: 'C:\Users\余越\Desktop\图片写入测试\true\template\'
+    target-path: 'C:\Users\余越\Desktop\图片写入测试\true\target\'
+    tool-path: 'D:\wkhtmltopdf\bin\wkhtmltoimage.exe'
+spring:
+  main:
+    allow-bean-definition-overriding: true
+    allow-circular-references: true
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    cache-seconds: -1
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 2000MB
+      max-request-size: 2000MB
+  application:
+    name: anpm-plug-server
+  mvc:
+    dispatch-options-request: true
+    dispatch-trace-request: true
+  datasource:
+    click:
+      driver-class-name: ru.yandex.clickhouse.ClickHouseDriver
+      type: com.alibaba.druid.pool.DruidDataSource #ru.yandex.clickhouse.ClickHouseDriver
+      jdbcUrl: jdbc:clickhouse://172.168.10.85:18123/anpm_data  #anpm_data default
+      username: default
+      password: wdkj@2021!
+    gauss:
+      driver-class-name: org.postgresql.Driver
+      type: com.alibaba.druid.pool.DruidDataSource #10.0.0.193
+      jdbcUrl: jdbc:postgresql://172.168.10.91:15432/anpm?currentSchema=anpm
+      username: wdkj
+      password: Wdkj@2019!
+      validationQuery: SELECT 1
+    druid:
+      filters: stat,wall
+      initialSize: 5
+      maxActive: 20
+      maxPoolPreparedStatementPerConnectionSize: 20
+      maxWait: 60000
+      minEvictableIdleTimeMillis: 300000
+      minIdle: 5
+      poolPreparedStatements: true
+      testOnBorrow: false
+      testOnReturn: false
+      testWhileIdle: true
+      timeBetweenEvictionRunsMillis: 60000
+      validationQuery: SELECT 1 FROM DUAL
+  jpa:
+    show-sql: true
+  session:
+    jdbc:
+      initialize-schema: always
+      schema: classpath:session/session.sql
+      table-name: spring_session
+      cleanup-cron: 0 0/60 * * * *
+    store-type: jdbc
+    timeout: 1800
+  aop:
+    auto: true
+  #86400
+  #######################################################################################################################################
+  #
+  #typeList
+  # Kafka  Config
+  #{anpm_kafka_ip}
+  #
+  #######################################################################################################################################
+  kafka:
+    enabled: yes # 开始连接日志和心跳日志写入kafka,默认yes[no]
+    bootstrap-servers: kafkaServer:9092
+    testSpeedIp: 0.0.0.0  # 测速ip
+    testSpeedPort: 2019 # 测速端口
+    topic:
+      sendDialName: sendDialTopic
+      lldpSync: LLDP_SYNC
+      receiveDialName: receiveDialTopics
+      deleteDevName: SNMP4_Web_Console_Notice
+      numPartitions: 1  #自定义分区
+      replicationFactor: 1 #自定义副本
+      concurrency: 1 #消费者个数即可,主要根据分区，默认为1
+    consumer:
+      batch-size: 16384    #16k
+      buffer-memory: 90000000  #90M
+      properties:
+        max.request.size: 80000000    #80M
+        #kafka加密配置
+        sasl.jaas.config: org.apache.kafka.common.security.plain.PlainLoginModule required username='admin' password='admin-2021';
+      retries: 0
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      group-id: anpmGroup_zxq
+      enable-auto-commit: true
+      auto-commit-interval: 1000
+      max-partition-fetch-bytes: 15728640 #15M
+      session-timeout: 30000
+      max-poll-records: 1000
+      max-poll-interval: 10000
+    producer:
+      properties:
+        sasl.mechanism: PLAIN
+        security.protocol: SASL_PLAINTEXT
+        sasl.jaas.config: org.apache.kafka.common.security.plain.PlainLoginModule required username='admin' password='admin-2021';
+    auto-create-topics : true
+#######################################################################################################################################
+#
+#
+# Mybatis  Config
+#
+#
+#######################################################################################################################################
+mybatis:
+  # 映射文件所在路径
+  config-location: classpath*:config/SqlMapConfig.xml
+  type-aliases-package: com.wdkj.plugs.model.po
+######################################################################################################################################
+#
+#
+# ANMP  Config
+#
+#
+#######################################################################################################################################
+anpm:
+  version: V3.0.0.2022
+  upload.path: /web/updateSelective
+  #更新包大小
+  upload.size: 500
+  #是否检测更新包名称
+  upload.check: true
+  session:
+    overtime: 10
+  service:
+    address: https://192.168.1.139:20221
+    msgserverip: localhost
+    msgserverport: 2011
+    testserverip: https://192.168.1.139:20221/nettool/sendDialParam
+  admin: wdkj_admin
+  table:
+    ping:
+      ping-table-count: 30
+      ping-table-prefix: ping_
+    trace:
+      trace-table-count: 200
+      trace-table-prefix: data_v4_
+    stat:
+      stat-table-count: 20
+      stat-table-prefix: data_stat_
+  backup-path: /web/backup-path
+  system-path: /web/system-logo-path
+  cors-enable: false
+  csrf-enable: false
+  xml-enable: false
+  hosts:  # 允许访问的ip地址 对应http请求头的host和Referer（Referer为null时放过 ）
+    - 10.0.0.111
+    - 10.0.0.85
+    - 10.0.0.99
+    - 10.0.0.186
+    - 10.0.0.81
+    - 127.0.0.1
+    - localhost
+    - 192.168.20.132
+  address:
+    - https://10.0.0.111:2021
+    - https://10.0.0.85:2021
+    - https://10.0.0.99:2021
+    - https://10.0.0.186:2021
+    - https://10.0.0.81:2021
+    - https://127.0.0.1:2021
+    - https://localhost:2021
+    - https://127.0.0.1:8080
+    - https://localhost:8080
+    - https://192.168.20.132:2021
+    - https://192.168.20.132:8080
+  login-list:
+    - ico
+lisence:
+  content: 2FF46ED89BA491AA532D9B5BDD7DE4D1
+######################################################################################################################################
+#
+#
+#    Swagger     Config
+#
+#
+#######################################################################################################################################
+swagger:
+  enabled: false
+
+######################################################################################################################################
+#
+#
+#    信息安全 (security . csrf) Config
+#    详情请参见：com.wdkj.plugs.core.config.SecurityCsrfRefererFilter
+#
+#
+#######################################################################################################################################
+security:
+  csrf:
+    # 开启安全认证： true ，不开启安全认证： false
+    # 默认为 false （不开启安全认证）
+    enable: false
+    # 忽略的URL白名单接口,多个接口用,分隔 例如：(/login,/us/**)
+    excludeUrls:
+######################################################################################################################################
+#
+#
+#   Logging     Config
+#
+#
+#######################################################################################################################################
+logging:
+  config: classpath:config/logback.xml # dev
+  # config: ./config/logback.xml # dev
+  level:
+    org.springframework:
+      info
+######################################################################################################################################
+#
+#
+#   KE LAI     Config
+#
+#
+#######################################################################################################################################
+
+kelai:
+  enable: false
+  fault-callback-url:
+
+loacle:
+  en
+
+#是否多端登录 true是，可以多账号登录 false否 不能多账号登录
+isMultiterminal: true
+
+
+
+

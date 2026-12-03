@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.pathrun.dao.mysql.ILogBrokenEventDao">
+
+   <!--中断链路统计-->
+   <select id="getBrokenEventLinkNumberIcbc" resultType="com.wdkj.plugs.model.vo.VBrokenEventNumber">
+        SELECT COUNT(*)linkNum FROM  sys_dial_config sdc
+        INNER JOIN sys_org sc ON sdc.org_id = sc.id
+        WHERE sdc.parent_Id = 0  AND sdc.is_paisheng =0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+    </select>
+    
+    <!--中断分析列表-->
+    <select id="getBrokenEventICBCList" resultType="com.wdkj.plugs.model.vo.VLogBrokenEventLink">
+        SELECT
+        sl.link_id linkId,
+        sl.display_id displayId,
+        long2ip(sl.dest_ip) destIp,
+        long2ip(sl.source_ip) sourceIp,
+        to_char(to_timestamp(sl.startTs),'YYYY-MM-DD HH24:MI:SS') as startTs,
+        to_char(to_timestamp(sl.last_active_ts),'YYYY-MM-DD HH24:MI:SS') as lastActiveTs,
+        sl.duration_of_time durationOfTime,
+        sl.broken_count brokenCount,
+        sl.broken_ip brokenIp,
+        sl.status,
+        (case sl.org_type when 2 then CONCAT(sl.org_name,'(department)') else sl.org_name end) orgName,
+        sl.average_time averageTime,
+        sl.extra_flag extraFlag,
+        sl.dest_ip_name destIpName,
+        sl.data_source dataSource,
+        sl.isSpecial,
+        sl.config_type configType
+        FROM (
+        SELECT sl.id link_id,
+        sl.dest_ip,
+        sl.display_id,
+        IF(sd.display_id IS NULL,0,1) isSpecial,
+        sl.source_ip,
+        sl.start_ts,
+        sl.last_active_ts,
+        sl.broken_count,
+        sl.ip broken_ip,
+        sl.org_id,
+        sl.status,
+        sl.duration_of_time,
+        (case sc.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) org_name,
+        TRUNCATE(sl.duration_of_time/sl.broken_count,0) average_time,
+        sl.create_ts,
+        sl.last_report_ts,
+        sl.extra_flag,
+        sl.dest_ip_name,
+        sl.data_source,
+        sdc.config_type
+        FROM
+        (SELECT sl.id,
+        sl.dest_ip,
+        sl.source_ip,
+        GROUP_CONCAT(lbe.ip_list) ip,
+        MAX(lbe.start_ts) start_ts,
+        MIN(lbe.status) status,
+        MAX(lbe.last_active_ts) last_active_ts,
+        sld.broken_time duration_of_time,
+        COUNT(lbe.id) broken_count,
+        sl.org_id,
+        sl.create_ts,
+        sl.display_id,
+        sl.last_report_ts,
+        lbe.extra_flag,
+        sds.dest_ip_name,
+        sl.data_source
+        FROM sys_link sl
+        LEFT JOIN (SELECT INET_ATON(dest_ip)dest_ip,dest_ip_name FROM (SELECT sd.special_Z_ip dest_ip,sd.special_Z_ip_name dest_ip_name FROM special_data sd
+        UNION ALL
+        SELECT sdc.dest_ip,sdc.dest_ip_name FROM sys_dial_config sdc WHERE sdc.parent_Id= 0 AND sdc.is_paisheng = 0
+        UNION ALL
+        SELECT dev.src_ip dest_ip,dev.src_name dest_ip_name FROM snmp_repeat dev WHERE dev.delete_flag = 0
+        UNION ALL
+        SELECT peer.dest_ip,peer.dest_name dest_ip_name FROM snmp_repeat peer WHERE peer.delete_flag = 0
+        )u GROUP BY dest_ip)sds
+        ON sl.dest_ip = sds.dest_ip AND sds.dest_ip_name IS NOT NULL
+        INNER JOIN log_broken_event lbe ON sl.id = lbe.link_id
+        <if test="brokenEventICBCQuery.startTime != null and brokenEventICBCQuery.startTime != ''">
+            AND lbe.last_day >= #{brokenEventICBCQuery.startTime}
+        </if>
+        <if test="brokenEventICBCQuery.endTime != null and brokenEventICBCQuery.endTime != ''">
+            AND lbe.day &lt;= #{brokenEventICBCQuery.endTime}
+        </if>
+        INNER JOIN (SELECT sld.sys_link_id link_id,SUM(sld.broken_time) broken_time,SUM(sld.degradation_time) degradation_time,SUM(sld.lr_degradation_time) lr_degradation_time FROM stat_link_day sld
+        <if test="brokenEventICBCQuery.startTime != null and brokenEventICBCQuery.startTime != ''">
+            WHERE sld.day >= #{brokenEventICBCQuery.startTime}
+        </if>
+        <if test="brokenEventICBCQuery.endTime != null and brokenEventICBCQuery.endTime != ''">
+            AND sld.day &lt;= #{brokenEventICBCQuery.endTime}
+        </if>
+        GROUP BY sld.sys_link_id) sld
+        ON sl.id = sld.link_id AND sl.data_source NOT IN (1)
+        GROUP BY  sl.id )sl
+        INNER JOIN sys_org sc ON sl.org_id = sc.id
+        LEFT JOIN (SELECT display_id FROM special_data GROUP BY display_id) sd ON SUBSTRING_INDEX(sl.display_id,'-',1) = sd.display_id
+        LEFT JOIN (SELECT task_num,config_type FROM sys_dial_config WHERE is_paisheng = 0 AND parent_id = 0 ) sdc ON SUBSTRING_INDEX(sl.display_id,'-',1) = sdc.task_num
+        )sl
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="brokenEventICBCQuery.status != null and brokenEventICBCQuery.status != ''">
+                and sl.status = #{brokenEventICBCQuery.status}
+            </if>
+            <!--<if test="brokenEventICBCQuery.broken_ip != null and brokenEventICBCQuery.broken_ip != ''">-->
+                <!--and (sl.broken_ip like CONCAT('%,',#{brokenEventICBCQuery.broken_ip})-->
+                <!--or sl.broken_ip like CONCAT('%,',#{brokenEventICBCQuery.broken_ip},',%')-->
+                <!--or sl.broken_ip like CONCAT(#{brokenEventICBCQuery.broken_ip},',%')-->
+                <!--or sl.broken_ip = #{brokenEventICBCQuery.broken_ip})-->
+            <!--</if>-->
+            <if test="brokenEventICBCQuery.linkTypeId != null and brokenEventICBCQuery.linkTypeId != ''">
+                and sl.linktype_id = #{brokenEventICBCQuery.linkTypeId}
+            </if>
+            <if test="brokenEventICBCQuery.operator != null and brokenEventICBCQuery.operator != ''">
+                and sl.operator = #{brokenEventICBCQuery.operator}
+            </if>
+            <if test="brokenEventICBCQuery.orgId != null and brokenEventICBCQuery.orgId != ''">
+                and sl.org_id = #{brokenEventICBCQuery.orgId}
+            </if>
+            <if test="brokenEventICBCQuery.datas != null and brokenEventICBCQuery.datas != ''">
+                and (sl.display_id like CONCAT('%', #{brokenEventICBCQuery.datas},'%')
+                or long2ip(sl.dest_ip) like CONCAT('%', #{brokenEventICBCQuery.datas},'%')
+                or long2ip(sl.source_ip) like CONCAT('%', #{brokenEventICBCQuery.datas},'%')
+                or sl.dest_ip_name like CONCAT('%', #{brokenEventICBCQuery.datas},'%')
+                or sl.broken_ip like CONCAT('%',#{brokenEventICBCQuery.datas},'%'))
+            </if>
+        </where>
+        <if test="brokenEventICBCQuery.fieldName!=null and brokenEventICBCQuery.fieldName!=''">
+            order by sl.${brokenEventICBCQuery.fieldName} ${brokenEventICBCQuery.orderBy}
+        </if>
+    </select>
+
+</mapper>

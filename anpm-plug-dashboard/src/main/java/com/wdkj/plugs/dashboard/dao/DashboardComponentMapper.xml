@@ -1,0 +1,828 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.dashboard.dao.IDashboardComponentDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.vo.VDashboardComponent">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="view_id" jdbcType="INTEGER" property="viewId"/>
+        <result column="code" jdbcType="VARCHAR" property="code"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="cross_row" jdbcType="VARCHAR" property="crossRow"/>
+        <result column="cross_col" jdbcType="VARCHAR" property="crossCol"/>
+        <result column="interval_time" jdbcType="INTEGER" property="intervalTime"/>
+        <result column="type_code" jdbcType="VARCHAR" property="typeCode"/>
+        <result column="alarm_list_num" jdbcType="INTEGER" property="alarmListNum"/>
+        <result column="topo_id" jdbcType="VARCHAR" property="topoId"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="pageUrl" jdbcType="VARCHAR" property="pageUrl"/>
+        <result column="province_code" jdbcType="VARCHAR" property="provinceCode"/>
+        <result column="province_municipality_code" jdbcType="VARCHAR" property="provinceMunicipalityCode"/>
+        <result column="pathtopo_type" jdbcType="INTEGER" property="pathtopoType"/>
+        <result column="obj_type" jdbcType="INTEGER" property="objType"/>
+        <result column="group_id" jdbcType="VARCHAR" property="groupId"/>
+        <result column="no_show_name" jdbcType="INTEGER" property="noShowName"/>
+        <result column="no_show_frame" jdbcType="INTEGER" property="noShowFrame"/>
+        <result column="template_dynamic_indicator" jdbcType="VARCHAR" property="templateDynamicIndicator"/>
+        <result column="url" jdbcType="VARCHAR" property="url"/>
+        <result column="icon_scaling_ratio" jdbcType="VARCHAR" property="iconScalingRatio"/>
+        <result column="background_image_id" jdbcType="VARCHAR" property="backgroundImageId"/>
+        <result column="alarm_statistics_type" jdbcType="INTEGER" property="alarmStatisticsType"/>
+        <result column="task_presentation_type" jdbcType="INTEGER" property="taskPresentationType"/>
+    </resultMap>
+
+    <resultMap id="DashboardComponentMap" type="com.wdkj.plugs.model.po.DashboardComponent">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="view_id" jdbcType="INTEGER" property="viewId"/>
+        <result column="code" jdbcType="VARCHAR" property="code"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="cross_row" jdbcType="VARCHAR" property="crossRow"/>
+        <result column="cross_col" jdbcType="VARCHAR" property="crossCol"/>
+        <result column="interval_time" jdbcType="INTEGER" property="intervalTime"/>
+        <result column="type_code" jdbcType="VARCHAR" property="typeCode"/>
+        <result column="alarm_list_num" jdbcType="INTEGER" property="alarmListNum"/>
+        <result column="topo_id" jdbcType="INTEGER" property="topoId"/>
+        <result column="pathtopo_type" jdbcType="INTEGER" property="pathtopoType"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="province_code" jdbcType="VARCHAR" property="provinceCode"/>
+        <result column="group_id" jdbcType="VARCHAR" property="groupIds"/>
+        <result column="obj_type" jdbcType="INTEGER" property="objType"/>
+        <result column="province_municipality_code" jdbcType="VARCHAR" property="provinceMunicipalityCode"/>
+        <result column="no_show_name" jdbcType="INTEGER" property="noShowName"/>
+        <result column="no_show_frame" jdbcType="INTEGER" property="noShowFrame"/>
+        <result column="template_dynamic_indicator" jdbcType="VARCHAR" property="templateDynamicIndicator"/>
+        <result column="url" jdbcType="VARCHAR" property="url"/>
+        <result column="alarm_statistics_type" jdbcType="INTEGER" property="alarmStatisticsType"/>
+        <result column="task_presentation_type" jdbcType="INTEGER" property="taskPresentationType"/>
+
+    </resultMap>
+
+    <resultMap id="DashboardComponentRealAlarmConfigMap"
+               type="com.wdkj.plugs.model.po.DashboardComponentRealAlarmConfig">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="dashboard_component_id" jdbcType="INTEGER" property="dashboardComponentId"/>
+        <result column="type" jdbcType="INTEGER" property="type"/>
+        <result column="show_type" jdbcType="INTEGER" property="showType"/>
+        <result column="maintain_level_one" jdbcType="INTEGER" property="maintainLevelOne"/>
+        <result column="maintain_level_two" jdbcType="INTEGER" property="maintainLevelTwo"/>
+        <result column="maintain_level_three" jdbcType="INTEGER" property="maintainLevelThree"/>
+        <result column="alarm_type_delay" jdbcType="INTEGER" property="alarmTypeDelay"/>
+        <result column="alarm_type_broken" jdbcType="INTEGER" property="alarmTypeBroken"/>
+        <result column="alarm_type_pack_loss" jdbcType="INTEGER" property="alarmTypePackLoss"/>
+        <result column="alarm_no_recover_status" jdbcType="INTEGER" property="alarmNoRecoverStatus"/>
+        <result column="alarm_recover_status" jdbcType="INTEGER" property="alarmRecoverStatus"/>
+        <result column="show_recently_alarm_num" jdbcType="INTEGER" property="showRecentlyAlarmNum"/>
+
+        <result column="alarm_type_special_congestion" jdbcType="INTEGER" property="alarmTypeSpecialCongestion"/>
+        <result column="alarm_type_port_congestion" jdbcType="INTEGER" property="alarmTypePortCongestion"/>
+        <result column="alarm_type_gether_offline" jdbcType="INTEGER" property="alarmTypeGetherOffline"/>
+        <result column="alarm_type_port_monitoring" jdbcType="INTEGER" property="alarmTypePortMonitoring"/>
+    </resultMap>
+
+    <resultMap id="DashboardComponentTaskGroupMap" type="com.wdkj.plugs.model.po.DashboardComponentTaskGroup">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="dashboard_component_id" jdbcType="INTEGER" property="dashboardComponentId"/>
+        <result column="group_id" jdbcType="INTEGER" property="groupId"/>
+        <result column="dashboard_view_id" jdbcType="INTEGER" property="dashboardViewId"/>
+
+    </resultMap>
+
+    <select id="getListByViewId" resultMap="BaseResultMap">
+    select
+    dc.*,
+    (SELECT dt.url FROM dashboard_type dt WHERE dt."code"= dc.type_code LIMIT 0,1) AS pageUrl
+    from dashboard_component dc where view_id=#{viewId}
+  </select>
+
+    <select id="typeList" resultType="java.util.Map">
+   SELECT "code","name",url,fn_key as "fnKey" FROM dashboard_type WHERE "status"=0
+  </select>
+
+    <select id="provinceList" resultType="java.util.Map">
+   SELECT provinceid as"code",province as"name" FROM provinces
+  </select>
+
+    <delete id="deleteMonitorObjByViewId">
+    delete from dashboard_monitor_obj WHERE view_id = #{viewId}
+  </delete>
+
+    <insert id="saveMonitorObj">
+    insert into dashboard_monitor_obj (view_id,component_id, object_id, obj_type)
+    values (#{obj.viewId,jdbcType=INTEGER},#{obj.componentId,jdbcType=INTEGER}, #{obj.objectId,jdbcType=INTEGER}, #{obj.objType,jdbcType=INTEGER})
+  </insert>
+
+    <delete id="deleteMonitorObjByComentId">
+    delete from dashboard_monitor_obj WHERE component_id = #{componentId}
+  </delete>
+
+    <select id="getDialTaskList" resultType="com.wdkj.plugs.model.vo.SysDialConfigVO">
+    SELECT id, dest_ip destIp, dest_ip_name destIpName, source_ip sourceIp FROM sys_dial_config
+  </select>
+
+    <select id="getListByName" resultMap="BaseResultMap">
+        select
+        *
+        from dashboard_component
+        where 1=1
+        <if test="id != null">
+            and id != #{id}
+        </if>
+        <if test="viewId != null">
+            and view_id = #{viewId}
+        </if>
+        <if test="name != null">
+            and name = #{name}
+        </if>
+    </select>
+
+    <sql id="Base_Column_List">
+    id,view_id, code, name, org_id, cross_row, cross_col, interval_time, type_code, create_time,pathtopo_type,alarm_statistics_type,group_id
+  </sql>
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="DashboardComponentMap">
+        select
+        <include refid="Base_Column_List"/>
+        from dashboard_component
+        where id = #{id,jdbcType=INTEGER}
+    </select>
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+    delete from dashboard_component
+    where id = #{id,jdbcType=INTEGER}
+  </delete>
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.DashboardComponent" useGeneratedKeys="true"
+            keyProperty="id" keyColumn="id">
+    insert into dashboard_component ( view_id, code, name,
+                                     org_id, cross_row, cross_col,
+                                     interval_time, type_code,
+                                     alarm_list_num, topo_id,province_code,
+                                     province_municipality_code, create_time,
+                                     pathtopo_type,group_id,no_show_name,no_show_frame,
+                                     url,template_dynamic_indicator,icon_scaling_ratio,background_image_id,
+                                     alarm_statistics_type,task_presentation_type)
+    values ( #{viewId,jdbcType=INTEGER}, #{code,jdbcType=VARCHAR}, #{name,jdbcType=VARCHAR},
+            #{orgId,jdbcType=INTEGER}, #{crossRow,jdbcType=VARCHAR}, #{crossCol,jdbcType=VARCHAR},
+            #{intervalTime,jdbcType=INTEGER}, #{typeCode,jdbcType=VARCHAR},
+            #{alarmListNum,jdbcType=INTEGER}, #{topoId,jdbcType=INTEGER},
+            #{provinceCode,jdbcType=VARCHAR}, #{provinceMunicipalityCode,jdbcType=VARCHAR},
+            #{createTime,jdbcType=TIMESTAMP}, #{pathtopoType,jdbcType=INTEGER},
+            #{groupIds,jdbcType=VARCHAR},
+            #{noShowName,jdbcType=INTEGER},
+            #{noShowFrame,jdbcType=INTEGER},
+            #{url,jdbcType=VARCHAR},
+            #{templateDynamicIndicator,jdbcType=VARCHAR},
+            #{iconScalingRatio,jdbcType=VARCHAR},
+            #{backgroundImageId,jdbcType=INTEGER},
+            #{alarmStatisticsType,jdbcType=INTEGER},
+            #{taskPresentationType,jdbcType=INTEGER}
+            )
+  </insert>
+    <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.DashboardComponent">
+        update dashboard_component
+        <set>
+            <if test="name != null">
+                name = #{name,jdbcType=VARCHAR},
+            </if>
+            <if test="crossRow != null">
+                cross_row = #{crossRow,jdbcType=VARCHAR},
+            </if>
+            <if test="crossCol != null">
+                cross_col = #{crossCol,jdbcType=VARCHAR},
+            </if>
+            <if test="intervalTime != null">
+                interval_time = #{intervalTime,jdbcType=INTEGER},
+            </if>
+            <if test="pathtopoType != null">
+                pathtopo_type = #{pathtopoType,jdbcType=INTEGER},
+            </if>
+            <if test="typeCode != null">
+                type_code = #{typeCode,jdbcType=VARCHAR},
+            </if>
+            <if test="alarmListNum != null">
+                alarm_list_num = #{alarmListNum,jdbcType=INTEGER},
+            </if>
+            <if test="topoId != null">
+                topo_id = #{topoId,jdbcType=INTEGER},
+            </if>
+            <if test="objType != null">
+                obj_type = #{objType,jdbcType=INTEGER},
+            </if>
+            <if test="noShowName != null">
+                no_show_name = #{noShowName,jdbcType=INTEGER},
+            </if>
+            <if test="noShowFrame != null">
+                no_show_frame = #{noShowFrame,jdbcType=INTEGER},
+            </if>
+            <if test="url != null">
+                url = #{url,jdbcType=VARCHAR},
+            </if>
+            <if test="templateDynamicIndicator != null">
+                template_dynamic_indicator = #{templateDynamicIndicator,jdbcType=VARCHAR},
+            </if>
+            <if test="backgroundImageId != null">
+                background_image_id = #{backgroundImageId,jdbcType=INTEGER},
+            </if>
+            <if test="iconScalingRatio != null">
+                icon_scaling_ratio = #{iconScalingRatio,jdbcType=VARCHAR},
+            </if>
+            <if test="alarmStatisticsType != null">
+                alarm_statistics_type = #{alarmStatisticsType,jdbcType=INTEGER},
+            </if>
+            <if test="taskPresentationType != null">
+                task_presentation_type = #{taskPresentationType,jdbcType=INTEGER},
+            </if>
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+
+
+    <update id="updateByPrimarySelective">
+        update dashboard_component
+        <set>
+            <if test="component.name != null">
+                name = #{component.name,jdbcType=VARCHAR},
+            </if>
+            <if test="component.crossRow != null">
+                cross_row = #{component.crossRow,jdbcType=VARCHAR},
+            </if>
+            <if test="component.crossCol != null">
+                cross_col = #{component.crossCol,jdbcType=VARCHAR},
+            </if>
+            <if test="component.intervalTime != null">
+                interval_time = #{component.intervalTime,jdbcType=INTEGER},
+            </if>
+            <if test="component.pathtopoType != null">
+                pathtopo_type = #{component.pathtopoType,jdbcType=INTEGER},
+            </if>
+            <if test="component.typeCode != null">
+                type_code = #{component.typeCode,jdbcType=VARCHAR},
+            </if>
+            <if test="component.alarmListNum != null">
+                alarm_list_num = #{component.alarmListNum,jdbcType=INTEGER},
+            </if>
+            <if test="component.topoId != null">
+                topo_id = #{component.topoId,jdbcType=INTEGER},
+            </if>
+            <if test="component.objType != null">
+                obj_type = #{component.objType,jdbcType=INTEGER},
+            </if>
+            <if test="component.noShowName != null">
+                no_show_name = #{component.noShowName,jdbcType=INTEGER},
+            </if>
+            <if test="component.noShowFrame != null">
+                no_show_frame = #{component.noShowFrame,jdbcType=INTEGER},
+            </if>
+            <if test="component.url != null">
+                url = #{component.url,jdbcType=VARCHAR},
+            </if>
+            <if test="component.templateDynamicIndicator != null">
+                template_dynamic_indicator = #{component.templateDynamicIndicator,jdbcType=VARCHAR},
+            </if>
+            <if test="component.backgroundImageId != null">
+                background_image_id = #{component.backgroundImageId,jdbcType=INTEGER},
+            </if>
+            <if test="component.iconScalingRatio != null">
+                icon_scaling_ratio = #{component.iconScalingRatio,jdbcType=VARCHAR},
+            </if>
+            <if test="component.alarmStatisticsType != null">
+                alarm_statistics_type = #{component.alarmStatisticsType,jdbcType=INTEGER},
+            </if>
+            <if test="component.taskPresentationType != null">
+                task_presentation_type = #{component.taskPresentationType,jdbcType=INTEGER},
+            </if>
+        </set>
+        where 1=1
+        <if test="ids != null and ids.size() &gt; 0">
+            and id in
+            <foreach close=")" collection="ids" index="" item="id" open="(" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </update>
+
+    <delete id="deleteByIds">
+    delete from dashboard_component WHERE id in (${ids})
+  </delete>
+
+    <delete id="deleteByViewId">
+    delete from dashboard_component WHERE view_id = #{viewId}
+  </delete>
+
+
+    <select id="findPathTopologyBackgroundImageList" resultType="com.wdkj.plugs.model.po.DashboardBackgroundImage">
+        select
+        pt.id as topoId,
+        bi.image as backgroundImage
+        from path_topology pt
+        left join background_image bi on bi.id = pt.background_image_id
+        where
+        <if test="topoIds != null and topoIds.size() &gt; 0">
+            pt.id in
+            <foreach close=")" collection="topoIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findPhysicTopologyBackgroundImageList" resultType="com.wdkj.plugs.model.po.DashboardBackgroundImage">
+        select
+        pt.id as topoId,
+        bi.image as backgroundImage
+        from physic_topology pt
+        left join background_image bi on bi.id = pt.background_image_id
+        where
+        <if test="topoIds != null and topoIds.size() &gt; 0">
+            pt.id in
+            <foreach close=")" collection="topoIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getDefaultBackgroundImage" resultType="com.wdkj.plugs.model.po.DashboardBackgroundImage">
+    select
+    bi.image as backgroundImage
+    from background_image bi
+    where
+    bi.del_flag = 0
+    order by bi.modify_time
+    limit 1
+  </select>
+    <select id="findComponentByViewId" resultMap="DashboardComponentMap">
+            select dc.* from dashboard_component dc where view_id=#{viewId}
+    </select>
+
+    <delete id="deleteDashboardMonitorTargetSpreadTaskByComentId">
+    delete
+    from
+        dashboard_monitor_target_spread_task
+    WHERE
+    dashboard_component_id = #{dashboardComponentId}
+    </delete>
+
+    <delete id="deleteDashboardComponentCoordinateByComentId">
+    delete
+    from
+        dashboard_component_coordinate
+    WHERE
+    dashboard_component_id = #{dashboardComponentId}
+    </delete>
+
+    <select id="getDashboardComponentCoordinateByComponentIdAndUserId"
+            resultType="com.wdkj.plugs.model.po.DashboardComponentCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        dashboard_component_id dashboardComponentId,
+        task_id taskId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight
+        from dashboard_component_coordinate
+        where
+        task_id = 0
+        <if test="dashboardComponentId != null ">
+            and dashboard_component_id = #{dashboardComponentId}
+        </if>
+        order by id desc
+        limit 1
+    </select>
+    <select id="findMonitorTargetSpreadTaskInfoByComponentIds"
+            resultType="com.wdkj.plugs.model.po.MonitorTargetSpreadTaskInfo">
+        select
+        dmtst.dashboard_component_id as dashboardComponentId,
+        dmtst.task_id as id,
+        sdc.dest_ip as "destIp",
+        sdc.dest_ip_name as "destIpName",
+        sdc.dest_mac as "destMac",
+        sdc.source_ip as "sourceIp"
+        from dashboard_monitor_target_spread_task dmtst
+        left join sys_dial_config sdc on sdc.id = dmtst.task_id
+        where
+        dmtst.dashboard_component_id in
+        <foreach collection="componentIds" item="componentId" index="" open="(" separator="," close=")">
+            #{componentId}
+        </foreach>
+    </select>
+    <select id="getBackgroundImageVoById" resultType="com.wdkj.plugs.model.vo.BackgroundImageVo">
+        SELECT
+        bi."id" ,
+        bi."name" ,
+        bi."image",
+        bi."default_status" defaultStatus
+        from background_image bi
+        where
+            bi.del_flag = 0
+            and bi.id =#{backgroundImageId}
+    </select>
+    <select id="findSysDialConfigIdsByIds" resultType="Integer">
+        SELECT
+        id
+        from sys_dial_config
+        where
+        id in
+        <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+            #{taskId}
+        </foreach>
+    </select>
+
+    <delete id="deleteByViewIdAndNotComponentIds">
+        delete from dashboard_component WHERE view_id = #{viewId}
+        <if test="componentIds != null and componentIds.size() &gt; 0">
+            and id not in
+            <foreach close=")" collection="componentIds" index="" item="componentId" open="(" separator=",">
+                #{componentId}
+            </foreach>
+        </if>
+    </delete>
+    <insert id="insertDashboardComponentCoordinate" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.DashboardComponentCoordinate" useGeneratedKeys="true">
+        insert into dashboard_component_coordinate (
+         zoom_x_multiple , zoom_y_multiple , user_id , create_time,dashboard_component_id,coordinate_x,coordinate_y,coordinate_width,coordinate_height
+         ,task_id, node_x, node_y) values (
+         #{dashboardComponentCoordinate.zoomXMultiple} , #{dashboardComponentCoordinate.zoomYMultiple} , #{dashboardComponentCoordinate.userId} ,
+         #{dashboardComponentCoordinate.createTime},#{dashboardComponentCoordinate.dashboardComponentId}, #{dashboardComponentCoordinate.coordinateX}, #{dashboardComponentCoordinate.coordinateY},
+         #{dashboardComponentCoordinate.coordinateWidth},#{dashboardComponentCoordinate.coordinateHeight},
+         #{dashboardComponentCoordinate.taskId},#{dashboardComponentCoordinate.nodeX},#{dashboardComponentCoordinate.nodeY}
+         )
+    </insert>
+    <update id="batchUpdateDashboardComponentCoordinateById"
+            parameterType="com.wdkj.plugs.model.po.DashboardComponentCoordinate">
+        <!--@mbg.generated-->
+        <foreach collection="dashboardComponentCoordinates" item="dashboardComponentCoordinate" separator=";">
+            update dashboard_component_coordinate
+            <set>
+                <if test="dashboardComponentCoordinate.zoomXMultiple != null ">
+                    zoom_x_multiple = #{dashboardComponentCoordinate.zoomXMultiple} ,
+                </if>
+                <if test="dashboardComponentCoordinate.zoomYMultiple != null ">
+                    zoom_y_multiple = #{dashboardComponentCoordinate.zoomYMultiple} ,
+                </if>
+                <if test="dashboardComponentCoordinate.createTime != null ">
+                    create_time = #{dashboardComponentCoordinate.createTime},
+                </if>
+                <if test="dashboardComponentCoordinate.dashboardComponentId != null ">
+                    dashboard_component_id = #{dashboardComponentCoordinate.dashboardComponentId},
+                </if>
+                <if test="dashboardComponentCoordinate.coordinateX != null ">
+                    coordinate_x = #{dashboardComponentCoordinate.coordinateX},
+                </if>
+                <if test="dashboardComponentCoordinate.coordinateY != null ">
+                    coordinate_y = #{dashboardComponentCoordinate.coordinateY},
+                </if>
+                <if test="dashboardComponentCoordinate.coordinateWidth != null ">
+                    coordinate_width = #{dashboardComponentCoordinate.coordinateWidth},
+                </if>
+                <if test="dashboardComponentCoordinate.coordinateHeight != null ">
+                    coordinate_height = #{dashboardComponentCoordinate.coordinateHeight},
+                </if>
+                <if test="dashboardComponentCoordinate.taskId != null ">
+                    task_id = #{dashboardComponentCoordinate.taskId},
+                </if>
+                <if test="dashboardComponentCoordinate.nodeX != null ">
+                    node_x = #{dashboardComponentCoordinate.nodeX},
+                </if>
+                <if test="dashboardComponentCoordinate.nodeY != null ">
+                    node_y = #{dashboardComponentCoordinate.nodeY},
+                </if>
+            </set>
+            where id = #{dashboardComponentCoordinate.id}
+        </foreach>
+    </update>
+
+    <select id="queryDashboardComponentCoordinates" resultType="com.wdkj.plugs.model.po.DashboardComponentCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        dashboard_component_id dashboardComponentId,
+        task_id taskId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight
+        from dashboard_component_coordinate
+        where
+        1=1
+        <if test="dashboardComponentId != null ">
+            and dashboard_component_id = #{dashboardComponentId}
+        </if>
+        <if test="taskId != null ">
+            and task_id = #{taskId}
+        </if>
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="getVDashboardComponentById" resultType="com.wdkj.plugs.model.vo.VDashboardComponent">
+        SELECT
+        dc.id,
+        dc.view_id as viewId,
+        dc.code,
+        dc.name,
+        dc.icon_scaling_ratio iconScalingRatio,
+        dc.background_image_id as backgroundImageId,
+        bi.image as "backgroundImage"
+        FROM
+        dashboard_component dc
+        left join background_image bi on bi.id = dc.background_image_id
+        where
+        dc.id = #{dashboardComponentId}
+    </select>
+    <select id="findMonitorTargetSpreadTaskByComponentIdAndUserId"
+            resultType="com.wdkj.plugs.model.po.DashboardMonitorTargetSpreadTask">
+        select
+        id,
+        dashboard_component_id dashboardComponentId,
+        task_id taskId,
+        create_time createTime
+        from dashboard_monitor_target_spread_task
+        where
+             dashboard_component_id = #{dashboardComponentId}
+    </select>
+
+    <select id="findDashboardComponentCoordinateByComponentIdAndUserId"
+            resultType="com.wdkj.plugs.model.po.DashboardComponentCoordinate">
+        select
+        "id",
+        "zoom_x_multiple" as zoomXMultiple,
+        "zoom_y_multiple" as zoomYMultiple,
+        "user_id" as userId,
+        "dashboard_component_id" as dashboardComponentId,
+        "create_time" as createTime,
+        "coordinate_x" as coordinateX,
+        "coordinate_y" as coordinateY,
+        "coordinate_width" as coordinateWidth,
+        "coordinate_height" as coordinateHeight,
+        "task_id" as taskId,
+        "node_x" as nodeX,
+        "node_y" as nodeY,
+        "type"
+        from dashboard_component_coordinate
+        where
+             task_id != 0
+             and dashboard_component_id = #{dashboardComponentId}
+    </select>
+
+    <select id="findTaskByTaskIds" resultType="com.wdkj.plugs.model.vo.VSysDialConfigVo">
+        SELECT
+        *
+        from(
+        SELECT
+        sdc.id as "id",
+        sdc.source_ip as "sourceIp",
+        sdc.source_port as "sourcePort",
+        sdc.dest_ip as "destIp",
+        sdc.dest_type as destType,
+        sdc.config_type as "configType",
+        sdc.start_state as "startState",
+        sdc.dest_ip_name as "destIpName",
+        sdc.task_type as "taskType",
+        sdc.gether_code "getherCode",
+        sdc.dest_type "destType",
+        sdc.dest_mac as "destMac",
+        sdc.location,
+        CASE
+        sdc.start_state
+        WHEN '1' THEN
+        1
+        ELSE 0
+        END startStateTemp,
+        et."runState",
+        -- 设置运行状态排序值降序：1中断、2劣化、3正常、4未知
+        CASE
+        et."runState"
+        WHEN '3' THEN
+        1
+        WHEN '2' THEN
+        2
+        ELSE
+        4-startStateTemp
+        END runStateSort
+        FROM
+        (
+        select sdc.*,sdc.link_num as urlNum
+        from sys_dial_config sdc
+        where
+        sdc.parent_Id = 0 and sdc.is_paisheng != 1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and sdc.id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        ) sdc
+        left join
+        -- 查询运行状态 开始
+        (SELECT
+        biz_data_id AS "taskId",
+        CASE
+        MIN ("type" )
+        WHEN '1' THEN
+        3
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2 ELSE 0
+        END "runState",
+        max(last_active_time) "lastActiveTime"
+        FROM
+        engine_event
+        WHERE
+        "status" = 1
+        AND data_source IN ( 0, 4 )
+        GROUP BY
+        biz_data_id
+        ) et
+        on et."taskId" = sdc.id
+        )taskData
+    </select>
+
+    <select id="findMonitorTargetSpreadTaskIdByComponentId" resultType="Integer">
+        select
+        task_id taskId
+        from dashboard_monitor_target_spread_task
+        where
+             dashboard_component_id = #{dashboardComponentId}
+        order by id desc
+    </select>
+
+    <delete id="deleteDashboardMonitorTargetSpreadTaskByDashboardComponentId">
+    delete from dashboard_monitor_target_spread_task WHERE dashboard_component_id = #{dashboardComponentId}
+    </delete>
+
+    <select id="findByDashboardComponentIdAndUserId" resultType="Integer">
+        select
+        task_id taskId
+        from dashboard_component_coordinate
+        where
+             task_id != 0
+             and dashboard_component_id = #{dashboardComponentId}
+    </select>
+
+    <delete id="deleteCoordinateByComponentIdAndUserIdAndTaskIds">
+        delete
+        from
+        dashboard_component_coordinate
+        WHERE
+        dashboard_component_id = #{dashboardComponentId}
+        and task_id in
+        <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+            #{taskId}
+        </foreach>
+
+    </delete>
+
+    <insert id="batchInsertDashboardMonitorTargetSpreadTasks" parameterType="list">
+        INSERT INTO
+        "dashboard_monitor_target_spread_task"
+        ( "dashboard_component_id", "task_id", "create_time")
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.dashboardComponentId},#{item.taskId},#{item.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <select id="findPathTopoNameByIds" resultType="com.wdkj.plugs.model.vo.VDashboardComponentTopoInfo">
+        select
+        "id",
+        "topology_name" as name
+        from path_topology
+        where
+        id in
+        <foreach collection="topoIds" item="topoId" index="" open="(" separator="," close=")">
+            #{topoId}
+        </foreach>
+    </select>
+
+
+    <delete id="deleteComponentTaskGroupByComponentId">
+    delete from dashboard_component_task_group WHERE dashboard_component_id = #{dashboardComponentId}
+    </delete>
+    <insert id="batchInsertComponentTaskGroup" parameterType="list">
+        INSERT INTO
+        "dashboard_component_task_group"
+        ( "dashboard_component_id", "group_id", "dashboard_view_id","create_time")
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.dashboardComponentId},#{item.groupId},#{item.dashboardViewId},#{item.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteComponentRealAlarmConfigByComponentId">
+    delete from dashboard_component_real_alarm_config WHERE dashboard_component_id = #{dashboardComponentId}
+    </delete>
+
+    <insert id="batchInsertComponentRealAlarmConfig" parameterType="list">
+        INSERT INTO
+        "dashboard_component_real_alarm_config"
+        ( "dashboard_component_id", "show_type",
+        "type","maintain_level_one","maintain_level_two","maintain_level_three","alarm_type_broken","alarm_type_delay",
+        "alarm_type_pack_loss","alarm_recover_status","alarm_no_recover_status","show_recently_alarm_num",
+        "alarm_type_special_congestion","alarm_type_port_congestion","alarm_type_gether_offline","alarm_type_port_monitoring"
+        )
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.dashboardComponentId},#{item.showType},#{item.type},#{item.maintainLevelOne},#{item.maintainLevelTwo},#{item.maintainLevelThree},
+            #{item.alarmTypeBroken},#{item.alarmTypeDelay},#{item.alarmTypePackLoss},#{item.alarmRecoverStatus},#{item.alarmNoRecoverStatus},
+            #{item.showRecentlyAlarmNum},
+            #{item.alarmTypeSpecialCongestion},#{item.alarmTypePortCongestion},#{item.alarmTypeGetherOffline},#{item.alarmTypePortMonitoring}
+            )
+        </foreach>
+    </insert>
+
+    <select id="findComponentTaskGroupVoByComponentId"
+            resultType="com.wdkj.plugs.model.vo.DashboardComponentTaskGroupVo">
+        select
+        id,
+        dashboard_component_id as dashboardComponentId,
+        group_id as groupId,
+        dashboard_view_id as dashboardViewId
+        from dashboard_component_task_group
+        where
+        dashboard_component_id =#{componentId}
+    </select>
+
+    <select id="findComponentRealAlarmConfigByComponentId" resultMap="DashboardComponentRealAlarmConfigMap">
+        select
+        *
+        from dashboard_component_real_alarm_config
+        where
+        dashboard_component_id =#{componentId}
+    </select>
+
+
+    <select id="getDashboardComponentRealAlarmConfigListByComponentId" resultMap="DashboardComponentRealAlarmConfigMap">
+        select
+        *
+        from dashboard_component_real_alarm_config
+        where
+        1=1
+        and dashboard_component_id in
+        <foreach collection="componentIds" item="componentId" index="" open="(" separator="," close=")">
+            #{componentId}
+        </foreach>
+    </select>
+
+    <select id="getDashboardComponentTaskGroupListByComponentId" resultMap="DashboardComponentTaskGroupMap">
+
+        select
+        *
+        from dashboard_component_task_group
+        where
+        1=1
+        and dashboard_component_id in
+        <foreach collection="componentIds" item="componentId" index="" open="(" separator="," close=")">
+            #{componentId}
+        </foreach>
+    </select>
+
+    <select id="getListAll" resultMap="BaseResultMap">
+        select
+        *
+        from dashboard_component
+    </select>
+
+
+    <select id="findDashboardComponentByTypeCode" resultType="Integer">
+        select dc.id from dashboard_component dc where type_code=#{typeCode}
+    </select>
+
+    <select id="findOnlineStatusUser" resultType="com.wdkj.plugs.core.model.po.User">
+        select
+		su.id,
+		su.user_name as userName,
+		su.status,
+		su.org_id as orgId,
+		su.login_err_count as loginErrCount,
+		su.login_err_time as loginErrTime,
+		su.sex,
+		su.tel,
+		su.mail,
+		su.name,
+		su.description,
+		su.creator_id as creatorId,
+		su.pwd_overtime as pwdOvertime,
+		su.pwd_update_time as pwdUpdateTime,
+		su.online_status as onlineStatus,
+		su.audit_status as auditStatus
+		from sys_user su
+		where
+		1=1
+		and su.online_status = 1
+    </select>
+
+
+</mapper>

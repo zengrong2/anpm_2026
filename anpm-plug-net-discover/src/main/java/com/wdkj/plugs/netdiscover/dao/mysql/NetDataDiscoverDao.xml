@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.netdiscover.dao.mysql.NetDataDiscoverDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.NetDataDiscover">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="rule_id" jdbcType="INTEGER" property="ruleId"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="ip" jdbcType="VARCHAR" property="ip"/>
+        <result column="gather_code" jdbcType="VARCHAR" property="getherCode"/>
+        <result column="protocol" jdbcType="BIGINT" property="protocol"/>
+        <result column="port" jdbcType="BIGINT" property="port"/>
+        <result column="device_type" jdbcType="VARCHAR" property="deviceType"/>
+        <result column="group_id" jdbcType="VARCHAR" property="groupId"/>
+        <result column="maintain_level" jdbcType="BIGINT" property="maintainLevel"/>
+        <result column="start_date" jdbcType="INTEGER" property="startDate"/>
+        <result column="end_date" jdbcType="INTEGER" property="endDate"/>
+        <result column="task_code" jdbcType="VARCHAR" property="taskCode"/>
+        <result column="repeat_week" jdbcType="VARCHAR" property="repeatWeek"/>
+        <result column="time_slot" jdbcType="VARCHAR" property="timeSlot"/>
+        <result column="creator_id" jdbcType="INTEGER" property="creatorId"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="fail_info" jdbcType="VARCHAR" property="failInfo"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+    id, rule_id, org_id, ip, gather_code, protocol, port, device_type, group_id, maintain_level,
+    start_date, end_date, task_code, repeat_week, time_slot, creator_id, create_time, 
+    fail_info
+  </sql>
+    <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.NetDataDiscoverQuery"
+            resultType="com.wdkj.plugs.model.to.NetDataDiscoverResult">
+        select
+        d.id,
+        d.ip,
+        g."name" as getherName,
+        (SELECT string_agg(t.name,',') FROM group_info t where t.id = any (string_to_array (d.group_id,',')) )AS
+        groupName,
+        (SELECT lable FROM sys_data_table where "key" = 'maintainLevel' and "value" = d.maintain_level) as maintainName,
+        d.maintain_level maintainLevel,
+        r."name",
+        d.rule_id as ruleId,
+        d.protocol,
+        d.fail_info failInfo,
+        d.dest_port as port,
+        d.create_time as createTime,
+        d.task_code as taskCode,
+        <if test="languageEnum == 2">
+            (SELECT string_agg(slc.value,',') FROM device_type t
+             left join sys_language_config slc on slc.key = t.fn_key
+             where  d.device_type= t."id"
+            ) AS deviceName,
+        </if>
+        <if test="languageEnum != 2">
+            (SELECT string_agg(t.name,',') FROM device_type t where d.device_type= t."id"
+            ) AS deviceName,
+        </if>
+        d.last_device_ip lastDeviceIp,
+        d.org_id orgId,
+        s.org_name orgName,
+        d.group_id groupId,
+        d.show_ip showIp,
+        d.show_last_device_ip showLastDeviceIp,
+        d.latest_changes latestChanges
+        from net_data_discover d
+        left join net_rule_discover r on r.id = d.rule_id
+        left join group_info gr on gr.id = d.group_id
+        left join sys_org s on d.org_id = s.id
+        left join sys_gether g on g."code" = d.gather_code
+        <where>
+            <if test="discover.startDate != null and discover.startDate != ''">
+                <![CDATA[ AND #{discover.startDate} <= to_char( d.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+                <![CDATA[ AND #{discover.endDate} >= to_char( d.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+            </if>
+            <if test="discover.orgIdList != null and discover.orgIdList.size() &gt; 0">
+                and d."org_id" in
+                <foreach close=")" collection="discover.orgIdList" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="discover.ruleId != null and discover.ruleId != ''">
+                AND d.rule_id = #{discover.ruleId}
+            </if>
+            <!--<if test="discover.taskCode == 1">
+                AND d.task_code is not null
+            </if>-->
+            <if test="discover.taskCode != null and discover.taskCode != ''">
+                <if test="discover.taskCode == 1">
+                    AND d.task_code is not null
+                </if>
+                <if test="discover.taskCode == 0">
+                    AND d.task_code is null
+                </if>
+            </if>
+            <if test="discover.identifyStatus != null">
+                <if test="discover.identifyStatus == 1">
+                    AND d.device_type is not null and d.device_type > 0
+                </if>
+                <if test="discover.identifyStatus == 0">
+                    AND (d.device_type is null or (d.device_type is not null and d.device_type = 0))
+                </if>
+            </if>
+            <if test="discover.changeStatus != null">
+                <if test="discover.changeStatus == 1">
+                    AND d.whether_changes = 1
+                </if>
+                <if test="discover.changeStatus == 0">
+                    AND d.whether_changes = 0
+                </if>
+            </if>
+            <if test="discover.deviceType != null and discover.deviceType != ''">
+                <!--AND d.device_type like CONCAT('%',#{discover.deviceType},'%')-->
+                AND d.device_type = #{discover.deviceType}
+            </if>
+            <if test="discover.keyword != null and discover.keyword != ''">
+                and (
+                d.ip like CONCAT('%',#{discover.keyword},'%')
+                or g.name like CONCAT('%',#{discover.keyword},'%')
+                )
+            </if>
+            <if test="creatorId != null and creatorId != ''">
+                and d.creator_id = #{creatorId}
+            </if>
+        </where>
+    </select>
+
+    <select id="findNetDataDiscoverResultList" parameterType="com.wdkj.plugs.model.bo.NetDataDiscoverQuery"
+            resultType="com.wdkj.plugs.model.to.NetDataDiscoverResult">
+        select
+        d.id,
+        d.ip,
+        g."name" as getherName,
+        (SELECT string_agg(t.name,',') FROM group_info t where t.id = any (string_to_array (d.group_id,',')) )AS
+        groupName,
+        (SELECT lable FROM sys_data_table where "key" = 'maintainLevel' and "value" = d.maintain_level) as maintainName,
+        d.maintain_level maintainLevel,
+        r."name",
+        d.rule_id as ruleId,
+        d.protocol,
+        d.fail_info failInfo,
+        d.dest_port as port,
+        d.create_time as createTime,
+        d.task_code as taskCode,
+        <if test="languageEnum == 2">
+            (SELECT string_agg(slc.value,',') FROM device_type t
+            left join sys_language_config slc on slc.key = t.fn_key
+            where  d.device_type= t."id"
+            ) AS deviceName,
+        </if>
+        <if test="languageEnum != 2">
+            (SELECT string_agg(t.name,',') FROM device_type t where d.device_type= t."id"
+            ) AS deviceName,
+        </if>
+        d.last_device_ip lastDeviceIp,
+        d.org_id orgId,
+        s.org_name orgName,
+        d.group_id groupId,
+        d.show_ip showIp,
+        d.show_last_device_ip showLastDeviceIp,
+        d.latest_changes latestChanges
+        from net_data_discover d
+        left join net_rule_discover r on r.id = d.rule_id
+        left join group_info gr on gr.id = d.group_id
+        left join sys_org s on d.org_id = s.id
+        left join sys_gether g on g."code" = d.gather_code
+        <where>
+            <if test="discover.startDate != null and discover.startDate != ''">
+                <![CDATA[ AND #{discover.startDate} <= to_char( d.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+                <![CDATA[ AND #{discover.endDate} >= to_char( d.create_time,'YYYY-MM-DD HH24:MI:SS') ]]>
+            </if>
+            <if test="discover.orgIdList != null and discover.orgIdList.size() &gt; 0">
+                and d."org_id" in
+                <foreach close=")" collection="discover.orgIdList" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="discover.ruleId != null and discover.ruleId != ''">
+                AND d.rule_id = #{discover.ruleId}
+            </if>
+            <if test="discover.taskCode != null and discover.taskCode != ''">
+                <if test="discover.taskCode == 1">
+                    AND d.task_code is not null
+                </if>
+                <if test="discover.taskCode == 0">
+                    AND d.task_code is null
+                </if>
+            </if>
+            <if test="discover.identifyStatus != null">
+                <if test="discover.identifyStatus == 1">
+                    AND d.device_type is not null and d.device_type > 0
+                </if>
+                <if test="discover.identifyStatus == 0">
+                    AND (d.device_type is null or (d.device_type is not null and d.device_type = 0))
+                </if>
+            </if>
+            <if test="discover.changeStatus != null">
+                <if test="discover.changeStatus == 1">
+                    AND d.whether_changes = 1
+                </if>
+                <if test="discover.changeStatus == 0">
+                    AND d.whether_changes = 0
+                </if>
+            </if>
+
+            <if test="discover.deviceType != null and discover.deviceType != ''">
+                AND d.device_type like CONCAT('%',#{discover.deviceType},'%')
+            </if>
+            <if test="discover.keyword != null and discover.keyword != ''">
+                and (
+                d.ip like CONCAT('%',#{discover.keyword},'%')
+                or g.name like CONCAT('%',#{discover.keyword},'%')
+                )
+            </if>
+            <if test="creatorId != null and creatorId != ''">
+                and d.creator_id = #{creatorId}
+            </if>
+        </where>
+    </select>
+    <!-- 根据id查询数据是否存在 -->
+    <select id="queryInfoById" parameterType="java.lang.Integer" resultType="com.wdkj.plugs.model.po.NetDataDiscover">
+    select
+      id,
+      ip,
+      gather_code getherCode,
+      protocol,
+      dest_port destPort,
+      source_port sourcePort,
+      org_id orgId,
+      device_type deviceType,
+      task_code taskCode,
+      last_device_ip lastDeviceIp,
+      rule_id ruleId
+    from net_data_discover
+    where id = #{id}
+  </select>
+    <!-- 根据id查询数据 -->
+    <select id="queryDataById" parameterType="java.lang.Integer" resultType="java.util.Map">
+    select
+	    d.id,
+        d.ip,
+        gi.name as "groupName",
+        d.maintain_level as "maintainLevel",
+        r."name",
+        d.protocol,
+        d.dest_port as port,
+        to_char(d.create_time, 'YYYY-MM-DD HH24:MI:SS')as "createTime",
+        d.task_code as "taskCode",
+        d.device_type as "deviceType",
+        d.show_ip as "showIp"
+    from net_data_discover d
+    left join net_rule_discover r on r.id = d.rule_id
+    left join group_info gi on gi.id = d.group_id
+    where d.id = #{id}
+  </select>
+
+
+    <select id="findById" resultMap="BaseResultMap">
+        select *  from net_data_discover  where id = #{id}
+    </select>
+
+    <!--根据code查询ip-->
+    <select id="getIpByCode" parameterType="java.lang.String" resultType="java.lang.String">
+    select
+      ip
+    from sys_gether
+    where code = #{code} limit 1
+</select>
+    <!-- 发现规则下拉查询 -->
+    <select id="queryRuleDiscover" resultType="com.wdkj.plugs.model.to.NetDataDiscoverResult">
+        select
+        string_agg(DISTINCT r.name,',') "name",
+        r.id as "ruleId"
+        from net_rule_discover r
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+        <where>
+         r.org_id in
+         <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+         #{item}
+         </foreach>
+        </where>
+        </if>
+        GROUP BY r.id
+    </select>
+    <!-- 根据id删除数据 -->
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete from net_data_discover
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.NetDataDiscover">
+        update net_data_discover
+        <set>
+            <if test="ruleId != null">
+                rule_id = #{ruleId,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="ip != null">
+                ip = #{ip,jdbcType=VARCHAR},
+            </if>
+            <if test="getherCode != null">
+                gather_code = #{getherCode,jdbcType=VARCHAR},
+            </if>
+            <if test="protocol != null">
+                protocol = #{protocol,jdbcType=BIGINT},
+            </if>
+            <if test="destPort != null">
+                dest_port = #{destPort,jdbcType=BIGINT},
+            </if>
+            <if test="sourcePort != null">
+                source_port = #{sourcePort,jdbcType=BIGINT},
+            </if>
+            <if test="deviceType != null">
+                device_type = #{deviceType,jdbcType=VARCHAR},
+            </if>
+            <if test="groupId != null">
+                group_id = #{groupId,jdbcType=VARCHAR},
+            </if>
+            <if test="maintainLevel != null">
+                maintain_level = #{maintainLevel,jdbcType=BIGINT},
+            </if>
+            <if test="startDate != null">
+                start_date = #{startDate,jdbcType=INTEGER},
+            </if>
+            <if test="endDate != null">
+                end_date = #{endDate,jdbcType=INTEGER},
+            </if>
+            <if test="taskCode != null">
+                task_code = #{taskCode,jdbcType=VARCHAR},
+            </if>
+            <if test="repeatWeek != null">
+                repeat_week = #{repeatWeek,jdbcType=VARCHAR},
+            </if>
+            <if test="timeSlot != null">
+                time_slot = #{timeSlot,jdbcType=VARCHAR},
+            </if>
+            <if test="creatorId != null">
+                creator_id = #{creatorId,jdbcType=INTEGER},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="failInfo != null">
+                fail_info = #{failInfo,jdbcType=VARCHAR},
+            </if>
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <select id="getCodeTableListByKey" parameterType="java.lang.String"
+            resultType="com.wdkj.plugs.core.model.po.DataTable">
+    select
+    "key",
+     lable,
+     "value"
+    from sys_data_table
+    where "key" = #{key,jdbcType=VARCHAR}
+  </select>
+
+    <!--<select id="getEnterpriseTaskCountById" resultType="map">
+          SELECT
+          s.task_count taskCount,
+          IF(task_use IS NULL ,0,task_use)taskUseCount
+          FROM
+          sys_org s
+          LEFT JOIN (SELECT COUNT(DISTINCT(dest_ip))task_use,org_id FROM
+          ( SELECT sdc.dest_ip,sdc.org_id FROM sys_dial_config sdc WHERE sdc.parent_Id = 0 AND sdc.is_paisheng = 0
+          UNION
+          SELECT sdi.dev_ip dest_ip,sdi.org_id FROM snmp_dev_info sdi WHERE sdi.del_flag = 0  )a GROUP BY org_id)l ON
+          s.id = l.org_id
+          WHERE s.is_delete=0
+           AND s.tree_level=4
+           and s.id=#{orgId}
+           limit 1
+      </select>-->
+
+    <select id="getSysDialConfigByTaskCode" resultType="map">
+            SELECT id,task_num taskNum,dest_type destType
+            FROM sys_dial_config
+            WHERE task_num = #{taskCode}
+            and org_id = #{orgId}
+            limit 1
+        </select>
+
+    <update id="updateSysDialConfigByIdAndDeviceType">
+        UPDATE sys_dial_config
+        SET
+            dest_type = #{destType}
+        WHERE id = #{id}
+    </update>
+    <select id="getCodeTableListByParentType" resultType="com.wdkj.plugs.core.model.po.CodeTable">
+        select * FROM sys_code_table WHERE parent_type=#{parentType}
+    </select>
+    <select id="findGroupById" resultType="com.wdkj.plugs.model.po.Group">
+        select
+         id, "name", remarks,
+         delete_flag as "deleteFlag",
+          create_time as "createTime",
+           org_id as "orgId",
+           creator_id as "creatorId"
+        from group_info
+        where id = #{groupId}
+        and delete_flag = 0
+    </select>
+
+    <select id="getNetRuleDiscoverById" parameterType="java.lang.Integer" resultType="com.wdkj.plugs.model.po.NetRuleDiscover">
+    select
+      r.id,
+      r."name",
+      r.gether_code as getherCode,
+      r.start_ip as startIp,
+      r.end_ip as endIp,
+      r."describe",
+      r.dynamic_ip as dynamicIp
+    from net_rule_discover r
+    where id = #{ruleId}
+  </select>
+
+
+    <!--  新增  -->
+    <insert id="insertNetDeviceType" parameterType="com.wdkj.plugs.model.po.device.DeviceType" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+        insert into device_type ( "name",remarks,show_code ) values ( #{record.name},#{record.remarks},#{record.showCode})
+    </insert>
+
+    <select id="findNetDataDiscoverChangesRecordByIds" resultType="com.wdkj.plugs.model.po.NetDataDiscoverChangesRecord">
+        select
+        nddcr.id,
+        nddcr.net_data_discover_id as netDataDiscoverId,
+        nddcr.change_content as changeContent,
+        nddcr.change_type as changeType
+        from net_data_discover_changes_record nddcr
+        where nddcr.del_flag=0
+        <if test="ids != null and ids.size() &gt; 0">
+            and nddcr.net_data_discover_id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        AND nddcr.discover_time = (
+        SELECT
+        MAX(discover_time)
+        FROM net_data_discover_changes_record
+        WHERE
+        net_data_discover_id = nddcr.net_data_discover_id
+        GROUP BY
+        net_data_discover_id
+        )
+
+    </select>
+
+    <select id="discoverChangesRecordList" resultType="com.wdkj.plugs.model.po.NetDataDiscoverChangesRecord">
+        SELECT
+        nddcr.id,
+        nddcr.net_data_discover_id AS netDataDiscoverId,
+        nddcr.discover_time AS discoverTime,
+        nddcr.change_content AS changeContent,
+        nddcr.change_type AS changeType,
+        nddcr.create_time AS createTime
+        FROM
+        net_data_discover_changes_record nddcr
+        WHERE
+        nddcr.del_flag = 0
+        and nddcr.net_data_discover_id=#{netDataDiscoverId}
+        order by nddcr.discover_time desc
+    </select>
+</mapper>

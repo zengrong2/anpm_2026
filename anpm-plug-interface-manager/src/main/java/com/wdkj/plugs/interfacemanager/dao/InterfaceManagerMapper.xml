@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.interfacemanager.dao.InterfaceManagerMapper">
+
+    <resultMap id="resultMap" type="com.wdkj.plugs.model.po.InterfaceManager">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="device_name" property="deviceName" jdbcType="VARCHAR"/>
+        <result column="device_ip" property="deviceIp" jdbcType="VARCHAR"/>
+        <result column="interface_name" property="interfaceName" jdbcType="VARCHAR"/>
+        <result column="interface_status" property="interfaceStatus" jdbcType="VARCHAR"/>
+        <result column="interface_ip" property="interfaceIp" jdbcType="VARCHAR"/>
+        <result column="type" property="type" jdbcType="VARCHAR"/>
+        <result column="in_bandwidth" property="inBandwidth" jdbcType="VARCHAR"/>
+        <result column="out_bandwidth" property="outBandwidth" jdbcType="VARCHAR"/>
+        <result column="probe_id" property="probeId" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="org_id" property="orgId" jdbcType="INTEGER"/>
+        <result column="creator_id" property="creatorId" jdbcType="INTEGER"/>
+        <result column="probeNames" property="probeNames" jdbcType="INTEGER"/>
+        <result column="probeNames" property="probeNames" jdbcType="INTEGER"/>
+
+        <result column="show_device_ip" property="showDeviceIp" jdbcType="VARCHAR"/>
+        <result column="show_interface_ip" property="showInterfaceIp" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="fields">
+        manager.id, manager.device_name, manager.device_ip, manager.interface_name, manager.interface_status,
+        manager.interface_ip,manager.type, manager.in_bandwidth, manager.out_bandwidth, manager.probe_id,
+        manager.status, manager.remarks, manager.org_id, manager.creator_id,manager.show_device_ip,manager.show_interface_ip
+    </sql>
+
+
+    <select id="getList" parameterType="com.wdkj.plugs.model.bo.InterfaceManagerQuery" resultMap="resultMap">
+        select
+        <include refid="fields"/>,gether.name probeNames
+        from
+        interface_manager manager
+        left join
+        (
+        select
+        t.id,
+        string_agg ( T.NAME ,'、' ) NAME
+        from (
+        select t1.id,
+        t2.name
+        from
+        interface_manager t1
+        left join
+        sys_gether t2
+        on
+        t2.code = any (string_to_array(t1.probe_id,','))
+        and
+        t2.type = 1
+        where
+        t1.del_flag = 0
+        ) t
+        group by t.id
+        ) gether on gether.id = manager.id
+        where
+        manager.del_flag = 0
+        <if test="query.probeId != null and query.probeId != ''">
+            and manager.probe_id like concat('%',#{query.probeId},'%')
+        </if>
+        <if test="query.status != null and query.status != ''">
+            and manager.status = #{query.status}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND manager.org_id IN
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.keyFiled != null and query.keyFiled != ''">
+            and (
+            manager.device_name like concat('%',#{query.keyFiled},'%')
+            or manager.show_device_ip like concat('%',#{query.keyFiled},'%')
+            or manager.interface_name like concat('%',#{query.keyFiled},'%')
+            or manager.show_interface_ip like concat('%',#{query.keyFiled},'%')
+            )
+        </if>
+        order by manager.create_time desc
+    </select>
+
+    <select id="getAllList" parameterType="com.wdkj.plugs.model.bo.InterfaceManagerQuery" resultMap="resultMap">
+        select
+        <include refid="fields"/>,gether.name probeNames
+        from
+        interface_manager manager
+        left join
+        (
+        select
+        t.id,
+        string_agg(t.name ,'、') name
+        from (
+        select t1.id,
+        t2.name
+        from
+        interface_manager t1
+        left join
+        sys_gether t2
+        on
+        t2.code = any (string_to_array(t1.probe_id,','))
+        and
+        t2.type = 1
+        where
+        t1.del_flag = 0
+        ) t
+        group by t.id
+        ) gether on gether.id = manager.id
+        where
+        manager.del_flag = 0
+        <if test="orgIds!=null">
+            and manager.org_id in(
+            <foreach collection="orgIds" item="orgId" separator=",">#{orgId}
+            </foreach>
+            )
+        </if>
+        <if test="query.probeId != null and query.probeId != ''">
+            and manager.probe_id like concat('%',#{query.probeId},'%')
+        </if>
+        <if test="query.status != null and query.status != ''">
+            and manager.status = #{query.status}
+        </if>
+        <if test="query.keyFiled != null and query.keyFiled != ''">
+            and (
+            manager.device_name like concat('%',#{query.keyFiled},'%')
+            or manager.show_device_ip like concat('%',#{query.keyFiled},'%')
+            or manager.interface_name like concat('%',#{query.keyFiled},'%')
+            or manager.show_interface_ip like concat('%',#{query.keyFiled},'%')
+            )
+        </if>
+        order by manager.create_time desc
+    </select>
+
+    <insert id="addInterface" parameterType="com.wdkj.plugs.model.po.InterfaceManager" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into
+            interface_manager
+        (
+            device_name,
+            device_ip,
+            interface_name,
+            interface_status,
+            interface_ip,
+            type,
+            in_bandwidth,
+            out_bandwidth,
+            probe_id,
+            status,
+            remarks,
+            org_id,
+            creator_id,
+            create_time,
+            del_flag,
+            show_device_ip,
+            show_interface_ip
+        )
+        values (
+            #{deviceName},
+            #{deviceIp},
+            #{interfaceName},
+            #{interfaceStatus},
+            #{interfaceIp},
+            #{type},
+            #{inBandwidth},
+            #{outBandwidth},
+            #{probeId},
+            #{status},
+            #{remarks},
+            #{orgId},
+            #{creatorId},
+            #{createTime},
+            #{deleteFlag},
+            #{showDeviceIp},
+            #{showInterfaceIp}
+        )
+    </insert>
+
+    <select id="checkRepeat" resultType="java.lang.Integer">
+        select
+        count(*)
+        from
+        interface_manager
+        where
+        del_flag = 0
+        and
+        interface_ip = #{interfaceIp}
+        and
+        #{probeId} = any (string_to_array(probe_id,','))
+        <if test="id != null and id != ''">
+            and id &lt;&gt; #{id}
+        </if>
+        <if test="orgId != null and orgId != ''">
+            and org_id = #{orgId}
+        </if>
+    </select>
+
+
+    <update id="updateInterface">
+        update
+            interface_manager
+        set
+            device_name = #{deviceName},
+            device_ip = #{deviceIp},
+            interface_name = #{interfaceName},
+            interface_status = #{interfaceStatus},
+            interface_ip = #{interfaceIp},
+            type = #{type},
+            in_bandwidth = #{inBandwidth},
+            out_bandwidth = #{outBandwidth},
+            probe_id = #{probeId},
+            show_device_ip = #{showDeviceIp},
+            show_interface_ip = #{showInterfaceIp}
+        where
+            id = #{id}
+    </update>
+
+    <update id="deleteInterface">
+        update
+        interface_manager
+        set
+        del_flag = 1
+        where
+        id in
+        <foreach collection="ids" item="id" index="index"
+                 open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="startUseInterface">
+        update
+        interface_manager
+        set
+        status = '1'
+        where
+        id in
+        <foreach collection="ids" item="id" index="index"
+                 open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="stoptUseInterface">
+        update
+        interface_manager
+        set
+        status = '0'
+        where
+        id in
+        <foreach collection="ids" item="id" index="index"
+                 open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </update>
+
+
+    <select id="getById" resultMap="resultMap">
+        select
+        <include refid="fields"/>
+        from
+        interface_manager manager
+        where manager.id = #{id}
+    </select>
+    <select id="findSysGether" resultType="com.wdkj.plugs.model.po.SysGether">
+        select
+        id, code, name, ip, status, org_id as "orgId", type, remarks,fn_key as "fnKey", create_time as "createTime"
+        from sys_gether
+    </select>
+    <select id="verifyUnique" resultType="Integer">
+        SELECT count(*) FROM interface_manager where
+        interface_ip = #{interfaceIp} AND del_flag= 0 and
+        (
+        <foreach collection="probeIds" item="probeId" index="index">
+            #{probeId} = any(string_to_array(probe_id, ','))
+            <if test="probeIds.length - 1 > index">
+                or
+            </if>
+        </foreach>
+        )
+        <if test="id != null">
+            AND id != #{id}
+        </if>
+
+    </select>
+</mapper>

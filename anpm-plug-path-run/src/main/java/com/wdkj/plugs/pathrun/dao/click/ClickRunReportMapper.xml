@@ -1,0 +1,749 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathrun.dao.click.IClickRunReportDao">
+
+    <!--查询拨测任务中断数-->
+    <select id="getLinkBroNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="Integer">
+        SELECT
+        <choose>
+            <when test="param.linkType == 1 ">COUNT(DISTINCT t.link_id) faultCount</when>
+            <otherwise>COUNT(DISTINCT t.biz_data_id) faultCount</otherwise>
+        </choose>
+        FROM link_event_data_sublist t
+        WHERE
+        (t.data_source = 0 or t.data_source = 4)
+        <if test="eventType != null and eventType==1 ">
+            and t.event_type = 1
+        </if>
+        <if test="eventType != null and eventType!=1 ">
+            and (t.event_type =2 or t.event_type =3)
+        </if>
+        <if test="param.type!=1">
+            and t.is_fault = 1
+        </if>
+        <if test="param.orgIds != null and param.orgIds.size() > 0">
+            AND t.org_id IN
+            <foreach collection="param.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="param.startTime != null and param.startTime!=''">
+            <![CDATA[ AND t.report_end_ts > toUnixTimestamp(#{param.startTime}) ]]>
+        </if>
+        <if test="param.endTime != null and param.endTime!=''">
+            <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{param.endTime}) ]]>
+        </if>
+        <if test="param.taskIds != null and param.taskIds.size() > 0">
+            AND t.biz_data_id IN
+            <foreach collection="param.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            <choose>
+                <when test="param.linkType == 1 ">AND t.link_id IN</when>
+                <otherwise>AND t.biz_data_id IN</otherwise>
+            </choose>
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <!--查询拨测中断数-->
+    <select id="getBroNumByOrg" resultType="Integer">
+        SELECT
+        <choose>
+            <when test="param.linkType == 1 ">COUNT(DISTINCT t.link_id) faultCount</when>
+            <otherwise>COUNT(DISTINCT t.biz_data_id) faultCount</otherwise>
+        </choose>
+        FROM link_event_data t
+        WHERE
+        (t.data_source = 0 or t.data_source = 4)
+        <choose>
+            <when test="param.type == 1 ">and ( t.broken_fault_time==0 and t.degradation_fault_time==0 )</when>
+            <otherwise>and ( t.broken_fault_time!=0 or t.degradation_fault_time!=0 )</otherwise>
+        </choose>
+            and t.event_type = #{eventType}
+        <if test="param.startTime != null and param.startTime!=''">
+            <![CDATA[ AND t.report_end_ts > toUnixTimestamp(#{param.startTime}) ]]>
+        </if>
+        <if test="param.endTime != null and param.endTime!=''">
+            <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{param.endTime}) ]]>
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            <choose>
+                <when test="param.linkType == 1 ">and t.link_id in</when>
+                <otherwise>and t.biz_data_id in</otherwise>
+            </choose>
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getLossAndDelay" resultType="map">
+        select
+        if(sum(delay_count)>0,round(sum(IF(sum_delay&lt;0,0,sum_delay))/sum(delay_count),2),NULL) as delay,
+        sum(run_time) runTime,
+        if(sum(lose_count)>0,round(sum(IF(sum_lose&lt;0,0,sum_lose))/sum(lose_count),2),NULL) loss
+        from extract_path_data
+        <where>
+            <if test="param.startTime != null and param.startTime!=''">
+                <![CDATA[ AND create_ts > toUnixTimestamp(#{param.startTime}) ]]>
+            </if>
+            <if test="param.orgIds != null and param.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="param.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="param.taskIds != null and param.taskIds.size() > 0">
+                AND task_id IN
+                <foreach collection="param.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="param.endTime != null and param.endTime!=''">
+                <![CDATA[ AND create_ts <= toUnixTimestamp(#{param.endTime}) ]]>
+            </if>
+            <if test="ids != null and ids.size() > 0">
+                <choose>
+                    <when test="param.linkType == 1 ">AND link_id IN</when>
+                    <otherwise>AND task_id IN</otherwise>
+                </choose>
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <!--查询运行报告概述链路数据-->
+    <select id="getLinkOverview" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VOverviewResult">
+        SELECT
+        broken_fault_time as brokenTime,
+        degradation_fault_time as degradationTime,
+        broken_fault_time+degradation_fault_time faultLongTime,
+        (broNums+degrNums) cumulativeNum,
+        broNums,
+        degrNums,
+        ROUND((broken_fault_time+degradation_fault_time)/(broNums+degrNums)) avgFaultLongTime
+        FROM (
+    select
+        sum(b.broken_time) broken_fault_time,
+        sum(b.degradation_time) degradation_fault_time,
+        sum(c.broNums) broNums,
+        sum(c.degrNums) degrNums
+      from (
+        select
+            <choose>
+                <when test="param.linkType == 1 ">t.link_id,</when>
+                <otherwise>t.biz_data_id,</otherwise>
+            </choose>
+               COUNT(DISTINCT if(t.event_type == 1, t.event_id,null)) as broNums,
+               COUNT(DISTINCT if(t.event_type == 2, t.event_id,null)) + COUNT(DISTINCT if(t.event_type == 3, t.event_id,null))  degrNums
+        from link_event_data_sublist t
+        <where>
+         (t.data_source = 0
+            or t.data_source = 4)
+            <if test="param.startTime != null and param.startTime!=''">
+                <![CDATA[ AND t.report_end_ts > toUnixTimestamp(#{param.startTime}) ]]>
+            </if>
+            <if test="param.endTime != null and param.endTime!=''">
+                <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{param.endTime}) ]]>
+            </if>
+            <if test="param.type != 1">
+                and t.is_fault = 1
+            </if>
+<!--             <if test="param.orgIds != null and param.orgIds.size() > 0"> -->
+<!--                 and t.org_id in -->
+<!--                 <foreach collection="param.orgIds" item="item" index="" open="(" separator="," close=")"> -->
+<!--                     #{item} -->
+<!--                 </foreach> -->
+<!--             </if> -->
+            <if test="param.taskIds != null and param.taskIds.size() > 0">
+                AND t.biz_data_id IN
+                <foreach collection="param.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="ids != null and ids.size() > 0">
+                <choose>
+                    <when test="param.linkType == 1 ">AND t.link_id IN</when>
+                    <otherwise>AND t.biz_data_id IN</otherwise>
+                </choose>
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        group by
+        <choose>
+            <when test="param.linkType == 1 ">t.link_id</when>
+            <otherwise>t.biz_data_id</otherwise>
+        </choose>
+        ) c
+        left join  (
+        select
+        <choose>
+            <when test="param.linkType == 1 ">t.link_id,</when>
+            <otherwise>t.biz_data_id,</otherwise>
+        </choose>
+        <choose>
+            <when test="param.type == 1 ">
+                sum(t.broken_event_time) broken_time,
+                sum(t.degradation_event_time) degradation_time
+            </when>
+            <otherwise>
+                sum(t.broken_fault_time) broken_time,
+                sum(t.degradation_fault_time) degradation_time
+            </otherwise>
+        </choose>
+        from link_event_data t
+        <where>
+            (t.data_source = 0 or t.data_source = 4)
+            <if test="param.startTime != null and param.startTime!=''">
+                <![CDATA[ AND t.report_end_ts > toUnixTimestamp(#{param.startTime}) ]]>
+            </if>
+            <if test="param.endTime != null and param.endTime!=''">
+                <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{param.endTime}) ]]>
+            </if>
+        </where>
+        group by
+        <choose>
+            <when test="param.linkType == 1 ">t.link_id</when>
+            <otherwise>t.biz_data_id</otherwise>
+        </choose>
+        ) b on
+        <choose>
+            <when test="param.linkType == 1 ">c.link_id = b.link_id</when>
+            <otherwise>c.biz_data_id = b.biz_data_id</otherwise>
+        </choose>
+        )
+
+    </select>
+
+    <select id="getrunBrokenAndDegradTaskTop" resultType="com.wdkj.plugs.model.vo.VReportBrokenResult">
+        select * from (
+        select
+        l.biz_data_id as taskId,
+        <choose> <when test="eventType== 1">l.broken_time</when> <otherwise>l.degradation_time</otherwise> </choose> as faultLongTime,
+        ds.faultCount as faultCount,
+        <choose>
+            <when test="eventType== 1 "> ROUND(((d.run_time- l.broken_time)/d.run_time)*100,2) as useRate </when>
+            <otherwise>ROUND(((d.run_time- l.broken_time - l.degradation_time)/d.run_time)*100,2) as goodRate</otherwise>
+        </choose>
+        from (
+        SELECT
+        e.task_id as biz_data_id,
+        sum(e.run_time) as run_time
+        from extract_path_data e
+        WHERE
+        <![CDATA[  e.create_ts > toUnixTimestamp(#{runReportQuery.startTime}) ]]>
+        <![CDATA[ AND e.create_ts <= toUnixTimestamp(#{runReportQuery.endTime}) ]]>
+        <if test="ids != null and ids.size() > 0">
+            AND e.task_id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="runReportQuery.taskIds != null and runReportQuery.taskIds.size() > 0">
+            AND e.task_id IN
+            <foreach collection="runReportQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="runReportQuery.orgIds != null and runReportQuery.orgIds.size() > 0">
+            and e.org_id in
+            <foreach collection="runReportQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by e.task_id
+        ) d
+        left join (
+        SELECT
+        <if test="isFault == 0 ">
+            sum(t.broken_event_time) as broken_time,
+            sum(t.degradation_event_time) as degradation_time,
+        </if>
+        <if test="isFault == 1 ">
+            sum(t.broken_fault_time) as broken_time,
+            sum(t.degradation_fault_time) as degradation_time,
+        </if>
+        t.biz_data_id as biz_data_id
+        FROM
+        link_event_data t
+        WHERE
+        (t.data_source = 0 or t.data_source = 4)
+        <if test="eventType != null and  eventType ==1">
+            and t.event_type =#{eventType}
+        </if>
+        <if test="eventType != null and  eventType !=1">
+            and t.event_type !=1
+        </if>
+        <![CDATA[ AND t.report_end_ts > toUnixTimestamp(#{runReportQuery.startTime}) ]]>
+        <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{runReportQuery.endTime}) ]]>
+        group by
+        t.biz_data_id ) l on d.biz_data_id = l.biz_data_id
+        left join (
+        SELECT
+        COUNT(DISTINCT t.event_id) as faultCount,
+        t.biz_data_id as biz_data_id
+        FROM
+        link_event_data_sublist t
+        WHERE
+        (t.data_source = 0 or t.data_source = 4)
+        <if test="isFault == 1">
+            and t.is_fault = 1
+        </if>
+        <if test="eventType != null and  eventType ==1">
+            and t.event_type =1
+        </if>
+        <if test="eventType != null and  eventType !=1">
+            and t.event_type !=1
+        </if>
+        <![CDATA[ AND t.report_end_ts > toUnixTimestamp(#{runReportQuery.startTime}) ]]>
+        <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{runReportQuery.endTime}) ]]>
+        group by
+        t.biz_data_id ) ds on ds.biz_data_id = l.biz_data_id
+
+        )
+        where
+        <choose>
+            <when test="eventType== 1 ">  <![CDATA[ useRate < 99]]> </when>
+            <otherwise><![CDATA[ goodRate<95]]></otherwise>
+        </choose>
+        <choose>
+            <when test="eventType== 1 ">  order by useRate   </when>
+            <otherwise>order by goodRate </otherwise>
+        </choose>
+        limit 500
+
+    </select>
+
+
+    <select id="findDataByOrgs" resultType="com.wdkj.plugs.model.vo.VOrgTarget" parameterType="com.wdkj.plugs.model.bo.RunReportQuery">
+        select
+        org_id as orgId,
+        brokenDuration as broTimeLong,
+        degradationDuration as degrTimeLong,
+        if(runTime==0,0,ROUND(((runTime- brokenDuration - degradationDuration)/runTime)*100,2)) as goodRate,
+        if(runTime==0,0,ROUND(((runTime- brokenDuration)/runTime)*100,2)) as useRate,
+        brokenCount as brokenCount,
+        degradationCount as degradationCount,
+        taskNum as taskNum,
+        broCount as broCount,
+        degrCount as degrCount,
+        if(brokenCount==0,0,ROUND(brokenDuration/brokenCount)) as brokenavgLong,
+        if(degradationCount==0,0,ROUND(degradationDuration/degradationCount)) as degradationavgLong
+        from (
+        SELECT
+        t.org_id as org_id,
+        any(a.times) as brokenCount,
+        any(e.times) as degradationCount,
+        any(g.times) as taskNum,
+        any(h.times) as broCount,
+        any(j.times) as degrCount,
+        <choose>
+            <when test="type != null and type!=1"> sum(t.broken_fault_time)</when>
+            <otherwise> sum(t.broken_event_time)</otherwise>
+        </choose>  as brokenDuration,
+        <choose>
+            <when test="type != null and type!=1"> sum(t.degradation_fault_time)</when>
+            <otherwise> sum(t.degradation_event_time)</otherwise>
+        </choose> as degradationDuration,
+        sum(f.runTime) as runTime
+        FROM link_event_data t
+        left join (
+        select
+        any(b.id) as id ,
+        COUNT(DISTINCT b.event_id) as  times,
+        b.org_id as org_id
+        from link_event_data_sublist b
+        where (b.data_source = 0 or b.data_source = 4)
+        and b.event_type =1
+        <if test="type != null and type!=1">
+            and b.is_fault = 1
+        </if>
+        <![CDATA[ AND b.report_end_ts > toUnixTimestamp(#{startTime})]]>
+        <![CDATA[ AND b.report_end_ts <= toUnixTimestamp(#{endTime})]]>
+        group by b.org_id
+        ) a on t.id = a.id
+        left join (
+        select
+        any(b.id) as id ,
+        COUNT(DISTINCT b.event_id) as times,
+        b.org_id as org_id
+        from link_event_data_sublist b
+        where (b.data_source = 0 or b.data_source = 4)
+        and (b.event_type =2 or b.event_type =3)
+        <if test="type != null and type!=1">
+            and b.is_fault = 1
+        </if>
+        <![CDATA[ AND b.report_end_ts > toUnixTimestamp(#{startTime})]]>
+        <![CDATA[ AND b.report_end_ts <= toUnixTimestamp(#{endTime})]]>
+        group by b.org_id
+        ) e on t.id = e.id
+
+        left join (
+        select
+        COUNT(DISTINCT b.biz_data_id) as  times,
+        b.org_id as org_id
+        from link_event_data_sublist b
+        where (b.data_source = 0 or b.data_source = 4)
+        <if test="type != null and type!=1">
+            and b.is_fault = 1
+        </if>
+        group by b.org_id
+        ) g on t.org_id = g.org_id
+
+        left join (
+        select
+        COUNT(DISTINCT b.biz_data_id) as  times,
+        b.org_id as org_id
+        from link_event_data_sublist b
+        where (b.data_source = 0 or b.data_source = 4)
+        <if test="type != null and type!=1">
+            and b.is_fault = 1
+        </if>
+        and b.event_type =1
+        group by b.org_id
+        ) h on t.org_id = h.org_id
+        left join (
+        select
+        COUNT(DISTINCT b.biz_data_id) as  times,
+        b.org_id as org_id
+        from link_event_data_sublist b
+        where (b.data_source = 0 or b.data_source = 4)
+        <if test="type != null and type!=1">
+            and b.is_fault = 1
+        </if>
+        and (b.event_type =2 or b.event_type =3)
+        group by b.org_id
+        ) j on t.org_id = j.org_id
+        left join (
+        select
+        lrt.link_id as link_id ,
+        sum(lrt.run_time) as  runTime
+        from link_run_time lrt
+        where  <![CDATA[lrt.report_ts > toUnixTimestamp(#{startTime})]]>
+        <![CDATA[AND lrt.report_ts <= toUnixTimestamp(#{endTime})]]>
+        group by lrt.link_id
+        ) f on t.link_id = f.link_id
+        WHERE
+        (t.data_source = 0 or t.data_source = 4)
+        <![CDATA[ AND t.report_end_ts > toUnixTimestamp(#{startTime})]]>
+        <![CDATA[ AND t.report_end_ts <= toUnixTimestamp(#{endTime})]]>
+        <if test="orgIds !=null and orgIds.size() >0 ">
+            and t.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by t.org_id
+        )
+    </select>
+
+    <!--查询时延丢包趋势-->
+    <select id="getDelayLoss" resultType="map">
+        SELECT
+        if(sum(delay_count)>0,round(sum(IF(sum_delay&lt;0,0,sum_delay))/sum(delay_count),2),NULL) as delay,
+        if(sum(lose_count)>0,round(sum(IF(sum_lose&lt;0,0,sum_lose))/sum(lose_count),2),NULL) as loss,
+        <choose>
+            <when test="param.dateType==3">toInt16(formatDateTime(toDateTime(ae.create_ts-1),'%H'))+1 </when>
+            <otherwise>formatDateTime(toDateTime(ae.create_ts-1),'%Y-%m-%d')  </otherwise>
+        </choose> as date
+        FROM extract_path_data ae
+        <where>
+            <if test="param.startTime!= null and param.startTime != ''">
+                <![CDATA[ AND ae.create_ts > toUnixTimestamp(#{param.startTime})]]>
+            </if>
+            <if test="param.orgIds != null and param.orgIds.size() > 0">
+                AND ae.org_id IN
+                <foreach collection="param.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="param.orgs != null and param.orgs.size() > 0">
+                AND ae.org_id IN
+                <foreach collection="param.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="param.endTime!= null and param.endTime != ''">
+                <![CDATA[ AND ae.create_ts <= toUnixTimestamp(#{param.endTime})]]>
+            </if>
+            <if test="param.taskIds != null and param.taskIds.size() > 0">
+                AND ae.task_id IN
+                <foreach collection="param.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="ids != null and ids.size() > 0">
+                <choose>
+                    <when test="param.linkType == 1 ">AND ae.link_id IN</when>
+                    <otherwise>AND ae.task_id IN</otherwise>
+                </choose>
+                <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        <choose>
+            <when test="param.dateType==3">
+                group by formatDateTime(toDateTime(ae.create_ts-1),'%H')
+                ORDER BY formatDateTime(toDateTime(ae.create_ts-1),'%H') ASC
+            </when>
+            <otherwise>
+                group by formatDateTime(toDateTime(ae.create_ts-1),'%Y-%m-%d')
+                ORDER BY formatDateTime(toDateTime(ae.create_ts-1),'%Y-%m-%d') ASC
+            </otherwise>
+        </choose>
+    </select>
+
+    <!--中断劣化时长及次数-->
+    <select id="getBroDragTimeNumByOrg" resultType="com.wdkj.plugs.model.vo.VOrgTarget">
+        select
+        brokenCount brokenCount,
+        degradationCount degradationCount,
+        brokenDuration broTimeLong,
+        degradationDuration degrTimeLong
+        from(
+        SELECT
+        sum(b.broNums) brokenCount,
+        sum(b.degrNums) degradationCount,
+        <choose>
+            <when test="param.type==1">
+                sum(a.broken_event_time) as brokenDuration,
+                sum(a.degradation_event_time) as degradationDuration
+            </when>
+            <otherwise>
+                sum(a.broken_fault_time) as brokenDuration,
+                sum(a.degradation_fault_time) as degradationDuration
+            </otherwise>
+        </choose>
+        FROM (
+        select
+        COUNT(DISTINCT if(b.event_type == 1, b.event_id,null)) as broNums,
+        COUNT(DISTINCT if(b.event_type == 2, b.event_id,null)) + COUNT(DISTINCT if(b.event_type == 3, b.event_id,null))  degrNums,
+        <if test="param.linkType!=1">
+            b.biz_data_id as biz_data_id
+        </if>
+        <if test="param.linkType==1">
+            b.link_id as link_id
+        </if>
+        from link_event_data_sublist b
+        where
+        (b.data_source = 0
+        or b.data_source = 4)
+        <if test="param.type==2">
+            AND b.is_fault = 1
+        </if>
+        <if test="param.startTime != null and param.startTime!=''">
+            <![CDATA[ AND b.report_end_ts > toUnixTimestamp(#{param.startTime}) ]]>
+        </if>
+        <if test="param.endTime != null and param.endTime!=''">
+            <![CDATA[ AND b.report_end_ts <= toUnixTimestamp(#{param.endTime}) ]]>
+        </if>
+        <if test="param.taskIds != null and param.taskIds.size() > 0">
+            and b.biz_data_id in
+            <foreach collection="param.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            <if test="param.linkType!=1">
+                and b.biz_data_id in
+            </if>
+            <if test="param.linkType==1">
+                and b.link_id in
+            </if>
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by
+        <if test="param.linkType!=1">
+            b.biz_data_id
+        </if>
+        <if test="param.linkType==1">
+            b.link_id
+        </if>
+        ) b
+        left join (
+        select
+        sum(b.broken_event_time) as broken_event_time,
+        sum(b.degradation_event_time) as degradation_event_time,
+        sum(b.broken_fault_time) as broken_fault_time,
+        sum(b.degradation_fault_time) as degradation_fault_time,
+        <if test="param.linkType!=1">
+            b.biz_data_id as biz_data_id
+        </if>
+        <if test="param.linkType==1">
+            b.link_id as link_id
+        </if>
+        from link_event_data b
+        where
+        (b.data_source = 0 or b.data_source = 4)
+        <if test="param.startTime != null and param.startTime!=''">
+            <![CDATA[ AND b.report_end_ts > toUnixTimestamp(#{param.startTime}) ]]>
+        </if>
+        <if test="param.endTime != null and param.endTime!=''">
+            <![CDATA[ AND b.report_end_ts <= toUnixTimestamp(#{param.endTime}) ]]>
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            <if test="param.linkType!=1">
+                and b.biz_data_id in
+            </if>
+            <if test="param.linkType==1">
+                and b.link_id in
+            </if>
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by
+        <if test="param.linkType!=1">
+            b.biz_data_id
+        </if>
+        <if test="param.linkType==1">
+            b.link_id
+        </if> ) a on
+        <if test="param.linkType!=1">
+            a.biz_data_id = b.biz_data_id
+        </if>
+        <if test="param.linkType==1">
+            a.link_id = b.link_id
+        </if>
+
+        )
+
+    </select>
+    <!--查询机构时长-->
+    <select id="getTimesByOrg"  resultType="Long">
+        SELECT
+        sum(t.run_time) runTime
+        FROM extract_path_data t
+        WHERE
+        (t.data_source = 0 or t.data_source = 4)
+        <if test="param.startTime != null and param.startTime!=''">
+            <![CDATA[ AND t.create_ts > toUnixTimestamp(#{param.startTime}) ]]>
+        </if>
+        <if test="param.endTime != null and param.endTime!=''">
+            <![CDATA[ AND t.create_ts <= toUnixTimestamp(#{param.endTime}) ]]>
+        </if>
+        <if test="param.taskIds != null and param.taskIds.size() > 0">
+            and t.task_id in
+            <foreach collection="param.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            <if test="param.linkType!=1">
+                and t.task_id in
+            </if>
+            <if test="param.linkType==1">
+                and t.link_id in
+            </if>
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <!--可用率/优良率-->
+    <select id="getGoodRate"  parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        select
+        if(ae.run_time>=0,if(ifNull(round((ae.run_time-ad.broken_event_time)*100/ae.run_time,2),2)&lt;=0,0,
+        round((ae.run_time-ad.broken_event_time)*100/ae.run_time,2)),0) useRate,
+        if(ae.run_time>=0,if(ifNull(round((ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,2),0)&lt;=0,0,
+        round((ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,2)),0)
+        goodRate,
+
+        <choose>
+            <when test="param.dateType==3">
+                toInt16(ae.create_ts)+1
+               as "date"</when>
+            <otherwise>ae.create_ts as date </otherwise>
+        </choose>
+        from
+        (select
+            sum(ae.run_time) run_time,
+        <choose>
+            <when test="param.dateType==3">formatDateTime(toDateTime(ae.create_ts-1),'%H') as create_ts</when>
+            <otherwise>formatDateTime(toDateTime(ae.create_ts-1),'%Y-%m-%d') as create_ts </otherwise>
+        </choose>
+        from extract_path_data ae
+        <where >
+        <if test="param.startTime!= null and param.startTime != ''">
+            <![CDATA[ AND ae.create_ts > toUnixTimestamp(#{param.startTime})]]>
+        </if>
+        <if test="param.endTime!= null and param.endTime != ''">
+            <![CDATA[ AND ae.create_ts <= toUnixTimestamp(#{param.endTime})]]>
+        </if>
+        <if test="param.orgIds != null and param.orgIds.size() > 0">
+            AND ae.org_id IN
+            <foreach collection="param.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+            <if test="param.taskIds != null and param.taskIds.size() > 0">
+                AND ae.task_id IN
+                <foreach collection="param.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        <if test="ids != null and ids.size() > 0">
+            <choose>
+                <when test="param.linkType == 1 ">AND ae.link_id IN</when>
+                <otherwise>AND ae.task_id IN</otherwise>
+            </choose>
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </where>
+        group by create_ts
+        ) ae
+        left join (
+        select
+        <choose>
+            <when test="param.dateType==3">formatDateTime(toDateTime(ad.report_end_ts-1),'%H') as create_ts,</when>
+            <otherwise>formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d') as create_ts, </otherwise>
+        </choose>
+        <choose>
+            <when test="param.type!=1">
+                sum(ad.broken_fault_time) broken_event_time,
+                sum(ad.degradation_fault_time) degradation_event_time
+          </when>
+            <otherwise>
+                sum(ad.broken_event_time) broken_event_time,
+                sum(ad.degradation_event_time) degradation_event_time
+          </otherwise>
+        </choose>
+        from link_event_data ad
+        where
+        (ad.data_source = 0 or ad.data_source = 4)
+        <if test="param.startTime!= null and param.startTime != ''">
+            <![CDATA[ AND ad.report_end_ts > toUnixTimestamp(#{param.startTime})]]>
+        </if>
+        <if test="param.endTime!= null and param.endTime != ''">
+            <![CDATA[ AND ad.report_end_ts <= toUnixTimestamp(#{param.endTime})]]>
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            <choose>
+                <when test="param.linkType == 1 ">AND ad.link_id IN</when>
+                <otherwise>AND ad.biz_data_id IN</otherwise>
+            </choose>
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by create_ts
+        ) ad
+        on ae.create_ts = ad.create_ts
+        ORDER BY ae.create_ts ASC
+
+    </select>
+</mapper>

@@ -1,0 +1,1832 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.dashboard.dao.click.IDashboardTargetMapper">
+
+
+    <sql id="BASE_DELAY_LOSS_QUERY_TIME_FIELD">
+        formatDateTime(toDateTime(dateTime),'%Y-%m-%d %H:%M:%S')  dateTime
+    </sql>
+    <!-- 时延 -->
+    <!-- formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') dateTime -->
+    <select id="getDelay" resultType="map">
+        select round(val,2) val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        from (
+        SELECT
+        avg(IF(t.delay &lt; 0,NULL,t.delay)) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        ${query.tableName} t
+        <where>
+            <if test="query.linkIds != null and query.linkIds.size() >0">
+                and t.route_id in
+                <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            <if test="query.destIp!= null and query.destIp != ''">
+                AND t.cur_ip = #{query.destIp}
+            </if>
+            <if test="query.startTime!= null and query.startTime != ''">
+                and t.create_ts > #{query.startTime}
+            </if>
+            <if test="query.endTime!= null and query.endTime != ''">
+                and t.create_ts &lt;= #{query.endTime}
+            </if>
+        </where>
+        GROUP BY dateTime
+        ORDER BY dateTime asc
+        ) t
+    </select>
+
+
+    <!-- 丢包 -->
+    <select id="getLose" resultType="map">
+        select round(val,2) val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        from (
+        SELECT
+        avg(IF(t.abs_lose_rate &lt; 0,NULL,abs_lose_rate/100)) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        ${query.tableName} t
+        <where>
+            <if test="query.linkIds != null and query.linkIds.size() >0">
+                and t.route_id in
+                <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            <if test="query.destIp!= null and query.destIp != ''">
+                AND t.cur_ip = #{query.destIp}
+            </if>
+            <if test="query.startTime!= null and query.startTime != ''">
+                and t.create_ts > #{query.startTime}
+            </if>
+            <if test="query.endTime!= null and query.endTime != ''">
+                and t.create_ts &lt;= #{query.endTime}
+            </if>
+        </where>
+        GROUP BY dateTime
+        ORDER BY dateTime asc
+        ) t
+    </select>
+
+    <!-- 专线时延指标 -->
+    <select id="getDelayTarget" resultType="map">
+        SELECT
+        ifnull(round(avg(IF(delay &lt; 0,NULL,delay)),2),null) valAvg,
+        ifnull(max(IF(delay &lt; 0,NULL,delay)),null) valMax,
+        ifnull(min(IF(delay &lt; 0,NULL,delay)),null) valMin,
+        now() dateTime
+        FROM
+        ${query.tableName} t
+        WHERE 1 = 1
+        <if test="query.linkIds != null and query.linkIds.size() >0">
+            and t.route_id in
+            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        AND t.cur_ip = #{query.destIp}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and t.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and t.create_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY t.cur_ip
+    </select>
+
+
+    <!-- 专线丢包指标 -->
+    <select id="getLoseTarget" resultType="map">
+        SELECT
+        ifnull(round(avg(IF(lose_rate &lt; 0,NULL,lose_rate/100)),2),null) valAvg,
+        ifnull(round(max(IF(lose_rate &lt; 0,NULL,lose_rate/100)),2),null) valMax,
+        ifnull(round(min(IF(lose_rate &lt; 0,NULL,lose_rate/100)),2),null) valMin,
+        now() dateTime
+        FROM
+        ${query.tableName} t
+        WHERE 1 = 1
+        <if test="query.linkIds != null and query.linkIds.size() >0">
+            and t.route_id in
+            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        AND t.cur_ip = #{query.destIp}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and t.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and t.create_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY t.cur_ip
+    </select>
+
+
+    <!-- 专线使用率 -->
+    <!--    <select id="getSpecialUseRate" resultType="map">-->
+    <!--        select-->
+    <!--        if(ae.val>=0,round(ae.val,2),null)val,-->
+    <!--        formatDateTime(date_sub(toDateTime(ae.dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime from-->
+    <!--        (SELECT IF(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time)* 100 / ae.run_time,-1) val,-->
+    <!--        ae.dateTime dateTime from-->
+    <!--        (-->
+    <!--            SELECT-->
+    <!--                sum(run_time) run_time,-->
+    <!--                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime-->
+    <!--            FROM-->
+    <!--            link_run_time-->
+    <!--            WHERE 1 = 1-->
+    <!--            <if test="query.linkIds != null and query.linkIds.size() >0">-->
+    <!--                and link_id in-->
+    <!--                <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+    <!--                    #{linkId}-->
+    <!--                </foreach>-->
+    <!--            </if>-->
+    <!--            <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--                and report_ts > #{query.startTime}-->
+    <!--            </if>-->
+    <!--            <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--                and report_ts &lt;= #{query.endTime}-->
+    <!--            </if>-->
+    <!--            GROUP BY-->
+    <!--            dateTime-->
+    <!--            ) ae-->
+    <!--        left join-->
+    <!--        (select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00') dateTime,-->
+    <!--        sum(ad.broken_event_time) broken_event_time,-->
+    <!--        sum(ad.degradation_event_time) degradation_event_time,-->
+    <!--        sum(ad.cut_time) cut_time,-->
+    <!--        sum(ad.power_down_time) power_down_time,-->
+    <!--        sum(ad.busy_time) busy_time-->
+    <!--        from link_event_data ad-->
+    <!--        where ad.biz_data_id = #{query.objectId}-->
+    <!--        and ad.data_source = 5-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and ad.report_end_ts >= #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and ad.report_end_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        group by formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00')) ad-->
+    <!--        on ae.dateTime = ad.dateTime)ae-->
+    <!--        ORDER BY dateTime ASC-->
+    <!--    </select>-->
+
+    <!-- 专线使用率 -->
+    <!--
+            if(ae.run_time &lt; 0,null,round((ae.run_time-ae.broken_event_time)*100/ae.run_time,2)) as val,
+            IF(ae.run_time=0,0,round((ae.run_time-ae.broken_event_time-ae.degradation_event_time)*100/ae.run_time,2)) as val,
+    -->
+    <select id="getSpecialUseRate" resultType="map">
+        SELECT
+        if(ae.run_time &lt; 0,null,round((ae.run_time-ae.broken_event_time)*100/ae.run_time,2)) as val,
+        dateTime dateTime
+        FROM
+        (
+        select
+        formatDateTime(date_sub(toDateTime(dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime,
+        ad.runTime as run_time,
+        if(ad.brokenDuration>0,ad.brokenDuration,0) as broken_event_time,
+        if(ad.degradationDuration>0,ad.degradationDuration,0) as degradation_event_time
+        from
+        (
+        SELECT
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime,
+
+        sum(if (run_time>0 , run_time ,null)) AS runTime,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        and task_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        report_ts
+        ) t
+        WHERE (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag=0)
+        group by dateTime
+        ) ad
+        )ae ORDER BY ae.dateTime ASC
+    </select>
+
+
+    <!-- 专线优良率 -->
+    <!--
+        if(ae.run_time &lt; 0,null,round((ae.run_time-ae.broken_event_time)*100/ae.run_time,2)) as val,
+        IF(ae.run_time=0,0,round((ae.run_time-ae.broken_event_time-ae.degradation_event_time)*100/ae.run_time,2)) as val,
+-->
+    <select id="getSpecialFineRate" resultType="map">
+        SELECT
+        if(ae.run_time &lt; 0,0,round((ae.run_time-ae.broken_event_time-ae.degradation_event_time)*100/ae.run_time,2))
+        as val,
+        dateTime as dateTime
+        FROM
+        (
+        select
+        formatDateTime(date_sub(toDateTime(dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime,
+        ad.runTime as run_time,
+        if(ad.brokenDuration>0,ad.brokenDuration,0) as broken_event_time,
+        if(ad.degradationDuration>0,ad.degradationDuration,0) as degradation_event_time
+        from
+        (
+        SELECT
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime,
+        sum(if (run_time>0 , run_time ,null)) AS runTime,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+
+
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        and task_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY report_ts
+        ) t WHERE (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        group by dateTime
+        ) ad
+        )ae
+        ORDER BY ae.dateTime ASC
+    </select>
+
+    <!-- snmp使用率 -->
+    <select id="getSnmpUseRate" resultType="map">
+        SELECT
+        if(ae.run_time &lt; 0,null,round((ae.run_time-ae.broken_event_time)*100/ae.run_time,2)) as val,
+        dateTime as dateTime
+        FROM
+        (
+        select
+        formatDateTime(date_sub(toDateTime(dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime,
+        ad.runTime as run_time,
+        if(ad.brokenDuration>0,ad.brokenDuration,0) as broken_event_time,
+        if(ad.degradationDuration>0,ad.degradationDuration,0) as degradation_event_time
+        from
+        (
+        SELECT
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime,
+        sum(if (run_time>0 , run_time ,null)) AS runTime,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+
+        /* (sum(if (run_time>0 and (has (error_types,2)) and delay_recover_flag = 0, run_time ,0)) +
+        sum(if (run_time>0 and (has (error_types,3)) and pack_recover_flag = 0 , run_time ,0))+
+        sum(if (run_time>0 and (has (error_types,4)) and (pack_recover_flag = 0 or delay_recover_flag = 0) , run_time
+        ,0))
+        )AS degradationDuration*/
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+
+
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        and task_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY report_ts
+        ) t WHERE (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        group by dateTime
+        ) ad
+        )ae
+        ORDER BY ae.dateTime ASC
+    </select>
+
+    <!-- snmp优良率 -->
+    <select id="getSnmpFineRate" resultType="map">
+        SELECT
+        if(ae.run_time &lt; 0,0,round((ae.run_time-ae.broken_event_time-ae.degradation_event_time)*100/ae.run_time,2))
+        as val,
+        dateTime as dateTime
+        FROM
+        (
+        select
+        formatDateTime(date_sub(toDateTime(dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime,
+        ad.runTime as run_time,
+        if(ad.brokenDuration>0,ad.brokenDuration,0) as broken_event_time,
+        if(ad.degradationDuration>0,ad.degradationDuration,0) as degradation_event_time
+        from
+        (
+        SELECT
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime,
+        sum(if (run_time>0 , run_time ,null)) AS runTime,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 1
+        and task_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY report_ts
+        ) t WHERE (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        group by dateTime
+        ) ad
+        )ae
+        ORDER BY ae.dateTime ASC
+    </select>
+
+    <!-- 专线使用率 -->
+    <!-- 之前的写法 -->
+    <!--    <select id="getSpecialUseRateTarget" resultType="map">-->
+    <!--        select if(ae.valAvg>=0,round(ae.valAvg,2),null) valAvg,-->
+    <!--        if(ae.valMax>=0,round(ae.valMax,2),null) valMax,-->
+    <!--        if(ae.valMin>=0,round(ae.valMin,2),null) valMin,-->
+    <!--        now() dateTime-->
+    <!--        from-->
+    <!--        (select avg(if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time)*100/ae.run_time,null)) valAvg,-->
+    <!--        max(if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time)*100/ae.run_time,null)) valMax,-->
+    <!--        min(if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time)*100/ae.run_time,null)) valMin-->
+    <!--        from-->
+    <!--        (-->
+    <!--        SELECT-->
+    <!--        sum(run_time) run_time,-->
+    <!--        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime-->
+    <!--        FROM-->
+    <!--        link_run_time-->
+    <!--        WHERE 1 = 1-->
+    <!--        <if test="query.linkIds != null and query.linkIds.size() >0">-->
+    <!--            and link_id in-->
+    <!--            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+    <!--                #{linkId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and report_ts > #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and report_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        dateTime-->
+    <!--        ) ae-->
+    <!--        left join-->
+    <!--        (select formatDateTime(toDateTime(ad.report_end_ts),'%Y-%m-%d %H') dateTime,-->
+    <!--        sum(ad.broken_event_time) broken_event_time,-->
+    <!--        sum(ad.degradation_event_time) degradation_event_time,-->
+    <!--        sum(ad.cut_time) cut_time,-->
+    <!--        sum(ad.power_down_time) power_down_time,-->
+    <!--        sum(ad.busy_time) busy_time-->
+    <!--        from link_event_data ad-->
+    <!--        where ad.biz_data_id = #{query.objectId}-->
+    <!--        and ad.data_source = 5-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and ad.report_end_ts >= #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and ad.report_end_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        group by formatDateTime(toDateTime(ad.report_end_ts),'%Y-%m-%d %H')) ad-->
+    <!--        on ae.dateTime = ad.dateTime)ae-->
+
+    <!--    </select>-->
+
+    <!-- 专线使用率 -->
+    <select id="getSpecialUseRateTarget" resultType="map">
+        SELECT
+        if(ae.run_time &lt; 0,null,round((ae.run_time-ae.broken_event_time)*100/ae.run_time,2)) as val,
+        formatDateTime(date_sub(toDateTime(ae.dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime
+        FROM
+        (
+        select
+        CONCAT(ad.dateTime,':00:00') as dateTime ,
+        ad.runTime as run_time,
+        if(ad.brokenDuration>0,ad.brokenDuration,0) as broken_event_time,
+        if(ad.degradationDuration>0,ad.degradationDuration,0) as degradation_event_time,
+        if(ad.cutTime>0,ad.cutTime,0) as cut_time,
+        if(ad.busyTime>0,ad.busyTime,0) as busy_time,
+        if(ad.powerDownTime>0,ad.powerDownTime,0) as power_down_time
+        from
+        (
+        SELECT
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H') dateTime,
+        sum(if (run_time>0 , run_time ,null)) AS runTime,
+        sum(if (run_time>0 and (has (error_types,1)), run_time ,null)) AS brokenDuration,
+        sum(if (run_time>0 and (has (error_types,2) or has (error_types,3) or has (error_types,4)), run_time ,null)) AS
+        degradationDuration,
+
+        sum(if(cut_flag = 0 ,0,run_time)) cutTime,
+        sum(if(power_down_flag = 0 ,0,run_time)) powerDownTime,
+        sum(if(busy_flag = 0 ,0,run_time)) busyTime
+
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        and task_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        report_ts
+        ) t
+        WHERE (recover_flag=0 OR delay_recover_flag=0)
+        group by formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H')
+        ) ad
+        )ae
+        ORDER BY ae.dateTime ASC
+    </select>
+
+
+    <!-- 专线优良率 -->
+    <!-- 之前的写法 -->
+    <!--    <select id="getSpecialFineRate" resultType="map">-->
+    <!--        select-->
+    <!--        if(ae.val>=0,round(ae.val,2),null)val,-->
+    <!--        formatDateTime(date_sub(toDateTime(ae.dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime-->
+    <!--        from-->
+    <!--        (select-->
+    <!--        if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,-1)val,-->
+    <!--        ae.dateTime dateTime from-->
+    <!--        (-->
+    <!--        SELECT-->
+    <!--        sum(run_time) run_time,-->
+    <!--        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime-->
+    <!--        FROM-->
+    <!--        link_run_time-->
+    <!--        WHERE 1 = 1-->
+    <!--        <if test="query.linkIds != null and query.linkIds.size() >0">-->
+    <!--            and link_id in-->
+    <!--            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+    <!--                #{linkId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and report_ts > #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and report_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        dateTime-->
+    <!--        ) ae-->
+    <!--        left join-->
+    <!--        (select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00') dateTime,-->
+    <!--        sum(ad.broken_event_time) broken_event_time,-->
+    <!--        sum(ad.degradation_event_time) degradation_event_time,-->
+    <!--        sum(ad.cut_time) cut_time,-->
+    <!--        sum(ad.power_down_time) power_down_time,-->
+    <!--        sum(ad.busy_time) busy_time-->
+    <!--        from  link_event_data ad-->
+    <!--        where ad.biz_data_id = #{query.objectId}-->
+    <!--        and ad.data_source = 5-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and ad.report_end_ts >= #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and ad.report_end_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        group by formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00')) ad-->
+    <!--        on ae.dateTime = ad.dateTime )ae-->
+    <!--        ORDER BY ae.dateTime ASC-->
+    <!--    </select>-->
+
+
+    <select id="getSpecialFineRateTarget" resultType="map">
+
+        select if(ae.valAvg>=0,round(ae.valAvg,2),null) valAvg,
+        if(ae.valMax>=0,round(ae.valMax,2),null) valMax,
+        if(ae.valMin>=0,round(ae.valMin,2),null) valMin,
+        now() dateTime from
+        (select
+        avg(if(ae.run_time>0,IF(ad.dateTime is
+        null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,null)) valAvg,
+        max(if(ae.run_time>0,IF(ad.dateTime is
+        null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,null)) valMax,
+        min(if(ae.run_time>0,IF(ad.dateTime is
+        null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,null)) valMin
+        from
+        (
+        SELECT
+        sum(run_time) run_time,
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime
+        FROM
+        link_run_time
+        WHERE 1 = 1
+        <if test="query.linkIds != null and query.linkIds.size() >0">
+            and link_id in
+            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        dateTime
+        ) ae
+        left join
+        (select formatDateTime(toDateTime(ad.report_end_ts),'%Y-%m-%d %H') dateTime,
+        sum(ad.broken_event_time) broken_event_time,
+        sum(ad.degradation_event_time) degradation_event_time,
+        sum(ad.cut_time) cut_time,
+        sum(ad.power_down_time) power_down_time,
+        sum(ad.busy_time) busy_time
+        from link_event_data ad
+        where ad.biz_data_id = #{query.objectId}
+        and ad.data_source = 5
+        <if test="query.startTime!= null and query.startTime != ''">
+            and ad.report_end_ts >= #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and ad.report_end_ts &lt;= #{query.endTime}
+        </if>
+        group by formatDateTime(toDateTime(ad.report_end_ts),'%Y-%m-%d %H')) ad
+        on ae.dateTime = ad.dateTime)ae
+
+    </select>
+
+    <!-- 入流速 -->
+    <!--         formatDateTime(toDateTime(sf.create_ts),'%Y-%m-%d %H:%M:%S') dateTime -->
+    <select id="getInSpeed" resultType="map">
+        select val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        FROM (
+        SELECT
+        round(AVG(sf.flow_into_speed),2) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        ${query.snmpFlowTableName} sf
+        WHERE
+        sf.flow_into_speed != -1
+        <if test="query.devIp!= null and query.devIp != ''">
+            AND sf.dev_ip = #{query.devIp}
+        </if>
+        <if test="query.devId!= null">
+            AND sf.dev_id = #{query.devId}
+        </if>
+        <if test="query.interfaceIp!= null and query.interfaceIp != ''">
+            AND ( sf.interface_ip = #{query.interfaceIp} or sf.interface_ipv6 = #{query.interfaceIp} )
+        </if>
+        <if test="query.portId!= null">
+            AND sf.interface_id = #{query.portId}
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sf.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sf.create_ts &lt;= #{query.endTime}
+        </if>
+        <if test="query.creatorId!=null ">
+            and sf.creator_id =#{query.creatorId}
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            AND sf.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        GROUP BY
+        dateTime
+        ORDER BY
+        dateTime ASC
+        ) t
+    </select>
+
+    <!-- 中继入流速 -->
+    <select id="getInSpeedTarget" resultType="map">
+        SELECT
+        round(AVG(sf.flow_into_speed),2) valAvg,
+        round(MAX(sf.flow_into_speed),2) valMax,
+        round(MIN(sf.flow_into_speed),2) valMin
+        FROM
+        ${snmpFlowTableName} sf
+        WHERE 1 = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sf.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sf.create_ts &lt;= #{query.endTime}
+        </if>
+        AND sf.flow_into_speed!=-1
+        AND sf.dev_ip = #{query.devIp}
+        AND (sf.interface_ip = #{query.interfaceIp} or sf.interface_ipv6 = #{query.interfaceIp})
+        <if test="creatorId!=null ">
+            and sf.creator_id =#{creatorId}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sf.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        sf.dev_ip,sf.interface_ip
+    </select>
+
+    <!-- 中继出流速 -->
+    <!--  formatDateTime(toDateTime(sf.create_ts),'%Y-%m-%d %H:%M:%S') dateTime -->
+    <select id="getOutSpeed" resultType="map">
+        select val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        FROM (
+        SELECT
+        round(AVG(sf.flow_out_speed),2) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        ${query.snmpFlowTableName} sf
+        WHERE
+        sf.flow_out_speed != -1
+        <if test="query.devIp!= null and query.devIp != ''">
+            AND sf.dev_ip = #{query.devIp}
+        </if>
+        <if test="query.devId!= null">
+            AND sf.dev_id = #{query.devId}
+        </if>
+        <if test="query.interfaceIp!= null and query.interfaceIp != ''">
+            AND ( sf.interface_ip = #{query.interfaceIp} or sf.interface_ipv6 = #{query.interfaceIp} )
+        </if>
+        <if test="query.portId!= null">
+            AND sf.interface_id = #{query.portId}
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sf.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sf.create_ts &lt;= #{query.endTime}
+        </if>
+
+        <if test="query.creatorId!=null ">
+            and sf.creator_id =#{query.creatorId}
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            AND sf.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        GROUP BY
+        dateTime
+        ORDER BY
+        dateTime ASC
+        ) t
+    </select>
+
+    <!-- 中继出流速 -->
+    <select id="getOutSpeedTarget" resultType="map">
+        SELECT
+        round(AVG(sf.flow_out_speed),2) valAvg,
+        round(MAX(sf.flow_out_speed),2) valMax,
+        round(MIN(sf.flow_out_speed),2) valMin
+        FROM
+        ${snmpFlowTableName} sf
+        WHERE 1 = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sf.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sf.create_ts &lt;= #{query.endTime}
+        </if>
+        AND sf.flow_out_speed != -1
+        AND sf.dev_ip = #{query.devIp}
+        AND sf.interface_ip = #{query.interfaceIp}
+        <if test="creatorId!=null ">
+            and sf.creator_id =#{creatorId}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sf.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        sf.dev_ip,sf.interface_ip
+    </select>
+
+
+    <!-- 入利用率 -->
+    <select id="getInRateSpeed" resultType="java.util.Map">
+        select val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        FROM (
+        SELECT
+        round(AVG(sf.into_bandwith_rate),2) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        ${query.snmpFlowTableName} sf
+        WHERE
+        sf.into_bandwith_rate != -1
+        <if test="query.devIp!= null and query.devIp != ''">
+            AND sf.dev_ip = #{query.devIp}
+        </if>
+        <if test="query.devId!= null">
+            AND sf.dev_id = #{query.devId}
+        </if>
+        <if test="query.interfaceIp!= null and query.interfaceIp != ''">
+            AND ( sf.interface_ip = #{query.interfaceIp} or sf.interface_ipv6 = #{query.interfaceIp} )
+        </if>
+        <if test="query.portId!= null">
+            AND sf.interface_id = #{query.portId}
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sf.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sf.create_ts &lt;= #{query.endTime}
+        </if>
+
+        <if test="query.creatorId!=null ">
+            and sf.creator_id =#{query.creatorId}
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            AND sf.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        GROUP BY
+        dateTime
+        ORDER BY
+        dateTime ASC
+        ) t
+    </select>
+    <!-- 出利用率 -->
+    <select id="getOutRateSpeed" resultType="java.util.Map">
+        select val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        FROM (
+        SELECT
+        round(AVG(sf.out_bandwith_rate),2) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        ${query.snmpFlowTableName} sf
+        WHERE
+        sf.out_bandwith_rate != -1
+        <if test="query.devIp!= null and query.devIp != ''">
+            AND sf.dev_ip = #{query.devIp}
+        </if>
+        <if test="query.devId!= null">
+            AND sf.dev_id = #{query.devId}
+        </if>
+        <if test="query.interfaceIp!= null and query.interfaceIp != ''">
+            AND ( sf.interface_ip = #{query.interfaceIp} or sf.interface_ipv6 = #{query.interfaceIp} )
+        </if>
+        <if test="query.portId!= null">
+            AND sf.interface_id = #{query.portId}
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sf.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sf.create_ts &lt;= #{query.endTime}
+        </if>
+
+        <if test="query.creatorId!=null ">
+            and sf.creator_id =#{query.creatorId}
+        </if>
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            AND sf.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        GROUP BY
+        dateTime
+        ORDER BY
+        dateTime ASC
+        ) t
+    </select>
+
+    <!-- 专线入利用率 -->
+    <!--         formatDateTime(toDateTime(sb.create_ts),'%Y-%m-%d %H:%M:%S') dateTime -->
+    <select id="getSpecialInRate" resultType="map">
+        SELECT val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        from (
+        SELECT
+        round(AVG(sb.into_bandwith_rate),2) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        special_bandwidth_rate sb
+        WHERE
+        sb.into_bandwith_rate != -1
+        AND sb.special_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sb.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sb.create_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        dateTime
+        ORDER BY
+        dateTime ASC
+        ) t
+    </select>
+
+
+    <!-- 专线入利用率 -->
+    <select id="getSpecialInRateTarget" resultType="map">
+        SELECT
+        round(AVG(sb.into_bandwith_rate),2) valAvg,
+        round(MAX(sb.into_bandwith_rate),2) valMax,
+        round(MIN(sb.into_bandwith_rate),2) valMin
+        FROM
+        special_bandwidth_rate sb
+        WHERE 1 = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sb.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sb.create_ts &lt;= #{query.endTime}
+        </if>
+        AND sb.into_bandwith_rate != -1
+        AND sb.special_id = #{query.objectId}
+        GROUP BY
+        sb.special_id
+    </select>
+
+
+    <!-- 专线出利用率 -->
+    <!-- formatDateTime(toDateTime(sb.create_ts),'%Y-%m-%d %H:%M:%S') dateTime -->
+    <select id="getSpecialOutRate" resultType="map">
+        SELECT val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        from (
+        SELECT
+        round(AVG(sb.out_bandwith_rate),2) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        special_bandwidth_rate sb
+        WHERE
+        sb.out_bandwith_rate != -1
+        AND sb.special_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sb.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sb.create_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        dateTime
+        ORDER BY
+        dateTime ASC
+        ) t
+    </select>
+
+    <!-- 专线出利用率 -->
+    <select id="getSpecialOutRateTarget" resultType="map">
+        SELECT
+        round(AVG(sb.out_bandwith_rate),2) valAvg,
+        round(MAX(sb.out_bandwith_rate),2) valMax,
+        round(MIN(sb.out_bandwith_rate),2) valMin
+        FROM
+        special_bandwidth_rate sb
+        WHERE 1 = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sb.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sb.create_ts &lt;= #{query.endTime}
+        </if>
+        AND sb.out_bandwith_rate != -1
+        AND sb.special_id = #{query.objectId}
+        GROUP BY
+        sb.special_id
+    </select>
+
+
+    <!-- snmp使用率 -->
+    <!--    <select id="getSnmpUseRate" resultType="map">-->
+    <!--        select-->
+    <!--        if(ae.val>=0,round(ae.val,2),null)val,-->
+    <!--        formatDateTime(date_sub(toDateTime(ae.dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime from-->
+    <!--        (select if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time)*100/ae.run_time,-1) val,-->
+    <!--        ae.dateTime dateTime from-->
+    <!--        (-->
+    <!--        SELECT-->
+    <!--        sum(run_time) run_time,-->
+    <!--        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime-->
+    <!--        FROM-->
+    <!--        link_run_time-->
+    <!--        WHERE 1 = 1-->
+    <!--        <if test="query.linkIds != null and query.linkIds.size() >0">-->
+    <!--            and link_id in-->
+    <!--            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+    <!--                #{linkId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and report_ts > #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and report_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        dateTime) ae-->
+    <!--        left join-->
+    <!--        (select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00') dateTime,-->
+    <!--        sum(ad.broken_event_time) broken_event_time,-->
+    <!--        sum(ad.degradation_event_time) degradation_event_time,-->
+    <!--        sum(ad.cut_time) cut_time,-->
+    <!--        sum(ad.power_down_time) power_down_time,-->
+    <!--        sum(ad.busy_time) busy_time-->
+    <!--        from  link_event_data ad where ad.biz_data_id = #{query.objectId}-->
+    <!--        and ad.data_source = 1-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and ad.report_end_ts >= #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and ad.report_end_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        group by formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00')) ad-->
+    <!--        on ae.dateTime = ad.dateTime)ae-->
+    <!--        ORDER BY ae.dateTime ASC-->
+    <!--    </select>-->
+
+
+    <!-- snmp使用率 -->
+    <select id="getSnmpUseRateTarget" resultType="map">
+        select if(ae.valAvg>=0,round(ae.valAvg,2),null) valAvg,
+        if(ae.valMax>=0,round(ae.valMax,2),null) valMax,
+        if(ae.valMin>=0,round(ae.valMin,2),null) valMin,
+        now() dateTime
+        from
+        (select avg(IF(ae.run_time>0, IF(ad.dateTime IS NULL, ae.run_time,
+        IF((ae.run_time-ad.broken_event_time-ad.degradation_event_time)&lt;0,0,(ae.run_time-ad.broken_event_time-ad.degradation_event_time)))*
+        100 / ae.run_time, NULL)) valAvg,
+        max(IF(ae.run_time>0, IF(ad.dateTime IS NULL, ae.run_time,
+        IF((ae.run_time-ad.broken_event_time-ad.degradation_event_time)&lt;0,0,(ae.run_time-ad.broken_event_time-ad.degradation_event_time)))*
+        100 / ae.run_time, NULL)) valMax,
+        min(IF(ae.run_time>0, IF(ad.dateTime IS NULL, ae.run_time,
+        IF((ae.run_time-ad.broken_event_time-ad.degradation_event_time)&lt;0,0,(ae.run_time-ad.broken_event_time-ad.degradation_event_time)))*
+        100 / ae.run_time, NULL)) valMin
+        from
+        (
+        SELECT
+        sum(run_time) run_time,
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime
+        FROM
+        link_run_time
+        WHERE 1 = 1
+        <if test="query.linkIds != null and query.linkIds.size() >0">
+            and link_id in
+            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        dateTime) ae
+        left join
+        (select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H') dateTime,
+        sum(ad.broken_event_time) broken_event_time,
+        sum(ad.degradation_event_time) degradation_event_time,
+        sum(ad.cut_time) cut_time,
+        sum(ad.power_down_time) power_down_time,
+        sum(ad.busy_time) busy_time
+        from link_event_data ad where ad.biz_data_id = #{query.objectId}
+        and ad.data_source = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and ad.report_end_ts >= #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and ad.report_end_ts &lt;= #{query.endTime}
+        </if>
+        group by formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H')) ad
+        on ae.dateTime = ad.dateTime)ae
+
+    </select>
+
+
+    <!-- snmp优良率 -->
+    <!--    <select id="getSnmpFineRate" resultType="map">-->
+    <!--        select-->
+    <!--        if(ae.val>=0,round(ae.val,2),null)val,-->
+    <!--        formatDateTime(date_sub(toDateTime(ae.dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime-->
+    <!--        from-->
+    <!--        (select-->
+    <!--        if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,-1)val,-->
+    <!--        ae.dateTime dateTime from-->
+    <!--        (-->
+    <!--        SELECT-->
+    <!--        sum(run_time) run_time,-->
+    <!--        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime-->
+    <!--        FROM-->
+    <!--        link_run_time-->
+    <!--        WHERE 1 = 1-->
+    <!--        <if test="query.linkIds != null and query.linkIds.size() >0">-->
+    <!--            and link_id in-->
+    <!--            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+    <!--                #{linkId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and report_ts > #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and report_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        dateTime) ae-->
+    <!--        left join-->
+    <!--        (select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00') dateTime,-->
+    <!--        sum(ad.broken_event_time) broken_event_time,-->
+    <!--        sum(ad.degradation_event_time) degradation_event_time,-->
+    <!--        sum(ad.cut_time) cut_time,-->
+    <!--        sum(ad.power_down_time) power_down_time,-->
+    <!--        sum(ad.busy_time) busy_time-->
+    <!--        from  link_event_data ad where ad.biz_data_id = #{query.objectId}-->
+    <!--        and ad.data_source = 1-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and ad.report_end_ts >= #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and ad.report_end_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        group by formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00')) ad-->
+    <!--        on ae.dateTime = ad.dateTime)ae-->
+    <!--        ORDER BY ae.dateTime ASC-->
+    <!--    </select>-->
+
+
+    <!-- snmp优良率 -->
+    <select id="getSnmpFineRateTarget" resultType="map">
+        select if(ae.valAvg>=0,round(ae.valAvg,2),null) valAvg,
+        if(ae.valMax>=0,round(ae.valMax,2),null) valMax,
+        if(ae.valMin>=0,round(ae.valMin,2),null) valMin,
+        now() dateTime from
+        (select
+        avg(IF(ae.run_time>0, IF(ad.dateTime IS NULL, ae.run_time,
+        IF((ae.run_time-ad.broken_event_time-ad.degradation_event_time)&lt;0,0,(ae.run_time-ad.broken_event_time-ad.degradation_event_time)))*
+        100 / ae.run_time, NULL)) valAvg,
+        max(IF(ae.run_time>0, IF(ad.dateTime IS NULL, ae.run_time,
+        IF((ae.run_time-ad.broken_event_time-ad.degradation_event_time)&lt;0,0,(ae.run_time-ad.broken_event_time-ad.degradation_event_time)))*
+        100 / ae.run_time, NULL)) valMax,
+        min(IF(ae.run_time>0, IF(ad.dateTime IS NULL, ae.run_time,
+        IF((ae.run_time-ad.broken_event_time-ad.degradation_event_time)&lt;0,0,(ae.run_time-ad.broken_event_time-ad.degradation_event_time)))*
+        100 / ae.run_time, NULL)) valMin
+        from
+        (SELECT
+        sum(run_time) run_time,
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime
+        FROM
+        link_run_time
+        WHERE 1 = 1
+        <if test="query.linkIds != null and query.linkIds.size() >0">
+            and link_id in
+            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        dateTime) ae
+        left join
+        (select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H') dateTime,
+        sum(ad.broken_event_time) broken_event_time,
+        sum(ad.degradation_event_time) degradation_event_time,
+        sum(ad.cut_time) cut_time,
+        sum(ad.power_down_time) power_down_time,
+        sum(ad.busy_time) busy_time
+        from link_event_data ad where ad.biz_data_id = #{query.objectId}
+        and ad.data_source = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and ad.report_end_ts >= #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and ad.report_end_ts &lt;= #{query.endTime}
+        </if>
+        group by formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H')) ad
+        on ae.dateTime = ad.dateTime)ae
+
+    </select>
+
+
+    <!-- 拨测时延 -->
+    <!--  level: 1 分钟，2小时，3天，4秒 ， 0 原始粒度-->
+    <!-- levelDuration 任务的频率-->
+    <!--    <choose>
+            <when test="query.level == 0">
+                formatDateTime(date_sub(toDateTime("keyTs"),INTERVAL -#{routeQuery.levelDuration} day),'%Y-%m-%d 00:00:00') as "keyTs"
+            </when>
+            <when test="query.level == 1">
+                formatDateTime(date_sub(toDateTime("keyTs"),INTERVAL -#{routeQuery.levelDuration} hour),'%Y-%m-%d %H:00:00') as "keyTs"
+            </when>
+            <when test="query.level == 2">
+                "keyTs" as keyTs
+            </when>
+            <when test="query.level == 3">
+                formatDateTime(date_sub(toDateTime("keyTs"),INTERVAL -#{routeQuery.levelDuration} day),'%Y-%m-%d 00:00:00') as "keyTs"
+            </when>
+            <otherwise>
+                "keyTs" as keyTs
+            </otherwise>
+        </choose>
+     -->
+    <!--1 分钟，2小时，3天，4秒 ， 0 原始粒度   %Y-%m-%d %H:%M:%S -->
+    <sql id="BASE_QUERY_TIME_FIELD">
+        <choose>
+            <when test="query.level == 4">
+                formatDateTime(date_sub(toDateTime("dateTime"),INTERVAL -#{query.levelDuration} second),
+                '%Y-%m-%d %H:%M:%S')
+            </when>
+            <when test="query.level == 2">
+                formatDateTime(date_sub(toDateTime("dateTime"),INTERVAL -#{query.levelDuration} hour),
+                '%Y-%m-%d %H:00:00')
+            </when>
+            <when test="query.level == 1">
+                formatDateTime(date_sub(toDateTime("dateTime"),INTERVAL -#{query.levelDuration} minute),
+                '%Y-%m-%d %H:%M:00')
+            </when>
+            <when test="query.level == 3">
+                formatDateTime(date_sub(toDateTime("dateTime"),INTERVAL -#{query.levelDuration} day),
+                '%Y-%m-%d 00:00:00')
+            </when>
+            <otherwise>
+                "dateTime"
+            </otherwise>
+        </choose>
+        as "dateTime"
+    </sql>
+
+
+    <!--1 分钟，2小时，3天，4秒 ， 0 原始粒度-->
+    <!--  toStartOfInterval(toDateTime(report_end_ts),INTERVAL #{routeQuery.levelDuration} minute) as "keyTs" -->
+    <sql id="QUERY_TIME_FIELD">
+
+        <choose>
+            <when test="query.level == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{query.levelDuration} Second)
+                +#{query.levelDuration})
+            </when>
+            <when test="query.level == 1">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{query.levelDuration} minute)
+                +#{query.levelDuration}*60)
+            </when>
+            <when test="query.level == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{query.levelDuration} hour),
+                '%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="query.level == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),
+                '%Y-%m-%d 00:00:00'))
+            </when>
+            <otherwise>
+                toDateTime(create_ts)
+            </otherwise>
+        </choose>
+        as "dateTime"
+    </sql>
+
+
+    <!--1 分钟，2小时，3天，4秒 ， 0 原始粒度-->
+    <!--  toStartOfInterval(toDateTime(report_end_ts),INTERVAL #{routeQuery.levelDuration} minute) as "keyTs" -->
+    <sql id="TASK_RUN_TIME_QUERY_TIME_FIELD">
+
+        <!--<choose>
+            <when test="query.level == 4">
+                toDateTime(toStartOfInterval(toDateTime(report_ts -1),INTERVAL #{query.levelDuration} Second) +#{query.levelDuration})
+            </when>
+            <when test="query.level == 1">
+                toDateTime(toStartOfInterval(toDateTime(report_ts -1),INTERVAL #{query.levelDuration} minute) +#{query.levelDuration}*60)
+            </when>
+            <when test="query.level == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(report_ts -1),INTERVAL -#{query.levelDuration} hour),
+                '%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="query.level == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(report_ts -1),INTERVAL 0 day),
+                '%Y-%m-%d 00:00:00'))
+            </when>
+            <otherwise>
+                toDateTime(report_ts)
+            </otherwise>
+        </choose>
+         as "dateTime"-->
+
+        <choose>
+            <when test="query.level == 1">
+                toStartOfInterval(toDateTime(report_ts-1),INTERVAL #{query.levelDuration} minute)
+            </when>
+            <when test="query.level == 2">
+                toStartOfInterval(toDateTime(report_ts-1),INTERVAL #{query.levelDuration} hour)
+            </when>
+
+            <when test="query.level == 3">
+                toStartOfInterval(toDateTime(report_ts),INTERVAL #{query.levelDuration} day)
+            </when>
+            <when test="query.level == 4">
+                toStartOfInterval(toDateTime(report_ts),INTERVAL #{query.levelDuration} second)
+            </when>
+            <otherwise>
+                toDateTime(report_ts)
+            </otherwise>
+        </choose>
+        as "dateTime"
+    </sql>
+
+    <select id="getPathDelay" resultType="map">
+        SELECT
+        round(val,2) val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        from (
+        SELECT
+        avg(IF(t.abs_delay &lt; 0,NULL,t.abs_delay)) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        (${query.sql}) t
+        GROUP BY dateTime
+        ORDER BY dateTime
+        )
+    </select>
+    <!-- 拨测时延 -->
+    <select id="getPathDelayTarget" resultType="map">
+        SELECT
+            ifnull(round(avg(IF(abs_delay &lt; 0,NULL,abs_delay)),2),null) valAvg,
+            ifnull(max(IF(abs_delay &lt; 0,NULL,abs_delay)),null) valMax,
+            ifnull(min(IF(abs_delay &lt; 0,NULL,abs_delay)),null) valMin,
+            now() dateTime
+        FROM
+            (${query.sql}) t
+        GROUP BY t.cur_ip
+    </select>
+
+
+    <!-- 拨测丢包 -->
+    <select id="getPathLose" resultType="map">
+        SELECT
+        val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        from (
+        SELECT
+        ifnull(round(avg(IF(abs_lose_rate &lt; 0,NULL,abs_lose_rate/100)),2),null) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        (${query.sql}) t
+        GROUP BY dateTime
+        ORDER BY dateTime
+        )
+    </select>
+    <!-- 拨测丢包 -->
+    <select id="getPathLoseTarget" resultType="map">
+        SELECT
+            ifnull(round(avg(IF(lose_rate &lt; 0,NULL,lose_rate/100)),2),null) valAvg,
+            ifnull(round(max(IF(lose_rate &lt; 0,NULL,lose_rate/100)),2),null) valMax,
+            ifnull(round(min(IF(lose_rate &lt; 0,NULL,lose_rate/100)),2),null) valMin,
+            now() dateTime
+        FROM
+            (${query.sql}) t
+        GROUP BY t.cur_ip
+    </select>
+
+
+    <!-- 拨测使用率 -->
+    <!-- 之前的写法 -->
+    <!--    <select id="getPathUseRate" resultType="map">-->
+    <!--        select-->
+    <!--        if(ae.val>=0,round(ae.val,2),null)val,-->
+    <!--        formatDateTime(date_sub(toDateTime(ae.dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime from-->
+    <!--        (select if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time)*100/ae.run_time,-1) val,-->
+    <!--        ae.dateTime dateTime from-->
+    <!--        (SELECT-->
+    <!--        sum(run_time) run_time,-->
+    <!--        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime-->
+    <!--        FROM-->
+    <!--        link_run_time-->
+    <!--        WHERE 1 = 1-->
+    <!--        <if test="query.linkIds != null and query.linkIds.size() >0">-->
+    <!--            and link_id in-->
+    <!--            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+    <!--                #{linkId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and report_ts > #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and report_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        dateTime) ae-->
+    <!--        left join-->
+    <!--        (select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00') dateTime,-->
+    <!--        sum(ad.broken_event_time) broken_event_time,-->
+    <!--        sum(ad.degradation_event_time) degradation_event_time,-->
+    <!--        sum(ad.cut_time) cut_time,-->
+    <!--        sum(ad.power_down_time) power_down_time,-->
+    <!--        sum(ad.busy_time) busy_time-->
+    <!--        from  link_event_data ad where ad.biz_data_id = #{query.objectId}-->
+    <!--        and ad.data_source in (0,4)-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and ad.report_end_ts >= #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and ad.report_end_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        group by formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00')) ad-->
+    <!--        on ae.dateTime = ad.dateTime)ae-->
+    <!--        ORDER BY ae.dateTime ASC-->
+    <!--    </select>-->
+
+
+    <!-- 拨测使用率 -->
+    <select id="getPathUseRate" resultType="map">
+        SELECT
+        if(ae.run_time &lt; 0,null,round((ae.run_time-ae.broken_event_time)*100/ae.run_time,2)) as val,
+        <include refid="BASE_QUERY_TIME_FIELD"></include>
+        FROM
+        (
+        select
+        dateTime,
+        ad.runTime as run_time,
+        if(ad.brokenDuration>0,ad.brokenDuration,0) as broken_event_time,
+        if(ad.degradationDuration>0,ad.degradationDuration,0) as degradation_event_time
+        from
+        (
+        SELECT
+        <include refid="TASK_RUN_TIME_QUERY_TIME_FIELD"/>
+        ,
+        sum(if (run_time>0 , run_time ,null)) AS runTime,
+        sum(if (run_time>0 and (has (error_types,1)), run_time ,null)) AS brokenDuration,
+
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type in ( 0 , 4 )
+        and task_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY report_ts
+        ) t
+        WHERE (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        group by dateTime
+        order by dateTime
+        ) ad
+        )ae
+        ORDER BY dateTime ASC
+    </select>
+
+
+    <!-- 拨测使用率 -->
+    <select id="getPathUseRateTarget" resultType="map">
+        select if(ae.valAvg>=0,round(ae.valAvg,2),null) valAvg,
+        if(ae.valMax>=0,round(ae.valMax,2),null) valMax,
+        if(ae.valMin>=0,round(ae.valMin,2),null) valMin,
+        now() dateTime
+        from
+        (select avg(if(ae.run_time>0,IF(ad.dateTime is
+        null,ae.run_time,ae.run_time-ad.broken_event_time)*100/ae.run_time,null)) valAvg,
+        max(if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time)*100/ae.run_time,null))
+        valMax,
+        min(if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time)*100/ae.run_time,null))
+        valMin
+        from
+        (SELECT
+        sum(run_time) run_time,
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime
+        FROM
+        link_run_time
+        WHERE 1 = 1
+        <if test="query.linkIds != null and query.linkIds.size() >0">
+            and link_id in
+            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        dateTime) ae
+        left join
+        (select formatDateTime(toDateTime(ad.report_end_ts),'%Y-%m-%d %H') dateTime,
+        sum(ad.broken_event_time) broken_event_time,
+        sum(ad.degradation_event_time) degradation_event_time,
+        sum(ad.cut_time) cut_time,
+        sum(ad.power_down_time) power_down_time,
+        sum(ad.busy_time) busy_time
+        from link_event_data ad where ad.biz_data_id = #{query.objectId}
+        and ad.data_source = 0
+        <if test="query.startTime!= null and query.startTime != ''">
+            and ad.report_end_ts >= #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and ad.report_end_ts &lt;= #{query.endTime}
+        </if>
+        group by formatDateTime(toDateTime(ad.report_end_ts),'%Y-%m-%d %H')) ad on ae.dateTime = ad.dateTime)ae
+    </select>
+
+
+    <!-- 拨测优良率 -->
+    <!--    <select id="getPathFineRate" resultType="map">-->
+    <!--        select-->
+    <!--        if(ae.val>=0,round(ae.val,2),null)val,-->
+    <!--        formatDateTime(date_sub(toDateTime(ae.dateTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dateTime from-->
+    <!--        (select-->
+    <!--        if(ae.run_time>0,IF(ad.dateTime is null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,-1) val,-->
+    <!--        ae.dateTime as dateTime from-->
+    <!--        (SELECT-->
+    <!--        sum(run_time) run_time,-->
+    <!--        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime-->
+    <!--        FROM-->
+    <!--        link_run_time-->
+    <!--        WHERE 1 = 1-->
+    <!--        <if test="query.linkIds != null and query.linkIds.size() >0">-->
+    <!--            and link_id in-->
+    <!--            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+    <!--                #{linkId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and report_ts > #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and report_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        dateTime) ae-->
+    <!--        left join-->
+    <!--        (select formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00') dateTime,-->
+    <!--        sum(ad.broken_event_time) broken_event_time,-->
+    <!--        sum(ad.degradation_event_time) degradation_event_time,-->
+    <!--        sum(ad.cut_time) cut_time,-->
+    <!--        sum(ad.power_down_time) power_down_time,-->
+    <!--        sum(ad.busy_time) busy_time-->
+    <!--        from  link_event_data ad where ad.biz_data_id = #{query.objectId}-->
+    <!--        and ad.data_source  in (0,4)-->
+    <!--        <if test="query.startTime!= null and query.startTime != ''">-->
+    <!--            and ad.report_end_ts >= #{query.startTime}-->
+    <!--        </if>-->
+    <!--        <if test="query.endTime!= null and query.endTime != ''">-->
+    <!--            and ad.report_end_ts &lt;= #{query.endTime}-->
+    <!--        </if>-->
+    <!--        group by formatDateTime(toDateTime(ad.report_end_ts-1),'%Y-%m-%d %H:00:00')) ad-->
+    <!--        on ae.dateTime = ad.dateTime)ae-->
+    <!--        ORDER BY ae.dateTime ASC-->
+    <!--    </select>-->
+
+
+    <!-- 拨测优良率 -->
+    <select id="getPathFineRate" resultType="map">
+        SELECT
+        if(ae.run_time &lt; 0,0,round((ae.run_time-ae.broken_event_time-ae.degradation_event_time)*100/ae.run_time,2))
+        as val,
+        <include refid="BASE_QUERY_TIME_FIELD"/>
+        FROM
+        (
+        select
+        dateTime,
+        ad.runTime as run_time,
+        if(ad.brokenDuration>0,ad.brokenDuration,0) as broken_event_time,
+        if(ad.degradationDuration>0,ad.degradationDuration,0) as degradation_event_time
+
+        from
+        (
+        SELECT
+        <include refid="TASK_RUN_TIME_QUERY_TIME_FIELD"/>
+        ,
+        sum(if (run_time>0 , run_time ,null)) AS runTime,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenDuration,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationDuration
+
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+
+        FROM
+        task_run_time
+        WHERE
+        task_type in (0,4)
+        and task_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY report_ts
+        ) t WHERE (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag = 0)
+        group by dateTime
+        order by dateTime
+        ) ad
+        )ae
+        ORDER BY ae.dateTime ASC
+    </select>
+
+
+    <select id="getDelayAndLoseRateByLinkId" resultType="com.wdkj.plugs.model.po.MonitorTaskDelayAndLoseInfo">
+        SELECT
+        if(abs_delay &lt; 0,NULL,abs_delay) as delay,
+        if(abs_lose_rate &lt; 0,NULL,abs_lose_rate /100) as loseRate
+        FROM
+        ${tableName}
+        <where>
+            <if test="linkIds != null and linkIds.size() >0">
+                and route_id in
+                <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            <if test="curIp!= null and curIp != ''">
+                AND cur_ip = #{curIp}
+            </if>
+        </where>
+        order by create_ts desc
+        LIMIT 1
+    </select>
+
+
+    <!-- 拨测优良率 -->
+    <select id="getPathFineRateTarget" resultType="map">
+        select if(ae.valAvg>=0,round(ae.valAvg,2),null) valAvg,
+        if(ae.valMax>=0,round(ae.valMax,2),null) valMax,
+        if(ae.valMin>=0,round(ae.valMin,2),null) valMin,
+        now() dateTime from
+        (select
+        avg(if(ae.run_time>0,IF(ad.dateTime is
+        null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,null)) valAvg,
+        max(if(ae.run_time>0,IF(ad.dateTime is
+        null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,null)) valMax,
+        min(if(ae.run_time>0,IF(ad.dateTime is
+        null,ae.run_time,ae.run_time-ad.broken_event_time-ad.degradation_event_time)*100/ae.run_time,null)) valMin
+        from
+        (SELECT
+        sum(run_time) run_time,
+        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dateTime
+        FROM
+        link_run_time
+        WHERE 1 = 1
+        <if test="query.linkIds != null and query.linkIds.size() >0">
+            and link_id in
+            <foreach collection="query.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="query.startTime!= null and query.startTime != ''">
+            and report_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and report_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        dateTime) ae
+        left join
+        (select formatDateTime(toDateTime(ad.report_end_ts),'%Y-%m-%d %H') dateTime,
+        sum(ad.broken_event_time) broken_event_time,
+        sum(ad.degradation_event_time) degradation_event_time,
+        sum(ad.cut_time) cut_time,
+        sum(ad.power_down_time) power_down_time,
+        sum(ad.busy_time) busy_time
+        from link_event_data ad where ad.biz_data_id = #{query.objectId}
+        and ad.data_source = 0
+        <if test="query.startTime!= null and query.startTime != ''">
+            and ad.report_end_ts >= #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and ad.report_end_ts &lt;= #{query.endTime}
+        </if>
+        group by formatDateTime(toDateTime(ad.report_end_ts),'%Y-%m-%d %H')) ad
+        on ae.dateTime = ad.dateTime)ae
+
+    </select>
+
+    <!--         formatDateTime(toDateTime(sb.create_ts),'%Y-%m-%d %H:%M:%S') dateTime -->
+    <select id="getSpecialInSpeed" resultType="java.util.Map">
+        SELECT val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        from (
+        SELECT
+        round(AVG(sb.flow_into_speed),2) val,
+        <include refid="QUERY_TIME_FIELD"/>
+
+        FROM
+        special_bandwidth_rate sb
+        WHERE 1 = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sb.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sb.create_ts &lt;= #{query.endTime}
+        </if>
+        AND sb.flow_into_speed != -1
+        AND sb.special_id = #{query.objectId}
+        GROUP BY
+        dateTime
+        ORDER BY
+        dateTime ASC
+        ) t
+
+    </select>
+
+    <!--         formatDateTime(toDateTime(sb.create_ts),'%Y-%m-%d %H:%M:%S') dateTime -->
+    <select id="getSpecialOutSpeed" resultType="java.util.Map">
+        SELECT val,
+        <include refid="BASE_DELAY_LOSS_QUERY_TIME_FIELD"/>
+        from (
+        SELECT
+        round(AVG(sb.flow_out_speed),2) val,
+        <include refid="QUERY_TIME_FIELD"/>
+        FROM
+        special_bandwidth_rate sb
+        WHERE
+        sb.flow_out_speed != -1
+        AND sb.special_id = #{query.objectId}
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sb.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sb.create_ts &lt;= #{query.endTime}
+        </if>
+        GROUP BY
+        dateTime
+        ORDER BY
+        dateTime ASC
+        ) t
+    </select>
+    <select id="getSpecialInSpeedTarget" resultType="java.util.Map">
+        SELECT
+        round(AVG(sb.flow_into_speed),2) valAvg,
+        round(MAX(sb.flow_into_speed),2) valMax,
+        round(MIN(sb.flow_into_speed),2) valMin
+        FROM
+        special_bandwidth_rate sb
+        WHERE 1 = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sb.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sb.create_ts &lt;= #{query.endTime}
+        </if>
+        AND sb.flow_into_speed != -1
+        AND sb.special_id = #{query.objectId}
+        GROUP BY
+        sb.special_id
+    </select>
+    <select id="getSpecialOutSpeedTarget" resultType="java.util.Map">
+        SELECT
+        round(AVG(sb.flow_out_speed),2) valAvg,
+        round(MAX(sb.flow_out_speed),2) valMax,
+        round(MIN(sb.flow_out_speed),2) valMin
+        FROM
+        special_bandwidth_rate sb
+        WHERE 1 = 1
+        <if test="query.startTime!= null and query.startTime != ''">
+            and sb.create_ts > #{query.startTime}
+        </if>
+        <if test="query.endTime!= null and query.endTime != ''">
+            and sb.create_ts &lt;= #{query.endTime}
+        </if>
+        AND sb.flow_out_speed != -1
+        AND sb.special_id = #{query.objectId}
+        GROUP BY
+        sb.special_id
+    </select>
+
+
+</mapper>

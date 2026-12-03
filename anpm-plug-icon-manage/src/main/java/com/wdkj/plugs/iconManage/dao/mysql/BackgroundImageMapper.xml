@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.iconManage.dao.mysql.BackgroundImageDao">
+
+    <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.BackgroundImageQuery"
+            resultType="com.wdkj.plugs.model.vo.BackgroundImageVo">
+        SELECT
+        bi."id" ,
+        bi."name" ,
+        bi."image",
+        bi."default_status" defaultStatus
+        from background_image bi
+        where
+            bi.del_flag = 0
+        ORDER BY bi.create_time desc
+    </select>
+
+    <select id="findBackgroundImageVo" resultType="com.wdkj.plugs.model.vo.BackgroundImageVo">
+        SELECT
+        bi."id" ,
+        bi."name" ,
+        bi."image",
+        bi."default_status" defaultStatus
+        from background_image bi
+        where
+            bi.del_flag = 0
+        ORDER BY bi.create_time desc
+    </select>
+
+    <select id="getDetailById" resultType="com.wdkj.plugs.model.vo.BackgroundImageVo">
+        SELECT
+        bi."id" ,
+        bi."name" ,
+        bi."image",
+        bi."default_status" defaultStatus
+        from background_image bi
+        where
+            bi.del_flag = 0
+            and bi.id =#{id}
+    </select>
+    <select id="backgroundImageIsExists" resultType="java.lang.Integer">
+        SELECT
+        count(1)
+        from background_image bi
+        where bi.del_flag = 0
+        <if test="param.id != null">
+            and bi.id= #{param.id}
+        </if>
+        <if test="param.name != null and param.name != ''">
+            and bi.name= #{param.name}
+        </if>
+        <if test="param.notEqId != null">
+            and bi.id != #{param.notEqId}
+        </if>
+
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.BackgroundImage" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into background_image
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                name,
+            </if>
+            <if test="image != null">
+                image,
+            </if>
+            <if test="defaultStatus != null">
+                default_status,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="modifyTime != null">
+                modify_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="image != null">
+                #{image},
+            </if>
+            <if test="defaultStatus != null">
+                #{defaultStatus},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+            <if test="modifyTime != null">
+                #{modifyTime},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 更新 -->
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.BackgroundImage">
+        update background_image
+        <set>
+            <if test="name != null">
+                "name" = #{name},
+            </if>
+            <if test="image != null">
+                image = #{image},
+            </if>
+            <if test="defaultStatus != null">
+                default_status = #{defaultStatus},
+            </if>
+            <if test="modifyTime != null">
+                modify_time = #{modifyTime},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 删除 -->
+    <delete id="deleteByIds">
+        delete from background_image
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <!-- 删除 -->
+
+    <update id="deletePhysicTopologyByBackgroundImageId">
+        update physic_topology
+        <set>
+            background_image_id = null,
+        </set>
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            background_image_id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </update>
+    <update id="deletePathTopologyByBackgroundImageId">
+        update path_topology
+        <set>
+            background_image_id = null,
+        </set>
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            background_image_id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </update>
+
+</mapper>

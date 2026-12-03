@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.devicediscover.dao.DeviceTypeDao">
+
+    <sql id="baseData">
+            id,
+            "name",
+            remarks,
+            builtin,
+            show_code as showCode,
+            fn_key as "fnKey"
+    </sql>
+    <!--  分页查询  -->
+    <select id="list" resultType="com.wdkj.plugs.model.po.device.DeviceType">
+        select
+        <include refid="baseData"/>
+        from device_type
+        <where>
+            <if test="name != null and name != ''">
+                "name" like CONCAT('%',#{name},'%')
+            </if>
+        </where>
+        order BY id desc
+    </select>
+    <!--  新增  -->
+    <insert id="add" parameterType="com.wdkj.plugs.model.po.device.DeviceType" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+        insert into device_type ( "name",remarks,show_code ) values ( #{name},#{remarks},#{showCode})
+    </insert>
+    <!--  修改  -->
+    <update id="update">
+        update "device_type" SET name = #{deviceType.name}, remarks = #{deviceType.remarks}, show_code = #{deviceType.showCode} where id = #{deviceType.id}
+    </update>
+
+
+    <update id="updateBySelect">
+
+        update device_type
+        <set>
+            <if test="deviceType.name != null">
+                "name" = #{deviceType.name},
+            </if>
+            <if test="deviceType.remarks != null">
+                "remarks" = #{deviceType.remarks},
+            </if>
+            <if test="deviceType.code != null">
+                "code" = #{deviceType.code},
+            </if>
+        </set>
+        where id = #{deviceType.id}
+    </update>
+
+
+    <!--  删除  -->
+    <delete id="delete" parameterType="java.lang.Integer">
+        delete from "device_type" WHERE
+        "id" in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+    <update id="deleteSysDialConfigDestType">
+        update sys_dial_config
+        <set>
+            dest_type = null,
+        </set>
+        where
+        dest_type in
+        <foreach collection="deviceTypes" item="deviceType" open="(" close=")" separator=",">
+            #{deviceType}
+        </foreach>
+    </update>
+
+    <!-- 根据id获取数据 -->
+    <select id="getById" resultType="com.wdkj.plugs.model.po.device.DeviceType">
+        SELECT
+        <include refid="baseData"/>
+        from device_type
+        where id = #{id}
+    </select>
+    <!-- 检查是否有重复的名称 -->
+    <select id="getByName" resultType="Integer">
+        select count(*) from device_type
+        <where>
+            <if test="name != null and name != ''">
+                and "name" = #{name}
+            </if>
+            <if test="id != null">
+                and id != #{id}
+            </if>
+        </where>
+    </select>
+
+    <!-- 根据设备类型id查询设备型号 -->
+    <select id="getModelById" resultType="Integer">
+        select count(*) from device_model
+        <where>
+            <if test="id != null">
+                and device_type = #{id}
+            </if>
+        </where>
+    </select>
+
+    <!-- 根据设备类型id查询设备 -->
+    <select id="getDeviceById" resultType="Integer">
+        select count(*) from device
+        <where>
+            <if test="id != null">
+                and device_type = #{id}
+            </if>
+        </where>
+    </select>
+    <!--  分页查询  -->
+    <select id="queryList" resultType="com.wdkj.plugs.model.po.device.DeviceType">
+        select
+        <include refid="baseData"/>
+        from device_type order BY id asc
+    </select>
+    <select id="checkBuiltIn" resultType="java.lang.Boolean">
+        SELECT CASE WHEN builtin = 1 THEN TRUE ELSE FALSE END AS result
+        FROM device_type
+        WHERE id = #{id};
+    </select>
+
+    <!-- 检查是否有重复的名称 -->
+    <select id="getByCode" resultType="Integer">
+        select count(*) from device_type
+        <where>
+            <if test="showCode != null and showCode != ''">
+                and "show_code" = #{showCode}
+            </if>
+            <if test="id != null">
+                and id != #{id}
+            </if>
+        </where>
+    </select>
+    <select id="querySysDialConfigDestType" resultType="java.lang.Integer">
+        select count(1) from sys_dial_config
+        where parent_id=0 and is_paisheng=0
+        and dest_type in
+        <foreach collection="deviceTypes" item="deviceType" open="(" close=")" separator=",">
+            #{deviceType}
+        </foreach>
+    </select>
+</mapper>

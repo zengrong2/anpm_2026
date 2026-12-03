@@ -1,0 +1,1685 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathrun.dao.mysql.IRunReportDao">
+
+    <!--查询所有任务数-->
+    <select id="getTaskNumber" resultType="java.lang.Integer" parameterType="com.wdkj.plugs.model.bo.TaskAnalysisQuery">
+        SELECT
+        distinct(sdc.id) id
+        FROM sys_link link
+        LEFT JOIN sys_dial_config sdc ON link.biz_data_id = sdc.id
+        LEFT JOIN probe_task_r_group ptrg on ptrg.task_id = sdc.id
+        WHERE sdc.parent_Id = 0  AND sdc.is_paisheng =0 AND link.data_source != 1
+        <if test="taskAnalysisQuery.orgId != null">
+            AND sdc.org_id = #{taskAnalysisQuery.orgId}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskAnalysisQuery.userId != null">
+            AND sdc.creator_id = #{taskAnalysisQuery.userId}
+        </if>
+        <if test="taskAnalysisQuery.groupId != null">
+            AND ptrg.group_id = #{taskAnalysisQuery.groupId}
+        </if>
+        <if test="taskAnalysisQuery.keyWord !=null and taskAnalysisQuery.keyWord != ''">
+            and (sdc.source_ip like CONCAT('%', #{taskAnalysisQuery.keyWord},'%')
+            OR sdc.dest_ip like CONCAT('%', #{taskAnalysisQuery.keyWord},'%')
+            or sdc.dest_ip_name like CONCAT('%', #{taskAnalysisQuery.keyWord},'%')
+            or sdc.task_num like CONCAT('%',#{taskAnalysisQuery.keyWord},'%'))
+        </if>
+    </select>
+    <!--查询拨测任务中断数-->
+    <select id="getProbeTaskBroNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        SELECT
+               COUNT(DISTINCT(sdc.id)) faultCount
+        FROM
+          <choose>
+              <when test="dateType==1">
+                          link_fault_month lf
+              </when>
+              <otherwise>
+                          link_fault_day lf
+              </otherwise>
+          </choose>
+        JOIN sys_link link ON link.id=lf.link_id AND link.data_source != 1 
+        JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        WHERE
+            lf.fault_type=1
+            <choose>
+                <when test="type==1">
+                    AND lf.type = 1
+                </when>
+                <otherwise>
+                    AND lf.type = 2
+                </otherwise>
+            </choose>
+            AND lf.data_time >= #{startTime}
+            AND lf.data_time &lt;= #{endTime}
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND lf.org_id in 
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <!--查询链路中断数-->
+    <select id="getLinkBroNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        SELECT
+        <choose>
+            <when test="linkType==1">
+                count(DISTINCT link_id) faultCount
+            </when>
+            <otherwise>
+                count(DISTINCT special_Z_ip) faultCount
+            </otherwise>
+        </choose>
+        FROM
+          <choose>
+              <when test="dateType==1">
+                  <choose>
+                      <when test="linkType==1">
+                          link_fault_month
+                      </when>
+                      <otherwise>
+                          special_fault_month
+                      </otherwise>
+                  </choose>
+              </when>
+              <otherwise>
+                  <choose>
+                      <when test="linkType==1">
+                          link_fault_day
+                      </when>
+                      <otherwise>
+                          special_fault_day
+                      </otherwise>
+                  </choose>
+              </otherwise>
+          </choose>
+        WHERE
+            fault_type=1
+            <choose>
+                <when test="type==1">
+                    AND type = 1
+                </when>
+                <otherwise>
+                    AND type = 2
+                </otherwise>
+            </choose>
+            AND data_time >= #{startTime}
+            AND data_time &lt;= #{endTime}
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in 
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="linkType==2 and operator!=null">
+            AND operator = #{operator}
+        </if>
+    </select>
+    
+    <!--查询拨测任务劣化数-->
+    <select id="getProbeTaskDegrNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        SELECT
+               COUNT(DISTINCT(sdc.id)) faultCount
+        FROM
+          <choose>
+              <when test="dateType==1">
+                          link_fault_month lf
+              </when>
+              <otherwise>
+                          link_fault_day lf
+              </otherwise>
+          </choose>
+        JOIN sys_link link ON link.id=lf.link_id AND link.data_source != 1 
+        JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        WHERE
+            lf.fault_type !=1
+            <choose>
+                <when test="type==1">
+                    AND lf.type = 1
+                </when>
+                <otherwise>
+                    AND lf.type = 2
+                </otherwise>
+            </choose>
+            AND lf.data_time >= #{startTime}
+            AND lf.data_time &lt;= #{endTime}
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND lf.org_id in 
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <!--查询链路劣化数-->
+    <select id="getLinkDegrNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        SELECT
+        <choose>
+            <when test="linkType==1">
+                count(DISTINCT link_id) faultCount
+            </when>
+            <otherwise>
+                count(DISTINCT special_Z_ip) faultCount
+            </otherwise>
+        </choose>
+        FROM
+        <choose>
+            <when test="dateType==1">
+                <choose>
+                    <when test="linkType==1">
+                        link_fault_month
+                    </when>
+                    <otherwise>
+                        special_fault_month
+                    </otherwise>
+                </choose>
+            </when>
+            <otherwise>
+                <choose>
+                    <when test="linkType==1">
+                        link_fault_day
+                    </when>
+                    <otherwise>
+                        special_fault_day
+                    </otherwise>
+                </choose>
+            </otherwise>
+        </choose>
+        WHERE
+           fault_type != 1
+        <choose>
+            <when test="type==1">
+                AND type = 1
+            </when>
+            <otherwise>
+                AND type = 2
+            </otherwise>
+        </choose>
+        AND data_time >= #{startTime}
+        AND data_time &lt;= #{endTime}
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in 
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="linkType==2 and operator!=null">
+            AND operator = #{operator}
+        </if>
+    </select>
+    
+    <!--查询拨测任务总故障数-->
+    <select id="getProbeTaskFauNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        SELECT
+               COUNT(DISTINCT(sdc.id)) faultCount
+        FROM
+          <choose>
+              <when test="dateType==1">
+                          link_fault_month lf
+              </when>
+              <otherwise>
+                          link_fault_day lf
+              </otherwise>
+          </choose>
+        JOIN sys_link link ON link.id=lf.link_id AND link.data_source != 1 
+        JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        WHERE
+        1=1
+            <choose>
+                <when test="type==1">
+                    AND lf.type = 1
+                </when>
+                <otherwise>
+                    AND lf.type = 2
+                </otherwise>
+            </choose>
+            AND lf.data_time >= #{startTime}
+            AND lf.data_time &lt;= #{endTime}
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND lf.org_id in 
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    
+    <!--查询链路总故障数-->
+    <select id="getLinkFauNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        select count(1) faultCount from (
+            SELECT
+              *
+            FROM
+            <choose>
+                <when test="dateType==1">
+                    <choose>
+                        <when test="linkType==1">
+                            link_fault_month
+                        </when>
+                        <otherwise>
+                            special_fault_month
+                        </otherwise>
+                    </choose>
+                </when>
+                <otherwise>
+                    <choose>
+                        <when test="linkType==1">
+                            link_fault_day
+                        </when>
+                        <otherwise>
+                            special_fault_day
+                        </otherwise>
+                    </choose>
+                </otherwise>
+            </choose>
+            WHERE
+            1=1
+            <choose>
+                <when test="type==1">
+                    AND type = 1
+                </when>
+                <otherwise>
+                    AND type = 2
+                </otherwise>
+            </choose>
+            AND data_time >= #{startTime}
+            AND data_time &lt;= #{endTime}
+            <if test="orgIds != null and orgIds.size() > 0">
+	            AND org_id in 
+	            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+	                #{item}
+	            </foreach>
+	        </if>
+            <if test="linkType==2 and operator!=null">
+                AND operator = #{operator}
+            </if>
+        <choose>
+            <when test="linkType==1">
+                GROUP BY link_id
+            </when>
+            <otherwise>
+                GROUP BY special_Z_ip
+            </otherwise>
+        </choose>
+
+              )t
+    </select>
+    
+    <!--获取任务数-->
+    <select id="getProbeTaskNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="Integer">
+       SELECT DISTINCT(sdc.id) id
+        FROM sys_dial_config sdc
+        left JOIN sys_link link ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        WHERE (link.data_source = 0 or link.data_source = 4)
+        <![CDATA[ AND to_timestamp(link.create_ts) <= (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(link.last_report_ts) >= (#{startTime}) ]]>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sdc.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgs != null and orgs.size() > 0">
+            and sdc.org_id in
+            <foreach collection="orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and sdc.id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and sdc.creator_id = #{userId}
+        </if>
+    </select>
+
+    <!--获取任务数-->
+    <select id="getProbeTaskNumAll" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="Integer">
+        SELECT DISTINCT(sdc.id) id
+        FROM sys_dial_config sdc
+        <where>
+            sdc.is_paisheng = 0
+            AND sdc.parent_Id=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sdc.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+            <if test="orgs != null and orgs.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and sdc.id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and sdc.creator_id = #{userId}
+        </if>
+    </where>
+    </select>
+    <!--获取任务数-->
+    <select id="findOrgChildrenByOrgId"  resultType="com.wdkj.plugs.model.vo.VOrgTarget">
+        select  id  as orgId,org_name as orgName  from sys_org where parent_id = #{org} and is_delete = 0
+    <if test="role==2">and org_type = 2</if>
+    </select>
+    <select id="getTaskAll"  resultType="Integer">
+        SELECT
+        distinct sdc.id as id
+        FROM sys_dial_config sdc
+        <where>
+            sdc.is_paisheng = 0
+            AND sdc.parent_Id=0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <!--查询任务运行报告概述数据-->
+    <select id="getTaskOverview" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VOverviewResult">
+        SELECT
+            ROUND(avg(t1.delay),2) delay,
+            ROUND(avg(t1.loss),2) loss,
+            ROUND(avg(t1.goodRate),2) goodRate,
+            ROUND(avg(t1.useRate),2) useRate,
+            t1.faultTime faultLongTime,
+            t1.avgFaultTime avgFaultLongTime
+        FROM(
+            SELECT
+                avg( l.delay ) delay,
+                avg( l.loss_rate ) loss,
+                <choose>
+                    <when test="type==1">
+                        avg( l.event_use_Rate ) useRate,
+                        avg( l.event_good_Rate ) goodRate,
+                    </when>
+                    <otherwise>
+                        avg( l.fault_use_Rate ) useRate,
+                        avg( l.fault_good_Rate ) goodRate,
+                    </otherwise>
+                </choose>
+                f.fault_time faultTime,
+                f.fault_time/f.linkNum avgFaultTime
+            FROM
+               <choose>
+                   <when test="dateType==2 or dateType==3">
+                       link_data_day l JOIN sys_dial_config sdc ON l.biz_data_id=sdc.id,
+                       (
+                           SELECT
+                               sum( fault_count ) fault_count,
+                               sum( fault_time )-sum(overlap_time) fault_time,
+                               count(DISTINCT sdc.id) linkNum
+                           FROM
+                              link_fault_day
+                              JOIN sys_link sl ON sl.id=link_id AND sl.data_source!=1
+                              JOIN sys_dial_config sdc ON sl.biz_data_id=sdc.id
+                           WHERE
+                               data_time >= #{startTime}
+                               AND data_time &lt;= #{endTime}
+                               <if test="type!=null">
+                                   AND type = #{type}
+                               </if>
+                           <if test="orgIds!=null and orgIds.size() > 0">
+                               AND sdc.org_id in 
+                               <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+					                #{item}
+					           </foreach>
+                           </if>
+                           )f
+                   </when>
+                   <otherwise>
+                       link_data_month l JOIN sys_dial_config sdc ON l.biz_data_id=sdc.id,(
+                           SELECT
+                               sum( fault_count ) fault_count,
+                               sum( fault_time )-sum(overlap_time) fault_time,
+                               count(DISTINCT sdc.id) linkNum
+                           FROM
+                              link_fault_month
+                              JOIN sys_link sl ON sl.id=link_id AND sl.data_source!=1
+                              JOIN sys_dial_config sdc ON sl.biz_data_id=sdc.id
+                           WHERE
+                               data_time >= #{startTime}
+                               AND data_time &lt;= #{endTime}
+                               <if test="type!=null">
+                                   AND type = #{type}
+                               </if>
+                           <if test="orgIds!=null and orgIds.size() > 0">
+                               AND sdc.org_id in 
+                               <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+					                #{item}
+					           </foreach>
+                           </if>
+                           )f
+                   </otherwise>
+               </choose>
+            WHERE l.data_time >= #{startTime}
+                AND l.data_time &lt;= #{endTime}
+                AND l.link_type=1
+                AND l.data_source!=1
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND l.org_id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+	                #{item}
+	            </foreach>
+            </if>
+        GROUP BY sdc.id
+        )t1
+    </select>
+
+    <!--获取链路数-->
+    <select id="getLinkNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="Integer">
+        SELECT distinct(link.id) id
+        FROM  sys_link link
+        WHERE ( link.data_source = 0 or link.data_source = 4)
+        <![CDATA[ AND link.create_ts <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        <![CDATA[ AND link.last_report_ts >= UNIX_TIMESTAMP(#{startTime}) ]]>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and link.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgs != null and orgs.size() > 0">
+            and link.org_id in
+            <foreach collection="orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and link.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and link.creator_id = #{userId}
+        </if>
+    </select>
+    <!--获取链路数-->
+    <select id="getLinkNumAll" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="Integer">
+        SELECT distinct(link.id) id
+        FROM  sys_link link
+        WHERE( link.data_source = 0 or link.data_source = 4)
+        <if test="orgIds != null and orgIds.size() > 0">
+            and link.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgs != null and orgs.size() > 0">
+            and link.org_id in
+            <foreach collection="orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and link.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and link.creator_id = #{userId}
+        </if>
+    </select>
+    <!--获取链路数-->
+    <select id="getlinkAll" resultType="Integer">
+        SELECT
+             distinct link.id as id
+        FROM  sys_link link
+        WHERE( link.data_source = 0 or link.data_source = 4)
+        <if test="orgIds != null and orgIds.size() > 0">
+            and link.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            and link.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and link.creator_id = #{userId}
+        </if>
+    </select>
+
+    <!--查询所有任务数-->
+    <select id="getrunTaskIdAndLink" resultType="Map" parameterType="com.wdkj.plugs.model.bo.RunReportQuery">
+        SELECT
+            sdc.id id,
+            sdc.task_num as taskNum,
+            link.display_id as linkNum,
+            sdc.source_ip as sourceIp,
+            sdc.dest_ip as destIp,
+            sdc.dest_ip_name as destIpName,
+            org.org_name as orgName
+        FROM sys_dial_config sdc
+                 LEFT JOIN sys_link link ON link.biz_data_id = sdc.id
+                 LEFT JOIN sys_org org ON sdc.org_id = org.id
+        WHERE sdc.parent_Id = 0  AND sdc.is_paisheng =0 AND link.data_source != 1
+        <if test="runReportQuery.orgIds != null and runReportQuery.orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="runReportQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="runReportQuery.taskIds != null and runReportQuery.taskIds.size() > 0">
+            AND sdc.id IN
+            <foreach collection="runReportQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="ids != null and ids.size() > 0">
+            AND sdc.id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="runReportQuery.userId != null">
+            and sdc.creator_id = #{runReportQuery.userId}
+        </if>
+--         group by sdc.id
+    </select>
+    <!--<select id="getrunTaskIdAndLink" resultType="Map" parameterType="com.wdkj.plugs.model.bo.RunReportQuery">
+        SELECT
+        sdc.id id,
+        sdc.task_num as taskNum,
+        link.display_id as linkNum,
+        GROUP_CONCAT(link.id) linkIds,
+        sdc.source_ip as sourceIp,
+        sdc.dest_ip as destIp,
+        sdc.dest_ip_name as destIpName,
+        org.org_name as orgName
+        FROM sys_link link
+        LEFT JOIN sys_dial_config sdc ON link.biz_data_id = sdc.id
+        LEFT JOIN probe_task_r_group ptrg on ptrg.task_id = sdc.id
+        LEFT JOIN sys_org org ON sdc.org_id = org.id
+        WHERE sdc.parent_Id = 0  AND sdc.is_paisheng =0 AND link.data_source != 1
+        <![CDATA[ AND link.create_ts <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        <![CDATA[ AND link.last_report_ts >= UNIX_TIMESTAMP(#{startTime}) ]]>
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and sdc.creator_id = #{userId}
+        </if>
+        group by sdc.id
+    </select>-->
+    <!--查询运行报告概述链路数据-->
+    <select id="getLinkOverview" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VOverviewResult">
+        SELECT
+            ROUND(avg(t1.delay),2) delay,
+            ROUND(avg(t1.loss),2) loss,
+            ROUND(avg(t1.goodRate),2) goodRate,
+            ROUND(avg(t1.useRate),2) useRate,
+            t1.faultTime faultLongTime,
+            t1.avgFaultTime avgFaultLongTime
+        FROM(
+            SELECT
+                avg( l.delay ) delay,
+                avg( l.loss_rate ) loss,
+                <choose>
+                    <when test="type==1">
+                        avg( l.event_use_Rate ) useRate,
+                        avg( l.event_good_Rate ) goodRate,
+                    </when>
+                    <otherwise>
+                        avg( l.fault_use_Rate ) useRate,
+                        avg( l.fault_good_Rate ) goodRate,
+                    </otherwise>
+                </choose>
+                f.fault_time faultTime,
+                f.fault_time/f.linkNum avgFaultTime
+            FROM
+               <choose>
+                   <when test="dateType==2 or dateType==3">
+                       link_data_day l,(
+                           SELECT
+                               sum( fault_count ) fault_count,
+                               sum( fault_time )-sum(overlap_time) fault_time,
+                               count(1) linkNum
+                           FROM
+                              link_fault_day
+                           WHERE
+                               data_time >= #{startTime}
+                               AND data_time &lt;= #{endTime}
+                             <if test="type!=null">
+                                 AND type = #{type}
+                             </if>
+                           <if test="orgIds!=null and orgIds.size() > 0">
+                               AND org_id in 
+                               <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+					                #{item}
+					           </foreach>
+                           </if>
+                           )f
+                   </when>
+                   <otherwise>
+                       link_data_month l,(
+                           SELECT
+                               sum( fault_count ) fault_count,
+                               sum( fault_time )-sum(overlap_time) fault_time,
+                               count(1) linkNum
+                           FROM
+                              link_fault_month
+                           WHERE
+                               data_time >= #{startTime}
+                               AND data_time &lt;= #{endTime}
+                               <if test="type!=null">
+                                   AND type = #{type}
+                               </if>
+                           <if test="orgIds!=null and orgIds.size() > 0">
+                               AND org_id in 
+                               <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+					                #{item}
+					           </foreach>
+                           </if>
+                           )f
+                   </otherwise>
+               </choose>
+            WHERE l.data_time >= #{startTime}
+                AND l.data_time &lt;= #{endTime}
+                AND l.link_type=1
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND l.org_id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+	                #{item}
+	            </foreach>
+            </if>
+        GROUP BY l.link_id
+        )t1
+    </select>
+    
+    <!--查询专线数量-->
+    <select id="getSpecialNum" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        SELECT
+          count( DISTINCT s.special_Z_ip ) linkNum
+        FROM
+          sys_link l
+          INNER JOIN
+            (SELECT
+                sd.*,
+                (select GROUP_CONCAT(sys_link_id) from sys_dial_config WHERE parent_Id=sdc.id) linkIds
+            FROM
+              special_data sd
+            LEFT JOIN sys_dial_config sdc ON sd.display_id = sdc.task_num
+            GROUP BY
+              special_Z_ip) s ON find_in_set(l.id,s.linkIds)
+        WHERE
+            l.create_ts &lt; UNIX_TIMESTAMP(DATE_FORMAT(#{endTime},'%Y-%m-%d 23:59:59'))
+            AND l.last_report_ts > UNIX_TIMESTAMP(DATE_FORMAT(#{startTime},'%Y-%m-%d 00:00:00'))
+            AND l.data_source!=1
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND s.org_id in 
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and s.creator_id = #{userId}
+        </if>
+        <if test="operator!=null">
+            AND s.operator = #{operator}
+        </if>
+    </select>
+    
+    <!--查询运行报告概述专线数据-->
+    <select id="getSpecialOverview" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VOverviewResult">
+        SELECT
+            ROUND(avg(t1.delay),2) delay,
+            ROUND(avg(t1.loss),2) loss,
+            ROUND(avg(t1.goodRate),2) goodRate,
+            ROUND(avg(t1.useRate),2) useRate,
+            t1.faultTime faultLongTime,
+            t1.avgFaultTime avgFaultLongTime
+        FROM(
+            SELECT
+                avg( l.delay ) delay,
+                avg( l.sub_loss_rate ) loss,
+                <choose>
+                    <when test="type==1">
+                        avg( l.event_use_rate ) useRate,
+                        avg( l.event_good_Rate ) goodRate,
+                    </when>
+                   <otherwise>
+                       avg( l.fault_use_Rate ) useRate,
+                       avg( l.fault_good_Rate ) goodRate,
+                   </otherwise>
+                </choose>
+                f.fault_time faultTime,
+                f.fault_time / f.linkNum avgFaultTime
+            FROM
+            <choose>
+                <when test="dateType==2 or dateType==3">
+                    link_data_day l,(
+                        SELECT
+                            sum( fault_count ) fault_count,
+                            sum( fault_time )-sum(overlap_time) fault_time,
+                            count(1) linkNum
+                        FROM
+                          special_fault_day
+                        WHERE
+                            data_time >= #{startTime}
+                            AND data_time &lt;= #{endTime}
+                            <if test="type!=null">
+                                AND type = #{type}
+                            </if>
+                            <if test="orgIds!=null and orgIds.size() > 0">
+                                AND org_id in 
+                                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+					                #{item}
+					            </foreach>
+                            </if>
+                            <if test="operator!=null">
+                                AND operator = #{operator}
+                            </if>
+                      )f
+                </when>
+                <otherwise>
+                    link_data_month l,(
+                        SELECT
+                            sum( fault_count ) fault_count,
+                            sum( fault_time )-sum(overlap_time) fault_time,
+                            count(1) linkNum
+                        FROM
+                          special_fault_month
+                        WHERE
+                            data_time >= #{startTime}
+                            AND data_time &lt;= #{endTime}
+                            <if test="type!=null">
+                                AND type = #{type}
+                            </if>
+                            <if test="orgIds!=null and orgIds.size() > 0">
+                                AND org_id in 
+                                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+					                #{item}
+					            </foreach>
+                            </if>
+                            <if test="operator!=null">
+                                AND operator = #{operator}
+                            </if>
+                        )f
+                </otherwise>
+            </choose>
+            WHERE l.data_time >= #{startTime}
+                AND l.data_time &lt;= #{endTime}
+                AND l.link_type=2
+                <if test="orgIds!=null and orgIds.size() > 0">
+                    AND l.org_id in 
+                    <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+		                #{item}
+		            </foreach>
+                </if>
+                <if test="operator!=null">
+                    AND l.operator = #{operator}
+                </if>
+        GROUP BY l.link_id
+            )t1
+    </select>
+    
+    <!--查询任务时延丢包趋势(天)-->
+    <select id="getProbeTaskDelayLossDay" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        select
+	        ROUND( avg( t.delay ), 2 ) delay,
+	        ROUND( avg( t.loss ), 2 ) loss ,
+	        t.date
+        from (
+        SELECT
+          avg(ld.delay) delay,
+		  avg(ld.loss_rate) loss,
+		  DATE_FORMAT(ld.data_time, '%Y-%m-%d') date
+        FROM
+          link_data_day ld
+          JOIN sys_link link ON link.id=ld.link_id AND link.data_source != 1 
+          JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        WHERE
+            ld.link_type = 1 
+        AND ld.data_time >= #{startTime}
+        AND ld.data_time &lt;= #{endTime}
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND ld.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+         ld.data_time,sdc.id
+        )t
+        group by t.date
+    </select>
+    
+     <!--查询任务时延丢包趋势(小时)-->
+    <select id="getProbeTaskDelayLossHour" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        SELECT
+         ROUND( avg( t.delay ), 2 ) delay,
+         ROUND( avg( t.loss ), 2 ) loss ,
+        t.date
+        FROM
+        (
+        SELECT
+         avg( ld.delay ) delay,
+         ROUND(avg(ld.loss_rate),2) loss ,
+         DATE_FORMAT(ld.data_time,'%H') date
+        FROM
+         link_data_hour ld
+         JOIN sys_link link ON link.id=ld.link_id AND link.data_source != 1 
+         JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        WHERE
+         ld.link_type = 1 
+         AND ld.data_time >= #{startTime}
+         AND ld.data_time &lt;= #{endTime}
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND ld.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+         date,
+         sdc.id
+        ) t
+        GROUP BY
+        t.date
+    </select>
+    
+    <!--查询时延丢包趋势(小时)-->
+    <select id="getDelayLossHour" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        SELECT
+        ROUND( avg( t.delay ), 2 ) delay,
+        ROUND( avg( t.loss ), 2 ) loss ,
+        t.date
+        FROM
+        (
+        SELECT
+        avg( delay ) delay,
+        <choose>
+            <when test="linkType==1"> ROUND(avg(loss_rate),2) loss ,</when>
+            <otherwise>ROUND(avg(sub_loss_rate),2) loss , </otherwise>
+        </choose>
+        DATE_FORMAT(data_time,'%H') date
+        FROM
+        link_data_hour
+        WHERE
+        <choose>
+            <when test="linkType==1"> link_type = 1 </when>
+            <otherwise>link_type = 2 </otherwise>
+        </choose>
+        AND data_time >= #{startTime}
+        AND data_time &lt;= #{endTime}
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="linkType==2 and operator!=null">
+            AND operator = #{operator}
+        </if>
+        GROUP BY
+        date,
+        link_id
+        ) t
+        GROUP BY
+        t.date
+    </select>
+    
+    <!--查询任务的优良可用率趋势(天)-->
+    <select id="getProbeTaskGoodRateDay" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        select
+	        ROUND(avg(t.useRate),2) useRate,
+	        ROUND(avg(t.goodRate),2) goodRate,
+	        t.date
+        from (
+        SELECT
+        <choose>
+            <when test="type==1">
+                avg(ld.event_use_rate) useRate,
+                avg(ld.event_good_rate) goodRate,
+            </when>
+            <otherwise>
+                avg(ld.fault_use_rate) useRate,
+                avg(ld.fault_good_rate) goodRate,
+            </otherwise>
+        </choose>
+        DATE_FORMAT(ld.data_time,'%Y-%m-%d') date
+        FROM
+        link_data_day ld
+        JOIN sys_link link ON link.id=ld.link_id AND link.data_source != 1 
+        JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        WHERE
+	        ld.link_type = 1 
+	        AND ld.data_time >= #{startTime}
+	        AND ld.data_time &lt;= #{endTime}
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND ld.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        ld.data_time,
+        sdc.id
+        )t
+        group by t.date
+
+    </select>
+    
+    <!--查询优良可用率趋势(天)-->
+    <select id="getGoodRateDay" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        select
+        ROUND(avg(t.useRate),2) useRate,
+        ROUND(avg(t.goodRate),2) goodRate,
+        t.date
+        from (
+        SELECT
+        <choose>
+            <when test="type==1">
+                avg(event_use_rate) useRate,
+                avg(event_good_rate) goodRate,
+            </when>
+            <otherwise>
+                avg(fault_use_rate) useRate,
+                avg(fault_good_rate) goodRate,
+            </otherwise>
+        </choose>
+        DATE_FORMAT(data_time,'%Y-%m-%d') date
+        FROM
+        link_data_day
+        WHERE
+        <choose>
+            <when test="linkType==1"> link_type = 1 </when>
+            <otherwise>link_type = 2 </otherwise>
+        </choose>
+        AND data_time >= #{startTime}
+        AND data_time &lt;= #{endTime}
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="linkType==2 and operator!=null">
+            AND operator = #{operator}
+        </if>
+        GROUP BY
+        data_time,link_id
+        )t
+        group by t.date
+
+    </select>
+    
+    <!--查询任务优良可用率趋势(小时)-->
+    <select id="getProbeTaskGoodRateHour" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        select
+	        ROUND(avg(t.useRate),2) useRate,
+	        ROUND(avg(t.goodRate),2) goodRate,
+	        t.date
+        from (
+        SELECT
+        <choose>
+            <when test="type==1">
+                avg(ld.event_use_rate) useRate,
+                avg(ld.event_good_rate) goodRate,
+            </when>
+            <otherwise>
+                avg(ld.fault_use_rate) useRate,
+                avg(ld.fault_good_rate) goodRate,
+            </otherwise>
+        </choose>
+        DATE_FORMAT(ld.data_time,'%H') date
+        FROM
+        link_data_hour ld
+        JOIN sys_link link ON link.id=ld.link_id AND link.data_source != 1 
+        JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        WHERE
+	        ld.link_type = 1 
+	        AND ld.data_time >= #{startTime}
+	        AND ld.data_time &lt;= #{endTime}
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND ld.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        date,
+        sdc.id
+        )t
+        group by t.date
+
+    </select>
+    
+    <!--查询优良可用率趋势(小时)-->
+    <select id="getGoodRateHour" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="map">
+        select
+        ROUND(avg(t.useRate),2) useRate,
+        ROUND(avg(t.goodRate),2) goodRate,
+        t.date
+        from (
+        SELECT
+        <choose>
+            <when test="type==1">
+                avg(event_use_rate) useRate,
+                avg(event_good_rate) goodRate,
+            </when>
+            <otherwise>
+                avg(fault_use_rate) useRate,
+                avg(fault_good_rate) goodRate,
+            </otherwise>
+        </choose>
+        DATE_FORMAT(data_time,'%H') date
+        FROM
+        link_data_hour
+        WHERE
+        <choose>
+            <when test="linkType==1"> link_type = 1 </when>
+            <otherwise>link_type = 2 </otherwise>
+        </choose>
+        AND data_time >= #{startTime}
+        AND data_time &lt;= #{endTime}
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="linkType==2 and operator!=null">
+            AND operator = #{operator}
+        </if>
+        GROUP BY
+        date,link_id
+        )t
+        group by t.date
+
+    </select>
+    
+    <!--查询任务中断信息-->
+    <select id="getProbeTaskBrokenList" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VReportBrokenResult">
+        SELECT
+            sdc.task_num taskCode,
+            sdc.id taskId,
+            sum( l.fault_time ) faultLongTime,
+            sum( l.fault_count) faultCount,
+            (case s.org_type when 2 then CONCAT(s.org_name,'(department)') else s.org_name end) orgName,
+            ROUND( avg( l.use_rate ), 2 ) useRate,
+            INET_NTOA(l.source_ip) sourceIp,
+            INET_NTOA(l.dest_ip) destIp,
+            l.link_num linkNum,
+            l.fault_node faultNode,
+            sdc.dest_ip_name destName
+        FROM
+          <choose>
+            <when test="dateType==1">
+                        link_fault_month l
+            </when>
+            <otherwise>
+                        link_fault_day l
+            </otherwise>
+          </choose>
+        JOIN sys_link link ON link.id=l.link_id AND link.data_source != 1 
+        JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+        LEFT JOIN sys_org s ON l.org_id = s.id
+        WHERE
+            l.data_time >= #{startTime}
+            AND l.data_time &lt;= #{endTime}
+            AND l.fault_type = 1
+            <choose>
+                <when test="type==1">AND l.type = 1</when>
+                <otherwise>AND l.type = 2</otherwise>
+            </choose>
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND l.org_id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                  #{item}
+                </foreach>
+            </if>
+            GROUP BY
+              sdc.id
+              HAVING useRate &lt; #{broUseRate}
+              ORDER BY useRate,l.dest_ip
+            LIMIT #{brokenDataTop}
+    </select>
+    
+    <!--查询链路或专线中断信息-->
+    <select id="getLinkBrokenList" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VReportBrokenResult">
+        SELECT
+            l.link_id linkId,
+            sum( l.fault_time ) faultLongTime,
+            sum( l.fault_count) faultCount,
+            (case s.org_type when 2 then CONCAT(s.org_name,'(department)') else s.org_name end) orgName,
+            ROUND( avg( l.use_rate ), 2 ) useRate,
+            <choose>
+                <when test="linkType==1">
+                    INET_NTOA(l.source_ip) sourceIp,
+                    INET_NTOA(l.dest_ip) destIp,
+                    l.link_num linkNum,
+                    l.fault_node faultNode,
+                    c.dest_ip_name destName
+                </when>
+                <otherwise>
+                    d.name specialName,
+                    l.special_num linkNum,
+                    l.special_A_ip specialAIp,
+                    l.special_Z_ip specialZIp,
+                    case when l.operator=1 then '中国移动'
+                    when l.operator=2 then '中国联通'
+                    when l.operator=3 then '中国电信'
+                    when l.operator=4 then '中国广电'
+                    when l.operator=5 then '国家电网'
+                    else '全部' end operator,
+                    d.special_Z_ip_name destName
+                </otherwise>
+            </choose>
+        FROM
+          <include refid="queryTable"/>
+        LEFT JOIN sys_org s ON l.org_id = s.id
+        WHERE
+            l.data_time >= #{startTime}
+            AND l.data_time &lt;= #{endTime}
+            AND l.fault_type = 1
+            <choose>
+                <when test="type==1">AND l.type = 1</when>
+                <otherwise>AND l.type = 2</otherwise>
+            </choose>
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND l.org_id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                  #{item}
+                </foreach>
+            </if>
+            <if test="linkType==2 and operator!=null">
+                AND l.operator = #{operator}
+            </if>
+        <choose>
+            <when test="linkType==1">
+            GROUP BY
+                l.link_id
+                HAVING useRate &lt; #{broUseRate}
+              ORDER BY useRate,l.dest_ip
+            </when>
+            <otherwise>
+            GROUP BY
+                l.link_id,l.special_Z_ip
+                HAVING useRate &lt; #{broUseRate}
+              ORDER BY useRate,l.special_Z_ip
+            </otherwise>
+        </choose>
+        LIMIT #{brokenDataTop}
+    </select>
+    
+    <sql id="queryTable">
+        <choose>
+            <when test="dateType==1">
+                <choose>
+                    <when test="linkType==1">
+                        link_fault_month l
+                        LEFT JOIN (SELECT dest_ip,dest_ip_name FROM sys_dial_config GROUP BY dest_ip)c ON INET_NTOA(l.dest_ip)=c.dest_ip
+                    </when>
+                    <otherwise>special_fault_month l
+                        LEFT JOIN special_data d on l.special_Z_ip=d.special_Z_ip
+                    </otherwise>
+                </choose>
+            </when>
+            <otherwise>
+                <choose>
+                    <when test="linkType==1">
+                        link_fault_day l
+                        LEFT JOIN (SELECT dest_ip,dest_ip_name FROM sys_dial_config GROUP BY dest_ip)c ON INET_NTOA(l.dest_ip)=c.dest_ip
+                    </when>
+                    <otherwise>special_fault_day l
+                        LEFT JOIN special_data d on l.special_Z_ip=d.special_Z_ip
+                    </otherwise>
+                </choose>
+            </otherwise>
+        </choose>
+    </sql>
+    
+    <sql id="queryTaskTable">
+        <choose>
+            <when test="dateType==1">
+                        link_fault_month l
+                        JOIN sys_link sl ON sl.id=l.link_id AND sl.data_source != 1 
+		                JOIN sys_dial_config sdc ON sdc.id=sl.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+            </when>
+            <otherwise>
+                        link_fault_day l
+                        JOIN sys_link sl ON sl.id=l.link_id AND sl.data_source != 1 
+		                JOIN sys_dial_config sdc ON sdc.id=sl.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+            </otherwise>
+        </choose>
+    </sql>
+    
+    <!--查询任务机构指标-->
+    <select id="getProbeTaskOrgList" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VOrgTarget">
+        SELECT
+            s.id orgId,
+            (case s.org_type when 2 then CONCAT(s.org_name,'(department)') else s.org_name end) orgName,
+            t1.taskNum,
+            t2.broCount,
+            t2.broTime,
+            t2.brokenCount as brokenCount,
+            ROUND(t2.broTime/t2.brokenCount,0) as brokenavg,
+            t3.degradationCount as degradationCount,
+            ROUND(t3.degradation/t3.degradationCount,0) as degradationavg,
+            t3.degrTime,
+            t3.degrCount,
+            t4.useRate,
+            t4.goodRate
+        FROM sys_org s left join (
+            SELECT
+                sl.org_id,
+                count(DISTINCT sdc.id ) taskNum
+            FROM
+                sys_link sl
+                JOIN sys_dial_config sdc ON sdc.id=sl.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+            WHERE
+                sl.create_ts &lt; UNIX_TIMESTAMP(DATE_FORMAT(#{endTime},'%Y-%m-%d 23:59:59'))
+                AND sl.last_report_ts > UNIX_TIMESTAMP(DATE_FORMAT(#{startTime},'%Y-%m-%d 00:00:00'))
+                AND sl.data_source!=1
+                <if test="orgIds!=null and orgIds.size() > 0">
+                    AND sl.org_id in 
+                    <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+				       #{item}
+				    </foreach>
+                </if>
+                GROUP BY sl.org_id
+        ) t1 on s.id = t1.org_id left join (
+            SELECT
+                l.org_id orgId,
+                count(DISTINCT sdc.id) broCount,
+                sum( l.fault_time ) broTime,
+                sum( l.fault_count ) brokenCount
+            FROM
+                <include refid="queryTaskTable"/>
+            WHERE
+                <!-- sl.create_ts &lt; UNIX_TIMESTAMP(DATE_FORMAT(#{endTime},'%Y-%m-%d 23:59:59'))
+                AND sl.last_report_ts > UNIX_TIMESTAMP(DATE_FORMAT(#{startTime},'%Y-%m-%d 00:00:00')) -->
+                l.data_time >= #{startTime}
+                AND l.data_time &lt;= #{endTime}
+                AND sl.data_source!=1
+                AND l.fault_type = 1
+                AND l.type=#{type}
+                <if test="orgIds!=null and orgIds.size() > 0">
+                    AND l.org_id in 
+                    <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+			          #{item}
+			        </foreach>
+                </if>
+            GROUP BY
+              l.org_id
+        )t2 on s.id = t2.orgId left join (
+            SELECT
+                l.org_id orgId,
+                count(DISTINCT sdc.id) degrCount,
+                sum( l.fault_time )-sum(l.overlap_time) degrTime,
+                sum( CASE WHEN fault_type = 2 or fault_type = 3 THEN fault_count END ) degradationCount,
+                sum( CASE WHEN fault_type = 2 or fault_type = 3 THEN fault_time END ) degradation
+            FROM
+             <include refid="queryTaskTable"/>
+            WHERE
+                l.data_time >= #{startTime}
+                AND l.data_time &lt;= #{endTime}
+                AND sl.data_source!=1
+                AND l.fault_type != 1
+                AND l.type=#{type}
+                <if test="orgIds!=null and orgIds.size() > 0">
+                    AND l.org_id in 
+                    <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+			          #{item}
+			        </foreach>
+                </if>
+            GROUP BY
+              l.org_id
+        )t3 on s.id = t3.orgId left join (
+           SELECT
+               ot.orgId,
+               ROUND(avg(ot.useRate), 2) useRate,
+               ROUND(avg(ot.goodRate), 2) goodRate
+           FROM
+                (
+		            SELECT
+		                l.org_id orgId,
+		                <choose>
+		                    <when test="type==1">
+		                        avg(l.event_use_rate) useRate,
+		                        avg(l.event_good_rate) goodRate
+		                    </when>
+		                    <otherwise>
+		                        avg(l.fault_use_rate) useRate,
+		                        avg(l.fault_good_rate) goodRate
+		                    </otherwise>
+		                </choose>
+		            FROM
+		            <choose>
+		                <when test="dateType==1">link_data_month l</when>
+		                <otherwise>link_data_day l</otherwise>
+		            </choose>
+		            JOIN sys_dial_config sdc ON l.biz_data_id = sdc.id
+		            WHERE
+		                l.data_time >= #{startTime}
+		                AND l.data_time &lt;= #{endTime}
+		                AND l.link_type = 1
+		                AND l.data_source != 1
+		                GROUP BY l.org_id,sdc.id
+		                
+				)ot GROUP BY ot.orgId
+        )t4 on s.id = t4.orgId
+        <where>
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND s.id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+		          #{item}
+		        </foreach>
+            </if>
+        </where>
+        ORDER BY taskNum desc,goodRate,useRate
+    </select>
+    
+    <!--查询详细列表-->
+    <select id="getLinkDetailList" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VOrgTarget">
+        SELECT
+            s.id orgId,
+            (case s.org_type when 2 then CONCAT(s.org_name,'(department)') else s.org_name end) orgName,
+            parent_id as parentId
+        FROM sys_org s
+        <where>
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND s.id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+		          #{item}
+		        </foreach>
+            </if>
+            <if test="orgs!=null and orgs.size() > 0">
+                AND s.id in
+                <foreach collection="orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    
+    <!--专线运营商详情列表-->
+    <select id="getSpecialOperatorList" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VOrgTarget">
+        select
+            case
+              when t1.operator=1 then '中国移动'
+              when t1.operator=2 then '中国联通'
+              when t1.operator=3 then '中国电信'
+              when t1.operator=4 then '中国广电'
+              when t1.operator=5 then '国家电网'
+            else '其他' end operatorName,
+            t1.operator,
+            t1.linkNum,
+            t2.broTime,
+            t2.broCount,
+            t3.lossDegrTime,
+            t3.delayDegrTime,
+            t3.degrTime,
+            t3.degrCount,
+            t4.useRate,
+            t4.goodRate
+        from (
+          SELECT
+            s.operator,
+            count(DISTINCT s.special_Z_ip ) linkNum
+          FROM
+            (SELECT
+                sd.*,
+                (select GROUP_CONCAT(sys_link_id) from sys_dial_config WHERE parent_Id=sdc.id) linkIds
+            FROM
+                special_data sd
+                LEFT JOIN sys_dial_config sdc ON sd.display_id = sdc.task_num
+            GROUP BY
+              special_Z_ip) s
+              LEFT JOIN sys_link sl ON find_in_set(sl.id,s.linkIds)
+            WHERE
+                sl.create_ts &lt; UNIX_TIMESTAMP(DATE_FORMAT(#{endTime},'%Y-%m-%d 23:59:59'))
+                AND sl.last_report_ts > UNIX_TIMESTAMP(DATE_FORMAT( #{startTime},'%Y-%m-%d 00:00:00'))
+                AND sl.data_source!=1
+                <if test="orgIds!=null and orgIds.size() > 0">
+                    AND s.org_id in 
+                    <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+			          #{item}
+			        </foreach>
+                </if>
+            GROUP BY
+              s.operator
+        )t1 left join (
+        SELECT
+            operator,
+            count(distinct special_Z_ip) broCount,
+            sum( fault_time ) broTime
+        FROM
+        <choose>
+            <when test="dateType==1">special_fault_month</when>
+            <otherwise>special_fault_day</otherwise>
+        </choose>
+        WHERE
+            fault_type = 1
+            <choose>
+                <when test="type==1">AND type = 1</when>
+                <otherwise>AND type = 2</otherwise>
+            </choose>
+            and data_time>= #{startTime}
+            and data_time&lt;=#{endTime}
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND org_id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+		          #{item}
+		        </foreach>
+            </if>
+        GROUP BY
+            operator
+        )t2 on t1.operator = t2.operator
+        left join (
+        SELECT
+            operator,
+            count(distinct special_Z_ip ) degrCount,
+            sum( fault_time )-sum(overlap_time) degrTime,
+            sum( CASE WHEN fault_type = 2 THEN fault_time END ) delayDegrTime,
+            sum( CASE WHEN fault_type = 3 THEN fault_time END ) lossDegrTime
+        FROM
+        <choose>
+            <when test="dateType==1">special_fault_month</when>
+            <otherwise>special_fault_day</otherwise>
+        </choose>
+        WHERE
+             fault_type != 1
+            <choose>
+                <when test="type==1">AND type = 1</when>
+                <otherwise>AND type = 2</otherwise>
+            </choose>
+            and data_time>= #{startTime}
+            and data_time&lt;=#{endTime}
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND org_id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+		          #{item}
+		        </foreach>
+            </if>
+        GROUP BY
+          operator
+        )t3 on t1.operator = t3.operator
+        left join (
+        SELECT
+            operator,
+            ROUND(avg(event_use_rate),2) useRate,
+            ROUND(avg(event_good_rate),2) goodRate
+        FROM
+        <choose>
+            <when test="dateType==1">link_data_month</when>
+            <otherwise>link_data_day</otherwise>
+        </choose>
+        WHERE
+            data_time >=  #{startTime}
+            AND data_time &lt;= #{endTime}
+            AND link_type = 2
+            <if test="orgIds!=null and orgIds.size() > 0">
+                AND org_id in 
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+		          #{item}
+		        </foreach>
+            </if>
+        GROUP BY
+          operator
+        )t4 on t1.operator=t4.operator
+    </select>
+    
+    <!--查询链路或专线劣化信息-->
+    <select id="getLinkDegrList" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VReportDegrResult">
+        SELECT
+            l.link_id linkId,
+            sum( l.fault_time ) faultLongTime,
+            sum( l.fault_count) faultCount,
+            (case s.org_type when 2 then CONCAT(s.org_name,'(department)') else s.org_name end) orgName,
+            ROUND( avg( l.good_rate ), 2 ) goodRate,
+            <choose>
+                <when test="linkType==1">
+                    INET_NTOA(l.source_ip) sourceIp,
+                    INET_NTOA(l.dest_ip) destIp,
+                    l.link_num linkNum,
+                    l.fault_node faultNode,
+                    c.dest_ip_name destName,
+                    case when GROUP_CONCAT(DISTINCT l.fault_type) = '2' then '时延劣化'
+                    when GROUP_CONCAT(DISTINCT l.fault_type) = '3' then '丢包劣化'
+                    when GROUP_CONCAT(DISTINCT l.fault_type)='2,3'
+                           or GROUP_CONCAT(DISTINCT l.fault_type)='3,2' then '时延+丢包'
+                    end degrType
+                </when>
+                <otherwise>
+                    d.name specialName,
+                    l.special_num linkNum,
+                    l.special_A_ip specialAIp,
+                    l.special_Z_ip specialZIp,
+                    case when l.operator=1 then '中国移动'
+                    when l.operator=2 then '中国联通'
+                    when l.operator=3 then '中国电信'
+                    when l.operator=4 then '中国广电'
+                    when l.operator=5 then '国家电网'
+                    else '其他' end operator,
+                    d.special_Z_ip_name destName
+                </otherwise>
+            </choose>
+        FROM
+          <include refid="queryTable"/>
+        LEFT JOIN sys_org s ON l.org_id = s.id
+        WHERE
+        l.data_time >= #{startTime}
+        AND l.data_time &lt;= #{endTime}
+        AND l.fault_type != 1
+        <choose>
+            <when test="type==1">AND l.type = 1</when>
+            <otherwise>AND l.type = 2</otherwise>
+        </choose>
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND l.org_id in 
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+	          #{item}
+	        </foreach>
+        </if>
+        <if test="linkType==2 and operator!=null">
+            AND l.operator = #{operator}
+        </if>
+        <choose>
+            <when test="linkType==1">
+                GROUP BY
+                  l.link_id
+                HAVING goodRate &lt; #{degrGoodRate}
+                ORDER BY goodRate,l.dest_ip</when>
+            <otherwise>
+                GROUP BY
+                  l.link_id,l.special_Z_ip
+                HAVING goodRate &lt; #{degrGoodRate}
+                ORDER BY goodRate,l.special_Z_ip
+            </otherwise>
+        </choose>
+        LIMIT #{degrDataTop}
+    </select>
+    
+    <!--查询任务劣化信息-->
+    <select id="getProbeTaskDegrList" parameterType="com.wdkj.plugs.model.bo.RunReportQuery" resultType="com.wdkj.plugs.model.vo.VReportDegrResult">
+        SELECT
+            sdc.task_num taskCode,
+            sdc.id taskId,
+            sum( l.fault_time ) faultLongTime,
+            sum( l.fault_count) faultCount,
+            (case s.org_type when 2 then CONCAT(s.org_name,'(department)') else s.org_name end) orgName,
+            ROUND( avg( l.good_rate ), 2 ) goodRate,
+            INET_NTOA(l.source_ip) sourceIp,
+            INET_NTOA(l.dest_ip) destIp,
+            l.link_num linkNum,
+            l.fault_node faultNode,
+            sdc.dest_ip_name destName,
+            case when GROUP_CONCAT(DISTINCT l.fault_type) = '2' then '时延劣化'
+            when GROUP_CONCAT(DISTINCT l.fault_type) = '3' then '丢包劣化'
+            when GROUP_CONCAT(DISTINCT l.fault_type)='2,3'
+                   or GROUP_CONCAT(DISTINCT l.fault_type)='3,2' then '时延+丢包'
+            end degrType
+        FROM
+          <choose>
+            <when test="dateType==1">
+                        link_fault_month l
+                        JOIN sys_link link ON link.id=l.link_id AND link.data_source != 1 
+                        JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+            </when>
+            <otherwise>
+                        link_fault_day l
+                        JOIN sys_link link ON link.id=l.link_id AND link.data_source != 1 
+                        JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id AND sdc.parent_Id=0 AND sdc.is_paisheng=0
+            </otherwise>
+          </choose>
+        LEFT JOIN sys_org s ON l.org_id = s.id
+        WHERE
+        l.data_time >= #{startTime}
+        AND l.data_time &lt;= #{endTime}
+        AND l.fault_type != 1
+        <choose>
+            <when test="type==1">AND l.type = 1</when>
+            <otherwise>AND l.type = 2</otherwise>
+        </choose>
+        <if test="orgIds!=null and orgIds.size() > 0">
+            AND l.org_id in 
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+	          #{item}
+	        </foreach>
+        </if>
+        GROUP BY
+          sdc.id
+        HAVING goodRate &lt; #{degrGoodRate}
+        ORDER BY goodRate,l.dest_ip
+        LIMIT #{degrDataTop}
+    </select>
+    <select id="getIdByGroupId" resultType="java.lang.Integer">
+        SELECT
+            task_id
+        FROM
+            "probe_task_r_group"
+        WHERE
+            group_id = #{groupId}
+    </select>
+</mapper>

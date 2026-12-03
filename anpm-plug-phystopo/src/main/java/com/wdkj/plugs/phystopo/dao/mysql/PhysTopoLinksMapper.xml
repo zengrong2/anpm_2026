@@ -1,0 +1,1570 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.phystopo.dao.mysql.IPhysTopoLinksDao">
+
+    <select id="getPhysTopoLinksPage" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        SELECT
+        distinct ti.id as id,
+        ti.repeat_id as repeatId,
+        ti.link_name as linkName,
+        ti.dev_ip as devIp,
+        ti.show_dev_ip as showDevIp,
+        CASE WHEN
+        d1.device_name IS NULL or d1.device_name = '' THEN
+        sdbi.sysname
+        ELSE d1.device_name
+        END AS devName,
+        sdp1.if_name as devPort,
+        sdp1.id as devPortId,
+        ti.src_ip as srcIp,
+        ti.show_src_ip as showSrcIp,
+        ti.src_name as srcName,
+        ti.peer_ip as peerIp,
+        ti.show_peer_ip as showPeerIp,
+        CASE WHEN
+        d2.device_name IS NULL or d2.device_name = '' THEN
+        tosdbi.sysname
+        ELSE d2.device_name
+        END AS peerName,
+        sdp2.if_name as peerPort,
+        sdp2.id as peerPortId,
+        ti.dest_ip as destIp,
+        ti.show_dest_ip as showDestIp,
+        ti.dest_name as destName,
+        ti.create_time as createTime,
+        ti.update_time as updateTime,
+        ti.dev_id as devId,
+        ti.org_id as orgId,
+        ti.creator_id as creatorId,
+        ti.peer_id as peerId,
+        ti.direcion as direcion,
+        ti.remark as remark,
+        ti.notes as notes
+        FROM
+        physic_topo_links ti
+        LEFT JOIN snmp_dev_port sdp1 ON ti.dev_port_id = sdp1.id
+        LEFT JOIN snmp_dev_port sdp2 ON ti.peer_port_id = sdp2.id
+        LEFT JOIN device d1 ON d1."id" = ti.dev_id
+        LEFT JOIN device d2 ON d2."id" = ti.peer_id
+        left join snmp_dev_base_info sdbi on (sdbi.dev_id = ti.dev_id)
+        left join snmp_dev_base_info tosdbi on (tosdbi.dev_id = ti.peer_id)
+        <where>
+            ti.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ti.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ti.creator_id = #{creatorId}
+            </if>
+            <if test="devName != null and devName!=''">
+                and (
+                ti.dev_name like CONCAT('%',#{devName},'%')
+                or ti.peer_name like CONCAT('%',#{devName},'%')
+                or ti.link_name like CONCAT('%',#{devName},'%')
+                or ti.peer_port like CONCAT('%',#{devName},'%')
+                or ti.dev_port like CONCAT('%',#{devName},'%')
+                )
+            </if>
+            <if test="devIP != null and devIP!=''">
+                and (ti.show_dev_ip like CONCAT('%',#{devIP},'%') or ti.show_peer_ip like CONCAT('%',#{devIP},'%'))
+            </if>
+        </where>
+        order BY ti.update_time desc
+    </select>
+
+
+    <select id="getSyslinkIdByIp" resultType="Integer">
+        select
+        l.id
+        from
+        sys_link l
+        JOIN
+        (
+        select
+        s.id,
+        s.src_ip,
+        s.dest_ip,
+        s.dev_ip
+        FROM
+        snmp_repeat s
+        where id in
+        <foreach collection="repeatId" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        ) sr on inet_ntoa(l.source_ip) = sr.src_ip and inet_ntoa(l.dest_ip) = sr.dest_ip and inet_ntoa(l.dev_ip) =
+        sr.dev_ip
+    </select>
+
+    <select id="getSyslinkIdByIps" resultType="Integer">
+        select
+        l.id
+        from
+        sys_link l
+        JOIN
+        (
+        select
+        s.id,
+        s.src_ip,
+        s.dest_ip,
+        s.dev_ip
+        FROM
+        snmp_repeat s
+        where id in
+        <foreach collection="repeatId" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        ) sr on inet_ntoa(l.source_ip) = sr.src_ip and inet_ntoa(l.dest_ip) = sr.dest_ip and inet_ntoa(l.dev_ip) =
+        sr.dev_ip
+    </select>
+
+    <select id="findSnmpLLDPByIp" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        SELECT
+        spr.dev_id AS devId,
+        sdi1.device_ip AS devIp,
+        sdi1.device_name AS devName,
+        spr.dev_inter_id AS devPort,
+        spr.to_dev_id AS peerId,
+        sdi2.device_ip AS peerIp,
+        sdi2.device_name AS peerName,
+        spr.to_dev_inter_id AS peerPort
+        FROM
+        snmp_port_rel spr
+        inner join device sdi1 on sdi1.id = spr.dev_id
+        inner join device sdi2 on sdi2.id = spr.to_dev_id
+        <where>
+            <foreach collection="links" item="item" index="" open="(" separator="or" close=")">
+                (spr.dev_id = #{item.devId} and spr.to_dev_id = #{item.peerId})
+            </foreach>
+        </where>
+    </select>
+
+    <select id="getTopoByName" resultType="java.lang.Integer">
+        SELECT
+        id
+        FROM
+        physic_topology
+        WHERE
+        topology_name = #{name} and del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findSnmpLLDP" resultType="map">
+        SELECT
+            spr.dev_id AS devId,
+            sdi1.device_ip AS devIp,
+            sdi1.show_device_ip AS showDevIp,
+            sdi1.device_name AS devName,
+            spr.dev_inter_id AS devPort,
+            spr.to_dev_id AS peerId,
+            sdi2.device_ip AS peerIp,
+            sdi2.show_device_ip AS showPeerIp,
+            sdi2.device_name AS peerName,
+            spr.to_dev_inter_id AS peerPort
+        FROM
+            snmp_port_rel spr
+                inner join device sdi1 on sdi1.id = spr.dev_id
+                inner join device sdi2 on sdi2.id = spr.to_dev_id
+
+        WHERE sdi1.del_flag = 0 and sdi2.del_flag = 0
+    </select>
+
+    <select id="getLLDPs" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        SELECT
+            ptl.id AS id,
+            ptl.dev_id AS devId,
+            ptl.dev_port AS devPort,
+            ptl.peer_id AS peerId,
+            ptl.is_disable_state as disableState,
+            ptl.peer_port AS peerPort
+        FROM physic_topo_links ptl WHERE remark = #{flag} and del_flag = 0
+    </select>
+
+    <select id="getLLDPsAll" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        SELECT
+            ptl.id AS id,
+            ptl.dev_id AS devId,
+            ptl.dev_port AS devPort,
+            ptl.peer_id AS peerId,
+            ptl.is_disable_state as disableState,
+            ptl.peer_port AS peerPort
+        FROM physic_topo_links ptl WHERE del_flag = 0
+    </select>
+
+    <!--    <delete id="delTopoCooByDevIds" >-->
+    <!--        DELETE-->
+    <!--        FROM-->
+    <!--        phy_topo_coordinate-->
+    <!--        WHERE-->
+    <!--        topo_id IN (-->
+    <!--        SELECT-->
+    <!--        t1.topo_id topo_id-->
+    <!--        FROM-->
+    <!--        phy_topo_coordinate t1-->
+    <!--        LEFT JOIN phy_topo_coordinate t2 ON t1.topo_id = t2.topo_id-->
+    <!--        WHERE-->
+    <!--        <foreach collection="links" item="item" index="" open="(" separator="or" close=")">-->
+    <!--            t1.dev_id = #{item.devId} and t2.dev_id = #{item.peerId}-->
+    <!--        </foreach>-->
+    <!--        )-->
+    <!--    </delete>-->
+
+    <select id="getDevInfo" resultType="map">
+        SELECT
+            id AS id,
+            device_ip AS  devIp,
+            device_name AS devName
+        FROM
+            device WHERE del_flag = 0
+    </select>
+
+    <select id="getPhyCooById" resultType="com.wdkj.plugs.model.vo.topo.PhyTopoCoordinate">
+        SELECT
+            ptc.id AS id,
+            ptc.top_id AS topId,
+            ptc.topo_id AS topoId,
+            ptc.child_topo_id AS childTopoId,
+            pt.topology_name AS childName,
+            ptc.dev_id AS devId,
+            ptc.loc_x AS locX,
+            ptc.loc_y AS locY,
+            ptc.height AS height,
+            ptc.width AS width
+        FROM
+            phy_topo_coordinate ptc
+                LEFT JOIN physic_topology pt ON ptc.child_topo_id = pt.id
+        WHERE ptc.topo_id = #{topoId} and ptc.top_id = #{topId}
+    </select>
+
+    <delete id="delTopoCooByDevIds">
+        DELETE FROM phy_topo_coordinate WHERE topo_id IN
+        (
+        SELECT DISTINCT topo_id FROM phy_topo_coordinate
+        WHERE dev_id IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        )
+    </delete>
+
+    <select id="findSnmpRepeatByIp" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        SELECT
+        d.repeatId AS repeatId,
+        d.linkName AS linkName,
+        d.devIp AS devIp,
+        d.devName AS devName,
+        d.devPort AS devPort,
+        d.srcIp AS srcIp,
+        d.srcName AS srcName,
+        d.peerIp AS peerIp,
+        d.peerName AS peerName,
+        d.peerPort AS peerPort,
+        d.destIp AS destIp,
+        d.destName as destName,
+        d.createTime as createTime,
+        d.updateTime as updateTime,
+        d.devId as devId,
+        d.direcion as direcion,
+        d.peerId as peerId
+        FROM
+        ( SELECT
+        sr.id as repeatId,
+        sr.repeat_name as linkName,
+        sr.dev_ip as devIp,
+        sr.dev_name as devName,
+        sr.dev_port as devPort,
+        sr.src_ip as srcIp,
+        sr.src_name as srcName,
+        sr.peer_ip as peerIp,
+        sr.peer_name as peerName,
+        sr.peer_port as peerPort,
+        sr.dest_ip as destIp,
+        sr.dest_name as destName,
+        sr.create_time as createTime,
+        sr.update_time as updateTime,
+        string_agg(sdi.ID, '') AS devId,
+        0 AS direcion,
+        string_agg(sdi2.ID, '') AS peerId
+        FROM
+        snmp_repeat sr
+        left join snmp_dev_info sdi on sdi.dev_ip = sr.dev_ip
+        left join snmp_dev_info sdi2 on sdi2.dev_ip = sr.peer_ip
+        <where>
+            sr.delete_flag = 0 and (
+            <foreach collection="links" item="item" index="" open="(" separator="or" close=")">
+                sr.dev_ip = #{item.devIp} and sr.peer_ip = #{item.peerIp}
+            </foreach>
+            )
+        </where>
+        group by sr.id
+        order by sr.id
+        ) d
+        where d.devIp is not null and d.srcIp is not null and d.destIp is not null
+    </select>
+
+    <select id="getLinksByIP" resultType="Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        physic_topo_links
+        where
+        ((dev_ip = #{obj2} and peer_ip = #{obj4})
+        or
+        (dev_ip = #{obj4} and peer_ip = #{obj2}))
+        and del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and creator_id = #{creatorId}
+        </if>
+
+    </select>
+
+    <select id="getLinksByPortId" resultType="java.lang.String">
+        SELECT 1 FROM physic_topo_links
+        WHERE del_flag = 0 and org_id = #{orgId} and ((dev_id = #{devId} and dev_port_id = #{devPortId}) or (peer_id = #{devId} and peer_port_id = #{devPortId}))
+            LIMIT 1
+    </select>
+
+
+    <select id="findLinksPortIdByDevId" resultType="java.lang.String">
+        SELECT dev_port_id FROM physic_topo_links
+        WHERE del_flag = 0 and dev_id = #{devId}
+    </select>
+    <select id="findLinksPortIdByPeerId" resultType="java.lang.String">
+        SELECT peer_port_id FROM physic_topo_links
+        WHERE del_flag = 0 and peer_id = #{devId}
+    </select>
+
+    <select id="getPortInfoById" resultType="java.lang.String">
+        SELECT if_name FROM snmp_dev_port WHERE "id" = #{portId}
+    </select>
+
+    <select id="getPortById" resultType="java.lang.String">
+        SELECT 1 FROM snmp_dev_port WHERE if_name IS NOT NULL AND if_idx > 0 AND "id" = #{portId}
+    </select>
+
+    <select id="getAllPorts" resultType="com.wdkj.plugs.model.vo.VLinkRouteVo">
+        SELECT id AS devPortId,bandwidth AS bandwidth FROM snmp_dev_port
+    </select>
+
+
+    <select id="getAllPortsByIds" resultType="map" >
+        SELECT
+        id AS "devPortId",
+        bandwidth AS "bandwidth"
+        FROM snmp_dev_port
+        where id = any(string_to_array(#{portIdStr}, ','))
+    </select>
+
+    <select id="getSetting" resultType="com.wdkj.plugs.model.vo.topo.PhySetting">
+        SELECT id id, syn_setting synSetting, org_id orgId FROM physic_topology_setting WHERE "org_id" = #{orgId}
+    </select>
+
+    <insert id="insertSetting">
+        INSERT INTO physic_topology_setting (syn_setting, org_id) VALUES (#{data}, #{orgId})
+    </insert>
+
+    <update id="updateSetting">
+        UPDATE physic_topology_setting SET syn_setting = #{data} WHERE "org_id" = #{orgId}
+    </update>
+
+    <select id="findLLDP" resultType="java.lang.String">
+        SELECT 1 FROM snmp_port_rel WHERE dev_id = #{devId} and dev_inter_id = #{devPort} and to_dev_id = #{peerId} and to_dev_inter_id = #{peerPort}
+    </select>
+
+    <select id="getLinksByIPAndPort" resultType="Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        physic_topo_links
+        where
+        ((dev_ip = #{obj2} and peer_ip = #{obj4} and dev_port_id = #{devPortId} and peer_port_id = #{peerPortId})
+        or
+        (dev_ip = #{obj4} and peer_ip = #{obj2} and dev_port_id = #{peerPortId} and peer_port_id = #{devPortId}))
+        and del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and creator_id = #{creatorId}
+        </if>
+
+    </select>
+
+    <insert id="replaceNodeListLoc" parameterType="com.wdkj.plugs.model.po.PhysicTopoTask">
+        replace into physic_topo_task (id,topo_id,task_id,loc_x,loc_y)
+        values
+        <foreach collection="nodeList" item="item" index="" separator=",">
+            (#{item.id},#{item.topoId},#{item.taskId},#{item.locX},#{item.locY})
+        </foreach>
+    </insert>
+
+    <select id="findTopoTaskBytopoId" resultType="com.wdkj.plugs.model.po.PhysicTopoTask">
+        SELECT
+        id as id,
+        topo_id as topoId,
+        task_id as taskId,
+        loc_x as locX,
+        loc_y as locY
+        FROM
+        physic_topo_task
+        where topo_id = #{topoId}
+        <if test="taskId != null and taskId !=''">
+            and task_id = #{taskId}
+        </if>
+
+    </select>
+    <resultMap id="snmpResultMap" type="com.wdkj.plugs.model.vo.VSnmpIpPairVo">
+        <result column="org_id" property="orgId" javaType="Integer"/>
+        <result column="repeat_name" property="repeatName" javaType="String"/>
+        <result column="dev_name" property="devName" javaType="String"/>
+        <result column="dev_ip" property="devIp" javaType="String"/>
+        <result column="dev_port" property="devPort" javaType="String"/>
+        <result column="src_ip" property="srcIp" javaType="String"/>
+        <result column="peer_name" property="peerName" javaType="String"/>
+        <result column="peer_ip" property="peerIp" javaType="String"/>
+        <result column="peer_port" property="peerPort" javaType="String"/>
+        <result column="dest_ip" property="destIp" javaType="String"/>
+        <result column="dest_name" property="destName" javaType="String"/>
+        <result column="src_name" property="srcName" javaType="String"/>
+        <result column="operator" property="operator" javaType="Integer"/>
+        <result column="dev_factory" property="devFactory" javaType="String"/>
+        <result column="peer_factory" property="peerFactory" javaType="String"/>
+        <result column="dev_id" property="devId" javaType="Integer"/>
+    </resultMap>
+
+    <!--获取snmp监测趋势中继列表-->
+    <select id="getIpList1" parameterType="com.wdkj.plugs.model.bo.SnmpQuery" resultMap="snmpResultMap"
+            fetchSize="1000">
+        SELECT
+        sr.id id ,
+        sr.org_id,
+        sr.repeat_name,
+        string_agg(DISTINCT sd.dev_name,',') dev_name,
+        sr.dev_ip,
+        sr.dev_port,
+        sr.src_ip,
+        sr.peer_name,
+        sr.peer_ip,
+        sr.peer_port,
+        sr.dest_ip,
+        sr.dest_name,
+        sr.src_name,
+        sr.operator,
+        string_agg(DISTINCT sd.dev_factory,',') dev_factory,
+        sr.peer_factory,
+        sr.dev_id
+        FROM
+        snmp_repeat sr
+        INNER JOIN snmp_dev_info sd ON sr.dev_id = sd.dev_id
+        LEFT JOIN snmp_task_r_group st on sd.id = st.task_id
+        WHERE
+        sd."status" = 0
+        and sd.del_flag = 0
+        and sr.delete_flag = 0
+        and sr.hide_flag = 0
+        <if test="snmpQuery.devFactory!=null and snmpQuery.devFactory!=''">
+            and sd.dev_factory = #{snmpQuery.devFactory}
+        </if>
+        <if test="snmpQuery.groupId!=null">
+            and st.group_id= #{snmpQuery.groupId}
+        </if>
+        <if test="snmpQuery.orgs != null and snmpQuery.orgs.size() > 0">
+            and sr.org_id in
+            <foreach collection="snmpQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.orgIds != null and snmpQuery.orgIds.size() > 0">
+            and sr.org_id in
+            <foreach collection="snmpQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQuery.devIp!=null and snmpQuery.devIp!=''">
+            and sr.dev_ip=#{snmpQuery.devIp}
+        </if>
+        <if test="snmpQuery.keywords!=null and snmpQuery.keywords!=''">
+            and (sr.repeat_name like #{snmpQuery.keywords}
+            or sr.src_ip like #{snmpQuery.keywords}
+            or sr.dest_ip like #{snmpQuery.keywords}
+            or sr.src_name like #{snmpQuery.keywords}
+            or sr.dev_name like #{snmpQuery.keywords})
+        </if>
+        <if test="snmpQuery.creatorId != null">
+            and sr.creator_id = #{snmpQuery.creatorId}
+        </if>
+        GROUP BY sr.id
+        ORDER BY sr.id desc
+    </select>
+
+    <select id="getSnmpTaskRateList1" resultType="com.wdkj.plugs.model.vo.VRateUnit">
+        SELECT
+        st.rate,
+        st.rate_unit "rateUnit",
+        sdi.dev_id "devId",
+        st.rate_type "rateType"
+        FROM
+        snmp_dev_info sdi
+        left join snmp_task st on sdi.id = st.dev_id
+        WHERE
+        st."status" = 0
+        AND st.rate_type != 3
+        AND sdi.dev_id IN
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.devId}
+        </foreach>
+        ORDER BY
+        st.task_id DESC
+
+    </select>
+
+    <select id="queryDevPort" resultType="map">
+        SELECT
+            sdp.id AS portId,
+            sdp.if_name AS devIp
+        FROM
+            snmp_dev_port sdp
+        WHERE sdp.dev_id = #{devId} AND sdp.if_name IS NOT NULL
+    </select>
+
+
+    <!--获取时延丢包趋势-->
+    <select id="getDelayLossTrend" parameterType="map" resultType="com.wdkj.plugs.model.po.Snmp">
+        SELECT
+            if(delay&lt;0,null,delay) as delay,
+            if(lose_rate&lt;0,null,lose_rate) as  lossRate,
+            create_ts createTime
+        FROM
+            ${delayTableName}
+        WHERE
+            route_id = #{linkId}
+          AND cur_ip = #{destIp}
+          AND create_ts > #{beginTime}
+          AND create_ts &lt;= #{endTime}
+        ORDER BY
+            create_ts
+    </select>
+
+    <select id="getEngineRouteById" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        SELECT
+            id as "id" ,
+            biz_data_id as "bizDataId",
+            data_source as "dataSource"
+        from engine_route
+        WHERE
+            id = #{id}
+    </select>
+
+    <select id="findDevicesByIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        id,
+        voucher_id voucherId,
+        device_code deviceCode,
+        device_name deviceName,
+        device_ip deviceIp,
+        device_type deviceType,
+        factory,
+        device_model deviceModel,
+        org_id orgId
+        from device
+        where
+        <if test="devIds != null and devIds.size() > 0">
+            id in
+            <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                #{devId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="queryDeviceOrg" resultType="java.lang.Integer">
+        select
+        distinct org_id orgId
+        from device
+        where del_flag = 0
+    </select>
+
+    <select id="getSnmpFlowTrend" parameterType="map" resultType="com.wdkj.plugs.model.po.SnmpFlow">
+        SELECT
+        if(flow_into_speed &lt; 0,null,flow_into_speed) flowInto,
+        if(flow_out_speed &lt; 0,null,flow_out_speed) flowOut,
+        create_ts createTime
+        FROM
+        ${flowTableName}
+        <where>
+            <if test="devIp!=null">
+                and dev_ip = #{devIp}
+            </if>
+            <if test="orgId!=null and orgId!=''">
+                and org_id = #{orgId}
+            </if>
+            AND flow_into_speed != - 1
+            AND flow_out_speed != - 1
+            AND interface_ip = #{srcIp}
+            AND create_ts > #{beginTime}
+            AND create_ts &lt;= #{endTime}
+            <if test="orgs != null and orgs.size() > 0">
+                AND org_id in
+                <foreach collection="orgs" item="org" open="(" separator="," close=")">
+                    #{org}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY create_ts
+    </select>
+
+    <select id="getSnmpLinkId1" resultType="com.wdkj.plugs.model.vo.VSnmpIpPairVo">
+        SELECT
+        biz_data_id "bizDataId",
+        id "linkId",
+        dev_ip "devIp",
+        source_ip "srcIp",
+        dest_ip "destIp",
+        data_source "dataSource"
+        FROM
+        engine_route
+        WHERE data_source = 1
+        AND source_ip in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.srcIp}
+        </foreach>
+        AND dest_ip in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.destIp}
+        </foreach>
+        AND dev_ip in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.devIp}
+        </foreach>
+        and biz_data_id in
+        <foreach collection="list" item="item" index="" open="(" separator="," close=")">
+            #{item.id}
+        </foreach>
+    </select>
+
+
+    <update id="updateTopoTaskLoc">
+        update physic_topology set
+            def_loc = 1
+        where id = #{topoId}
+    </update>
+
+    <update id="updateTopoTask">
+        update physic_topo_task set
+                                    loc_x = #{locX},
+                                    loc_y = #{locY}
+        where topo_id = #{topoId} and task_id = #{taskId}
+    </update>
+
+    <select id="getLocalXY" resultType="map">
+        select
+            (CASE
+                 WHEN MAX ( loc_y ) is null THEN
+                     100
+                 ELSE
+                     MAX ( loc_y )
+                END) as locY,
+            (CASE
+                 WHEN MAX ( loc_x ) is null THEN
+                     100
+                 ELSE
+                     MAX ( loc_x )
+                END) as locX
+        from
+            physic_topo_task
+        where
+            topo_id = #{topoId}
+    </select>
+
+    <select id="findTopoListByTopoId" resultType="com.wdkj.plugs.model.vo.VNodesVo">
+        SELECT
+        ptt.topo_id,
+        ptt.id as id,
+        ptt.id as devId,
+        ptt.value as value,
+        ptt.value as nodeId,
+        ptt.show_device_ip as showNodeIp,
+        ptt.name as name ,
+        ptt.aliases as aliases,
+        ptt.type as type,
+        ti.def_loc as defLoc
+        FROM
+        physic_topology ti
+        LEFT JOIN (
+        SELECT
+        pt.topo_id as topo_id,
+        sd.id as id,
+        sd.device_ip as value,
+        sd.show_device_ip as show_device_ip,
+        dev.sysname as name,
+        sd.device_name as aliases,
+        sd.device_type as type
+        FROM
+        physic_topo_task pt
+        left join device sd on pt.task_id =sd.id
+        left join snmp_dev_base_info dev on pt.task_id =dev.dev_id
+        where sd.del_flag = 0
+        ) ptt ON ptt.topo_id = ti.id
+        where
+        ti.del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and ti.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and ti.creator_id = #{creatorId}
+        </if>
+        and ptt.topo_id = #{topoId}
+    </select>
+
+    <select id="findChildTopoListByTopoId" resultType="com.wdkj.plugs.model.vo.VNodesVo">
+        SELECT t3.devId, t3.NAME, t3.TYPE, t3.nodeId FROM physic_topo_task t2, (
+        SELECT
+        d.id as devId,
+        d.device_name AS NAME,
+        d.device_type AS TYPE,
+        d.device_ip AS nodeId
+        FROM device d WHERE d.del_flag = 0 and id in (
+        SELECT
+        CASE
+        WHEN
+        ptl.peer_id = ptt.task_id THEN
+        ptl.dev_id ELSE ptl.peer_id
+        END AS peer_id
+        FROM
+        physic_topo_task ptt,
+        physic_topo_links ptl
+        WHERE
+        ptt.topo_id = #{topoId}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and ptl.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        AND ( ptt.task_id = ptl.dev_id OR ptt.task_id = ptl.peer_id )
+        )
+        ) t3 WHERE t2.task_id in (t3.devId) and t2.topo_id = #{childId}
+    </select>
+
+    <select id="findFatherTopoListByTopoId1" resultType="java.lang.Integer">
+        SELECT ptt.task_id FROM physic_topo_task ptt
+                                    LEFT JOIN device d ON ptt.task_id = d.id
+        WHERE d.del_flag = 0 AND topo_id = #{topoId}
+    </select>
+
+    <select id="findFatherTopoListByTopoId2" resultType="com.wdkj.plugs.model.vo.VNodesVo">
+        SELECT
+        d.device_name AS NAME,
+        d.device_type AS TYPE,
+        d.device_ip AS nodeId,
+        d.show_device_ip AS showNodeIp,
+        d.ID AS devId
+        FROM
+        device d,
+        (
+        SELECT
+        CASE WHEN
+        dev_id IN ( SELECT task_id FROM physic_topo_task WHERE topo_id = #{topoId} ) THEN
+        peer_id ELSE dev_id
+        END AS "id"
+        FROM
+        physic_topo_links
+        WHERE
+        <if test="orgIds != null and orgIds.size() > 0">
+            org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            AND
+        </if>
+        ( dev_id IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        AND peer_id IN ( SELECT task_id FROM physic_topo_task WHERE topo_id = #{topoId} ) )
+        OR ( dev_id IN ( SELECT task_id FROM physic_topo_task WHERE topo_id = #{topoId} ) AND peer_id IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>)
+        ) T
+        WHERE
+        d.ID = T.ID
+        AND d.del_flag = 0
+        AND T.ID IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="findFatherTopoListByTopoId3" resultType="com.wdkj.plugs.model.vo.VNodesVo">
+        SELECT
+        d.device_name AS NAME,
+        d.device_type AS TYPE,
+        d.device_ip AS nodeId,
+        d.show_device_ip AS showNodeIp,
+        d.ID AS devId
+        FROM
+        device d,
+        (
+        SELECT
+        CASE WHEN
+        peer_id IN ( SELECT task_id FROM physic_topo_task WHERE topo_id = #{topoId} ) THEN
+        dev_id ELSE peer_id
+        END AS "id"
+        FROM
+        physic_topo_links
+        WHERE
+        <if test="orgIds != null and orgIds.size() > 0">
+            org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            AND
+        </if>
+        ( dev_id IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        AND peer_id IN ( SELECT task_id FROM physic_topo_task WHERE topo_id = #{topoId} ) )
+        OR ( dev_id IN ( SELECT task_id FROM physic_topo_task WHERE topo_id = #{topoId} ) AND peer_id IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>)
+        ) T
+        WHERE
+        d.ID = T.ID
+        AND d.del_flag = 0
+        AND T.ID IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="findFatherTopoListByTopoId" resultType="com.wdkj.plugs.model.vo.VNodesVo">
+        SELECT
+        d.device_name AS NAME,
+        d.device_type AS TYPE,
+        d.device_ip AS nodeId,
+        d.ID AS id,
+        t.dev_id devId,
+        t.peer_id peerId
+        FROM
+        device d,
+        (
+        SELECT l.peer_id ,l.dev_id
+        FROM physic_topo_links l
+        WHERE (l.dev_id IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        OR l.peer_id IN
+        <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>)
+        AND (l.dev_id IN(SELECT task_id FROM physic_topo_task WHERE topo_id = #{topoId}) OR l.peer_id IN(SELECT task_id
+        FROM physic_topo_task WHERE topo_id = #{topoId}))
+        ) t WHERE d.id = t.dev_id or d.id = t.peer_id
+        <if test="orgIds != null and orgIds.size() > 0">
+            and pt.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and pt.creator_id = #{creatorId}
+        </if>
+    </select>
+
+    <select id="finLinkBydevIpAndPeerIp" resultType="map">
+        SELECT
+        ptl.id as id,
+        ptl.dev_ip as devIp,
+        ptl.dev_id as devId ,
+        ptl.peer_ip as peerIp,
+        ptl.peer_id as peerId
+        FROM
+        physic_topo_links ptl
+        <where>
+            ptl.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ptl.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ptl.creator_id = #{creatorId}
+            </if>
+        </where>
+    </select>
+
+    <select id="findTopoLinksListByTopoId" resultType="com.wdkj.plugs.model.vo.VLinkRouteVo">
+
+        SELECT
+        ptl.id as id,
+        ptl.dev_ip as sourceIp,
+        ptl.dev_id as source,
+        ptl.dev_name as sourceName,
+        ptl.peer_name as targetName,
+        ptl.peer_ip as targetIp,
+        ptl.src_ip as srcIp,
+        ptl.dest_ip as destIp,
+        ptl.link_id as linkIds,
+        ptl.peer_id as target,
+        ptl.dev_port as devPortId,
+        ptl.peer_port as peerPortId,
+        ptl.is_disable_state as disableState,
+        ptl.is_manual_state as manualState,
+        ptl.direcion as direcion
+        FROM
+        physic_topo_links ptl,device sdi,physic_topo_task ptt
+        where
+        ptl.del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and ptl.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and ptl.creator_id = #{creatorId}
+        </if>
+        and sdi.del_flag = 0
+        and ptt.topo_id in
+        <foreach collection="topoIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        and ptt.task_id = sdi.id
+        and ((sdi.device_ip = ptl.dev_ip )or (sdi.device_ip = ptl.peer_ip ))
+        group by ptl.id, sdi.id
+
+    </select>
+
+    <select id="findTopoLinkInfoListByTopoId" resultType="com.wdkj.plugs.model.vo.VLinkRouteVo">
+        SELECT
+            sdi.device_ip as id,
+            ptl.dev_ip as sourceIp,
+            ptl.peer_ip as targetIp,
+            string_agg(sdi.device_type, '') AS devType
+        FROM
+            physic_topo_links ptl,device sdi,physic_topo_task ptt
+        where
+            ptl.del_flag = 0
+          and sdi.del_flag = 0
+          and ptt.topo_id = #{topoId}
+          and ptt.task_id = sdi.id
+          and ((sdi.device_ip = ptl.dev_ip )or (sdi.device_ip = ptl.peer_ip ))
+    </select>
+
+    <select id="findFaultAll" resultType="map">
+        SELECT
+        string_agg ( tr.alarm_desc , '#$' ) faultDesc,
+        COUNT(1) faultLink,
+        -- tr.link_ids linkIds,
+        tr.alarm_type state,
+        tr.exact_ip "ip"
+        FROM
+        engine_alarm_derive tr
+        WHERE
+        tr.data_source = 1
+        AND tr.recoveryed = 1
+        AND tr.alarm_type &lt;= 3
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND tr.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY
+        tr.alarm_type,tr.exact_ip,tr.link_ids
+    </select>
+
+    <!-- <select id="findFaultAll" resultType="map">
+         SELECT
+             GROUP_CONCAT(tr.fault_desc separator '#$') faultDesc,
+             COUNT(1) faultLink,
+             t.link_id linkIds,
+             t.fault_type state,
+             INET_NTOA( tr.exact_ip ) ip
+         FROM
+         alarm tr LEFT JOIN
+             ( select r.report_id id, '1' fault_type,GROUP_CONCAT(DISTINCT l.link_id) link_id,sl.source_ip,l.extra_flag as extra_flag from report_2_broken_event r inner join log_broken_event l on r.event_id=l.id
+                                                                                                                                                                   LEFT JOIN sys_link sl on sl.id=l.link_id  group by r.report_id,sl.source_ip
+               union
+               select r.report_id id, '2' fault_type,GROUP_CONCAT(DISTINCT l.link_id) link_id,sl.source_ip,0 as extra_flag from report_2_degradation_event r inner join log_degradation_event l on r.event_id=l.id LEFT JOIN sys_link sl on sl.id=l.link_id  group by r.report_id,sl.source_ip
+               union
+               select r.report_id id, '3' fault_type,GROUP_CONCAT(DISTINCT l.link_id) link_id,sl.source_ip,0 as extra_flag from report_2_lose_degradation_event r inner join log_lose_de_event l on r.event_id=l.id LEFT JOIN sys_link sl on sl.id=l.link_id  group by r.report_id,sl.source_ip
+             ) t on tr.id = t.id
+         JOIN sys_link sl on sl.id = t.link_id
+         JOIN snmp_repeat sre on sre.id = sl.biz_data_id
+         WHERE
+             tr.data_source = 1
+ &#45;&#45;           AND ( tr.cba_recovery_time = '' OR tr.cba_recovery_time IS NULL )
+         <if test="orgIds != null and orgIds.size() > 0">
+             AND tr.org_id in
+             <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                 #{item}
+             </foreach>
+         </if>
+         GROUP BY
+ &#45;&#45;             tr.buss_type,
+             tr.exact_ip,
+             t.source_ip
+     </select>-->
+    <select id="finLinkBydevIpOrPeerIp" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        SELECT
+        ptl.id as id,
+        ptl.dev_ip as devIp,
+        ptl.dev_id as devId ,
+        ptl.peer_ip as peerIp,
+        ptl.peer_id as peerId
+        FROM
+        physic_topo_links ptl
+        <where>
+            ptl.del_flag = 0
+            and (dev_ip = #{devIp} or ptl.peer_ip = #{devIp})
+        </where>
+    </select>
+
+    <select id="getById" resultType="java.lang.Integer">
+        select count(1) from physic_topo_links where del_flag = 0 and id = #{id}
+    </select>
+
+    <select id="getLinkById" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        select dev_port_id as devPortId, peer_port_id as peerPortId from physic_topo_links where del_flag = 0 and id = #{id}
+    </select>
+
+    <select id="getDevIdBySnmp" resultType="java.lang.String">
+        SELECT t2.dev_id as devId FROM engine_route t1
+                                           INNER JOIN snmp_repeat t2 ON t1.biz_data_id = t2."id"
+        WHERE t1."id" = #{routeId}
+    </select>
+
+    <select id="getDevIps" resultType="java.lang.String">
+        SELECT if_ip FROM snmp_dev_port WHERE dev_id = #{devId} AND if_ip IS NOT NULL;
+    </select>
+
+    <select id="getDevIdBySpeculate" resultType="map">
+        SELECT pre_furthest_ip as currentNodeIp,ip as nextNodeIp from engine_event WHERE id in (select event_id FROM anpm.engine_alarm_derive d where data_source = 0 and rel_id =  #{routeId});
+    </select>
+
+    <select id="getPhysLinksByIds" resultType="java.lang.Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        physic_topo_links
+        <where>
+            del_flag = 0
+            <if test="idss != null">
+                and id in
+                <foreach collection="idss" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <insert id="save" parameterType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        INSERT INTO "physic_topo_links"
+        ("link_name",
+        "repeat_id",
+        "link_id",
+        "dev_ip",
+        "dev_id",
+        "dev_name",
+        "dev_port",
+        "dev_port_id",
+        "src_ip",
+        "src_name",
+        "peer_ip",
+        "peer_id",
+        "peer_name",
+        "peer_port",
+        "peer_port_id",
+        "dest_ip",
+        "dest_name",
+        "direcion",
+        "org_id",
+        "creator_id",
+        "remark",
+        "notes",
+        "create_time",
+        "update_time",
+        "show_dev_ip",
+        "show_src_ip",
+        "show_peer_ip",
+        "show_dest_ip",
+        is_manual_state)
+        VALUES
+        <foreach collection="repeats" item="item" index="" separator=",">
+            (#{item.linkName},
+            #{item.repeatId},
+            #{item.linkId},
+            #{item.devIp},
+            #{item.devId},
+            #{item.devName},
+            #{item.devPort},
+            #{item.devPort},
+            #{item.srcIp},
+            #{item.srcName},
+            #{item.peerIp},
+            #{item.peerId},
+            #{item.peerName},
+            #{item.peerPort},
+            #{item.peerPort},
+            #{item.destIp},
+            #{item.destName},
+            #{item.direcion},
+            #{orgId},
+            #{userId},
+            #{item.remark},
+            #{item.notes},
+            #{item.createTime},
+            #{item.updateTime},
+            #{item.showDevIp},
+            #{item.showSrcIp},
+            #{item.showPeerIp},
+            #{item.showDestIp},
+            #{item.manualState}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="delPhyCoo">
+        delete from path_topology_coordinate
+        where type = 1
+        <if test="topoIds != null and topoIds.size() > 0">
+            and path_topology_id in
+            <foreach collection="topoIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+
+    <delete id="delPhyCooByChildren">
+        delete from path_topology_coordinate
+        where type = 1
+        <if test="nodeIds != null and nodeIds.size() > 0">
+            and node_id in
+            <foreach collection="nodeIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="delDesPhyCoo">
+        delete from path_topology_coordinate
+        where path_topology_id = #{topId} and type = #{pathTopoCoorType}
+    </delete>
+
+    <update id="updateCoo" parameterType="com.wdkj.plugs.model.vo.topo.PhyTopoCoordinate">
+        <foreach collection="phyTopoCoordinates" item="phyTopoCoordinate" separator=";">
+            UPDATE phy_topo_coordinate
+            SET loc_x = #{phyTopoCoordinate.locX},
+            loc_y = #{phyTopoCoordinate.locY}
+            WHERE topo_id = #{phyTopoCoordinate.topoId}
+            AND child_topo_id = #{phyTopoCoordinate.childTopoId}
+            AND top_id = #{phyTopoCoordinate.topId}
+            AND dev_id = #{phyTopoCoordinate.devId}
+        </foreach>
+
+    </update>
+
+    <!--<insert id="setPhyCoo" parameterType="com.wdkj.plugs.model.vo.topo.PhyTopoCoordinate">
+        INSERT INTO "phy_topo_coordinate"
+        (
+        "topo_id",
+        "child_topo_id",
+        "dev_id",
+        "child_topo_name",
+        "loc_x",
+        "loc_y",
+        "height",
+        "width",
+        "top_id")
+        VALUES
+        <foreach collection="phyTopoCoordinate" item="item" index="" separator=",">
+            (#{item.topoId},
+            #{item.childTopoId},
+            #{item.devId},
+            #{item.childName},
+            #{item.locX},
+            #{item.locY},
+            #{item.height},
+            #{item.width},
+            #{item.topId}
+            )
+        </foreach>
+    </insert>-->
+    <insert id="setPhyCoo" parameterType="com.wdkj.plugs.model.vo.topo.PhyTopoCoordinate">
+        insert into path_topology_coordinate (
+        zoom_x_multiple , zoom_y_multiple , user_id ,
+        create_time,path_topology_id,coordinate_x,coordinate_y,coordinate_width,coordinate_height
+        ,node_id, node_x, node_y,type)
+        values
+        <foreach collection="pathTopologyCoordinates" item="pathTopologyCoordinate" index="" separator=",">
+            (
+            #{pathTopologyCoordinate.zoomXMultiple} , #{pathTopologyCoordinate.zoomYMultiple} ,
+            #{pathTopologyCoordinate.userId} ,
+            CURRENT_TIMESTAMP,#{pathTopologyCoordinate.pathTopologyId}, #{pathTopologyCoordinate.coordinateX},
+            #{pathTopologyCoordinate.coordinateY},
+            #{pathTopologyCoordinate.coordinateWidth},#{pathTopologyCoordinate.coordinateHeight},
+            #{pathTopologyCoordinate.nodeId},#{pathTopologyCoordinate.nodeX},#{pathTopologyCoordinate.nodeY},#{pathTopologyCoordinate.pathTopoCoorType}
+            )
+        </foreach>
+    </insert>
+
+    <update id="delTopoLinkNotRepeat">
+        --         update physic_topo_links set
+--             del_flag = 1
+--         where id in(
+--             SELECT
+--                 id
+--             FROM
+--                 physic_topo_links p
+--             WHERE
+--                 repeat_id IS NOT NULL
+--               and p.del_flag = 0
+--               AND	p.repeat_id NOT IN (
+--                 SELECT
+--                     id
+--                 FROM
+--                     snmp_repeat sr
+--                 WHERE
+--                     sr.delete_flag = 0
+--             )
+--         )
+        delete from physic_topo_links where repeat_id is not null;
+    </update>
+
+    <update id="update">
+        UPDATE physic_topo_links
+        set
+        "link_name" = #{link.linkName},
+        "dev_ip" = #{link.devIp},
+        "dev_id" = #{link.devId},
+        "dev_name" = #{link.devName},
+        "dev_port" = #{link.devPort},
+        "dev_port_id" = #{link.devPort},
+        "peer_ip" = #{link.peerIp},
+        "peer_id" = #{link.peerId},
+        "peer_name" = #{link.peerName},
+        "peer_port" = #{link.peerPort},
+        "peer_port_id" = #{link.peerPort},
+        "direcion" = #{link.direcion},
+        "notes" = #{link.notes},
+        "update_time" = #{link.updateTime},
+        "show_dev_ip" = #{link.showDevIp},
+        "show_src_ip" = #{link.showSrcIp},
+        "show_peer_ip" = #{link.showPeerIp},
+        "show_dest_ip" = #{link.showDestIp}
+        <if test="link.manualState != null">
+            ,is_manual_state = #{link.manualState}
+        </if>
+        <where>
+            id = #{link.id}
+        </where>
+    </update>
+    <update id="updateDisableState">
+        update physic_topo_links set is_disable_state = 1
+        where 1 =1
+        <if test="ids != null and ids.size() > 0">
+            and id in
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </update>
+
+    <update id="updateEnableState">
+        update physic_topo_links set is_disable_state = 0
+        where 1 =1
+        <if test="ids != null and ids.size() > 0">
+            and id in
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </update>
+
+    <delete id="deleteByids">
+        DELETE physic_topo_links
+        WHERE
+        id in (
+        <foreach collection="ids" item="item" index="" separator=",">
+            #{item}
+        </foreach>
+        )
+    </delete>
+
+    <delete id="delByTopoId">
+        DELETE FROM
+        physic_topo_links
+        <where>
+            topo_id = #{topoId}
+            and repeat_id is not null
+        </where>
+    </delete>
+
+    <delete id="delLLDP">
+        delete from physic_topo_links
+        <where>
+            <foreach collection="delLinks" item="item" index="" open="(" separator="or" close=")">
+                remark = '1' and dev_id = #{item.devId} and peer_id = #{item.peerId}
+                and dev_port = #{item.devPort} and peer_port = #{item.peerPort}
+            </foreach>
+        </where>
+    </delete>
+
+    <delete id="delete">
+        DELETE FROM
+        physic_topo_links
+        <where>
+            id in (
+            <foreach collection="links" item="item" index="" separator=",">
+                #{item.id}
+            </foreach>
+            )
+        </where>
+    </delete>
+
+
+    <select id="getDataById" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        SELECT
+            ptl.id as id,
+            ptl.link_name as "linkName",
+            ptl.dev_ip as "devIp",
+            ptl.dev_id as "devId" ,
+            ptl.dev_name as "devName" ,
+            ptl.peer_ip as "peerIp",
+            ptl.peer_ip as "peerIp",
+            ptl.peer_name as "peerName"
+        FROM
+            physic_topo_links ptl
+        where
+            ptl.del_flag = 0 and ptl.id = #{id}
+    </select>
+
+    <select id="getLinkData" resultType="com.wdkj.plugs.model.vo.VLinkDataVo">
+        SELECT
+            link_id AS linkId,
+            flow_into_speed AS flowIntoSpeed,
+            flow_out_speed  AS flowOutSpeed,
+            flow_direction AS flowDirection,
+            delay AS delay,
+            lose_rate AS loseRate,
+            route_id AS routeId,
+            route_type AS routeType,
+            is_special AS isSpecial,
+            current_node_ip AS currentNodeIp,
+            next_node_ip AS nextNodeIp,
+            create_time AS createTime
+        FROM
+            phy_link_data
+    </select>
+
+    <select id="getSnmpDataByRouteId" resultType="java.util.Map">
+        SELECT t2.*
+        FROM engine_route t1 , snmp_repeat t2
+        WHERE t1.biz_data_id = t2."id" AND t1."id" = #{routeId}
+    </select>
+
+    <select id="getWaring" resultType="java.lang.Integer">
+        SELECT alarm_type FROM engine_route t1
+                                   INNER JOIN engine_alarm_derive t2
+                                              ON t1.biz_data_id = t2.biz_data_id AND t1.data_source = t2.data_source
+        WHERE t1."id" = #{routeId} AND t2.recoveryed = 1
+          AND alarm_ip = concat(#{currentNodeIp},'-',#{nextNodeIp}) ORDER BY t2.create_time DESC LIMIT 1
+    </select>
+
+
+    <select id="getSnmpWaring" resultType="java.lang.Integer">
+        SELECT alarm_type
+        FROM engine_route t1
+        INNER JOIN engine_alarm_derive t2
+        ON t1.biz_data_id = t2.biz_data_id AND t1.data_source = t2.data_source
+        WHERE t1."id" = #{routeId} AND t2.recoveryed = 1
+          ORDER BY t2.create_time DESC LIMIT 1
+    </select>
+
+
+    <select id="getDefaultBackgroundImage" resultType="com.wdkj.plugs.model.po.BackgroundImage">
+        select
+        bi.image as image
+        from background_image bi
+        where
+        bi.del_flag = 0 AND bi.default_status = 1
+        order by bi.modify_time
+        limit 1
+  </select>
+
+    <select id="findSysDataTableByKey" resultType="com.wdkj.plugs.model.po.SysDataTable">
+        SELECT
+        sdt."id" ,
+        sdt."key",
+        sdt."value" ,
+        sdt."lable" ,
+        sdt."status",
+        sdt."sort",
+        sdt."fn_key" as fnKey
+        from sys_data_table sdt
+        where
+        sdt.status=1
+        and sdt.key = #{key}
+    </select>
+
+
+    <delete id="detetePhyInDefaultUser">
+        delete
+        from topo_def_user
+        WHERE topo_type = 2
+        <if test="topologyIds != null and topologyIds.size() > 0">
+            and def_topoid in
+            <foreach collection="topologyIds" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </delete>
+
+    <select id="queryPathTopologyCoordinates" resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight,
+        create_time createTime
+        from path_topology_coordinate
+        <where>
+            /*type = 1*/
+            1=1
+            <if test="query.pathTopologyId != null ">
+                and path_topology_id = #{query.pathTopologyId}
+            </if>
+            <if test="query.pathTopoCoorType != null ">
+                and type = #{query.pathTopoCoorType}
+            </if>
+        </where>
+    </select>
+
+
+    <delete id="deletePathTopologyCoordinateByTopoIdAndUserId">
+        DELETE FROM path_topology_coordinate
+        WHERE
+        /*type = 1*/
+        1=1
+        and path_topology_id = #{pathTopologyId}
+        and type = #{pathTopoCoorType}
+    </delete>
+
+
+    <select id="getLinkAll" resultType="com.wdkj.plugs.model.po.PhysTopoLinks">
+        SELECT
+        id,
+        dev_ip as "devIp",
+        peer_ip as "peerIp",
+        dev_port_id as "devPortId",
+        peer_port_id as "peerPortId"
+        FROM
+        physic_topo_links
+        where del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and creator_id = #{creatorId}
+        </if>
+
+    </select>
+    <select id="getLLDPAll" resultType="com.wdkj.plugs.model.po.SnmpPortRel">
+           SELECT
+           id,
+           dev_id as "devId",
+           dev_inter_id as "devInterId",
+           to_dev_id as "toDevId",
+           to_dev_inter_id as "toDevInterId"
+            FROM snmp_port_rel
+    </select>
+    <select id="getDevPortIdAll" resultType="java.lang.Integer">
+           SELECT id FROM snmp_dev_port WHERE if_idx > 0
+    </select>
+
+
+    <select id="findPhysTopoLinkByLinkId" resultType="java.util.Map">
+        SELECT
+            ptl.id as id,
+            ptl.dev_port as "devPortId",
+            ptl.peer_port as "peerPortId"
+        FROM
+            physic_topo_links ptl
+        where
+            ptl.del_flag = 0
+            and ptl."id" = any(string_to_array(#{linkIds}, ','))
+    </select>
+    <select id="queryDevPortChangeState" resultType="java.lang.String">
+         SELECT string_agg(str,',') from (
+                SELECT CONCAT(id,'_',run_status) str, id
+                from snmp_dev_port
+                where run_status is not null and id = any(string_to_array(#{devPortIds}, ','))
+                ORDER BY id asc
+        ) t
+    </select>
+    <select id="queryRouteByLinkIds" resultType="java.util.Map">
+        SELECT
+        route_id as "routeId",
+        route_type as "routeType"
+        from phy_link_data
+        WHERE route_id is not null and link_id = any(string_to_array(#{linkIds}, ','))
+    </select>
+    <select id="queryGetherRate" resultType="java.util.Map">
+        SELECT
+            task.dev_id "devId",
+            rate_unit "rateUnit",
+            rate as "rate"
+        FROM snmp_task task
+        inner join snmp_dev_info info on task.dev_id = info.id
+        WHERE
+            rate_type = 2 and info.del_flag = 0
+    </select>
+
+    <select id="getSnmp"  resultType="java.util.Map">
+        SELECT t2.dev_id as "devId" , t2.peer_ip as "peerIp" FROM engine_route t1
+                                           INNER JOIN snmp_repeat t2 ON t1.biz_data_id = t2."id"
+        WHERE t1."id" = #{routeId}
+
+
+    </select>
+
+</mapper>

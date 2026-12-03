@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.trend.dao.mysql.VirtHostInfoApiMapper">
+
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.VirtHostInfoPO">
+        <id column="id" property="id"/>
+        <result column="ip" property="ip"/>
+        <result column="vir_switch_macs" property="virSwitchMacs"/>
+        <result column="vm_name" property="vmName"/>
+        <result column="task_id" property="taskId"/>
+        <result column="vir_switch_names" property="virSwitchNames"/>
+        <result column="physic_networks" property="physicNetworks"/>
+        <result column="create_ts" property="createTs"/>
+        <result column="update_ts" property="updateTs"/>
+        <result column="org_id" property="orgId"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, ip, vir_switch_macs, vm_name, task_id, vir_switch_names, physic_networks, org_id
+    </sql>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.id != null ">
+                and "id" = #{record.id}
+            </if>
+            <if test="record.ip != null ">
+                and (
+                "ip" LIKE CONCAT(#{record.ip},',%')
+                OR "ip" LIKE CONCAT('%,',#{record.ip},',%')
+                OR "ip" LIKE CONCAT('%,',#{record.ip})
+                OR "ip" = #{record.ip}
+                )
+            </if>
+            <if test="record.virSwitchMacs != null ">
+                and "vir_switch_macs" = #{record.virSwitchMacs}
+            </if>
+            <if test="record.vmName != null ">
+                and "vm_name" = #{record.vmName}
+            </if>
+            <if test="record.taskId != null ">
+                and "task_id" = #{record.taskId}
+            </if>
+            <if test="record.virSwitchNames != null ">
+                and "vir_switch_names" = #{record.virSwitchNames}
+            </if>
+            <if test="record.physicNetworks != null ">
+                and "physic_networks" = #{record.physicNetworks}
+            </if>
+            <if test="record.createTs != null ">
+                and "create_ts" = #{record.createTs}
+            </if>
+            <if test="record.updateTs != null ">
+                and "update_ts" = #{record.updateTs}
+            </if>
+            <if test="record.orgId != null ">
+                and "org_id" = #{record.orgId}
+            </if>
+
+            <if test="record.ips != null and record.ips.size()>0">
+                and
+                <foreach collection="record.ips" open="(" close=")" separator="OR" item="item" index="index">
+                    (
+                    "ip" LIKE CONCAT(#{item},',%')
+                    OR "ip" LIKE CONCAT('%,',#{item},',%')
+                    OR "ip" LIKE CONCAT('%,',#{item})
+                    OR "ip" = #{item}
+                    )
+                </foreach>
+            </if>
+
+            <if test="record.orgIds != null and record.orgIds.size()>0">
+                and org_id IN
+                <foreach collection="record.orgIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+
+            <if test="record.taskIds != null and record.taskIds.size()>0">
+                and task_id IN
+                <foreach collection="record.taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </sql>
+
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from virt_host_info
+        where "id" = #{id}
+    </select>
+
+    <select id="countBySelective" parameterType="com.wdkj.plugs.model.bo.VirtHostInfoQuery"
+            resultType="java.lang.Integer">
+        select count(*) from virt_host_info
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+    <select id="selectBySelective" parameterType="com.wdkj.plugs.model.bo.VirtHostInfoQuery" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from virt_host_info
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+</mapper>

@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.monitor.dao.IMonitorServerDao">
+
+    <select id="queryMonitorByPage" resultType="map">
+        SELECT SERVER.id                                                                               id,
+               SERVER.ip                                                                               serverIp,
+               SERVER.NAME                                                                             serverName,
+               SERVER.cpu                                                                              cpu,
+               SERVER.STATUS                                                                           status,
+               SERVER.active_time                                                                      activeTime,
+               SERVER.memory                                                                           memory,
+               SERVER.storage                                                                           "storage",
+               MAX(CASE DATA.cpu_use_rate WHEN null THEN 0 ELSE DATA.cpu_use_rate END)                 maxCpuUseRate,
+               MIN(CASE DATA.cpu_use_rate WHEN null THEN 0 ELSE DATA.cpu_use_rate END)                 minCpuUseRate,
+               round(AVG(CASE DATA.cpu_use_rate WHEN null THEN 0 ELSE DATA.cpu_use_rate END), 2)       avgCpuUseRate,
+               MAX(CASE DATA.memory_use_rate WHEN null THEN 0 ELSE DATA.memory_use_rate END)           maxMemoryUseRate,
+               MIN(CASE DATA.memory_use_rate WHEN null THEN 0 ELSE DATA.memory_use_rate END)           minMemoryUseRate,
+               round(AVG(CASE DATA.memory_use_rate WHEN null THEN 0 ELSE DATA.memory_use_rate END), 2) avgMemoryUseRate,
+               round(AVG(CASE diskData.avgMaxAvgUseRate WHEN null THEN 0 ELSE diskData.avgMaxAvgUseRate END),
+                     2)                                                                                avgMaxAvgUseRate,
+               round(AVG(CASE diskData.avgMaxMaxUseRate WHEN null THEN 0 ELSE diskData.avgMaxMaxUseRate END),
+                     2)                                                                                avgMaxMaxUseRate,
+               round(AVG(CASE diskData.avgMaxMinUseRate WHEN null THEN 0 ELSE diskData.avgMaxMinUseRate END),
+                     2)                                                                                avgMaxMinUseRate,
+               round(AVG(CASE diskData.avgMaxStorage WHEN null THEN '0' ELSE diskData.avgMaxStorage END),
+                     2)                                                                                avgMaxStorage,
+               string_agg(DISTINCT subserver.name,',') AS                                                subserverNames,
+               string_agg(DISTINCT subserver.path,',') AS                                                subserverpaths
+        FROM monitor_server SERVER
+                 LEFT JOIN monitor_data DATA ON DATA.server_id = SERVER.id
+            AND (DATA.create_ts) &gt;= (#{startTime})
+            AND (DATA.create_ts) &lt;= (#{endTime})
+                 LEFT JOIN (
+            SELECT
+                monitor_server_id,
+                string_agg(service_name,',') AS name,
+                string_agg(service_path,',') AS "path"
+            FROM
+                monitor_server_subserver
+            GROUP BY
+                monitor_server_id
+        ) subserver ON subserver.monitor_server_id = SERVER.ID
+                 LEFT JOIN (
+            SELECT DATA.server_id                                                                    server_id,
+                   DATA.name                                                                         dataName,
+                   max(to_number(CASE DATA.STORAGE WHEN NULL THEN '0' ELSE DATA.STORAGE END, 99999)) avgMaxStorage,
+                   round(AVG(CASE DATA.use_rate WHEN null THEN 0 ELSE DATA.use_rate END), 2)         avgMaxAvgUseRate,
+                   MAX(CASE DATA.use_rate WHEN null THEN 0 ELSE DATA.use_rate END)                   avgMaxMaxUseRate,
+                   MIN(CASE DATA.use_rate WHEN null THEN 0 ELSE DATA.use_rate END)                   avgMaxMinUseRate
+            FROM monitor_disk_data DATA
+                     INNER JOIN (
+                SELECT server_id,
+                       NAME
+                FROM (
+                         SELECT server_id,
+                                NAME,
+                                use_rate,
+                                ROW_NUMBER() over(PARTITION BY server_id ORDER BY use_rate DESC) rs
+                         FROM (
+                                  SELECT server_id,
+                                         NAME,
+                                         avg(use_rate) use_rate
+                                  FROM monitor_disk_data
+                                  WHERE (create_ts) &gt;= (#{startTime})
+                                    AND (create_ts) &lt;= (#{endTime})
+                                  GROUP BY server_id,
+                                           NAME
+                              ) disk
+                     ) disk2
+                WHERE rs = 1
+            ) disk3 ON disk3.server_id = DATA.server_id
+                AND disk3.NAME = DATA.NAME
+            WHERE (DATA.create_ts) &gt;= (#{startTime})
+              AND (DATA.create_ts) &lt;= (#{endTime})
+            GROUP BY DATA.server_id, DATA.name, DATA.storage
+        ) diskData ON diskData.server_id = SERVER.id
+        GROUP BY SERVER.id,
+                 SERVER.ip,
+                 SERVER.NAME,
+                 SERVER.cpu,
+                 SERVER.STATUS,
+                 SERVER.active_time
+    </select>
+
+    <!--查询-->
+    <select id="queryServerList" resultType="com.wdkj.plugs.model.vo.MonitorServerVo">
+        SELECT id,
+               name,
+               ip,
+               port,
+               memory,
+               cpu,
+                to_char(create_time,'YYYY-MM-DD HH24:MI:SS') as "createTime",
+               status,
+               is_platform                                   "isPlatform"
+        FROM monitor_server
+        order by id desc
+    </select>
+
+    <!--判断服务器名称唯一-->
+    <select id="getCountByName" resultType="java.lang.Integer">
+        select count(*) from monitor_server WHERE 1=1
+        <if test="name != null and name != '' ">
+            and name = #{name}
+        </if>
+        <if test="id != null">
+            and id != #{id}
+        </if>
+    </select>
+
+    <!--判断服务器ip唯一-->
+    <select id="getCountByIp" resultType="java.lang.Integer">
+        select count(*) from monitor_server WHERE 1=1
+        <if test="ip != null">
+            and ip = #{ip}
+        </if>
+        <if test="id != null">
+            and id != #{id}
+        </if>
+    </select>
+
+    <!--根据id查询-->
+    <select id="getById" resultType="com.wdkj.plugs.model.po.MonitorServer">
+        select id,
+               name,
+               ip,
+               user_name   "userName",
+               user_pass   "userPass",
+               port,
+               memory,
+               cpu,
+               status,
+               is_platform "isPlatform",
+               remark
+        from monitor_server
+        WHERE id = #{id}
+    </select>
+
+    <!--保存服务器信息-->
+    <insert id="saveServer" parameterType="com.wdkj.plugs.model.po.MonitorServer" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into monitor_server (name, ip, user_name, user_pass, port, create_time, status, active_time, is_platform,
+                                    remark)
+        values (#{name}, #{ip}, #{username}, #{userPass}, #{port}, #{createTime}, #{status}, #{activeTime},
+                #{isPlatform}, #{remark})
+    </insert>
+    <insert id="addSubServer" parameterType="com.wdkj.plugs.model.po.MonitorServerSubserver">
+        insert into monitor_server_subserver (monitor_server_id, service_name, service_path)
+        values (#{monitorServerId}, #{serviceName}, #{servicePath})
+    </insert>
+
+    <!--修改服务器信息-->
+  <update id="updateServer" parameterType="com.wdkj.plugs.model.po.MonitorServer">
+	    update monitor_server
+	    <set>
+	      <if test="name != null">
+	        name = #{name},
+	      </if>
+	      <!--<if test="ip != null">
+	        ip = #{ip},
+	      </if>-->
+	      <if test="username != null">
+	        user_name = #{username},
+	      </if>
+	      <if test="userPass != null">
+	        user_pass = #{userPass},
+	      </if>
+	      <if test="port != null">
+	        port = #{port},
+	      </if>
+	      <if test="isPlatform != null">
+	        is_platform = #{isPlatform},
+	      </if>
+          <if test="remark != null">
+              remark = #{remark},
+          </if>
+	    </set>
+	    where id = #{id}
+   </update>
+   
+   <!--删除服务器信息-->
+   <delete id="deleteServer" parameterType="java.lang.Integer">
+    delete from monitor_server
+    where id = #{id,jdbcType=INTEGER}
+   </delete>
+  
+   <!--删除服务器的进程信息-->
+   <delete id="deleteProcess" parameterType="java.lang.Integer">
+    delete from monitor_process
+    where server_id = #{serverId,jdbcType=INTEGER}
+   </delete>
+   
+   <!--删除服务器的采集数据-->
+   <delete id="deleteData" parameterType="java.lang.Integer">
+    delete from monitor_data
+    where server_id = #{serverId,jdbcType=INTEGER}
+   </delete>
+   
+   <!--删除服务器的采集磁盘分区数据-->
+   <delete id="deleteDataDisk" parameterType="java.lang.Integer">
+    delete from monitor_disk_data
+    where server_id = #{serverId,jdbcType=INTEGER}
+   </delete>
+    <delete id="deleteSubServer">
+        delete from monitor_server_subserver
+        where monitor_server_id = #{id}
+    </delete>
+
+    <select id="getPartitionStorage" resultType="map">
+        select
+            server_id "serverId",
+            name,
+            max( CASE WHEN use_rate IS NULL THEN 0 ELSE use_rate END ) "maxStorage",
+            min( CASE WHEN use_rate IS NULL THEN 0 ELSE use_rate END ) "minStorage",
+            round( avg( CASE WHEN use_rate IS NULL THEN 0 ELSE use_rate END ), 2 ) "avgStorage"
+        from
+            monitor_disk_data
+        where
+            server_id = #{id}
+        and
+            to_timestamp(create_ts) &gt;= ( #{startTime} )
+        and to_timestamp(create_ts) &lt;= ( #{endTime} )
+        group by
+            server_id,
+            name
+    </select>
+
+    <select id="getProcess" resultType="map">
+        select
+            pro.id "id",
+            pro.server_id "serverId",
+            server.ip "serverIp",
+            pro.process_name "processName",
+            pro.process_id "processId",
+            pro.cpu_use_rate "cpuUseRate",
+            pro.memory_use_rate "memoryUseRate",
+            pro.status "status",
+            to_char(to_timestamp(pro.create_ts),'YYYY-MM-DD HH24:MI:SS') as "activeTime"
+        from
+            monitor_process pro
+        left join
+            monitor_server server
+        on
+            pro.server_id = server.id
+        order by server.ip
+    </select>
+
+    <select id="getSeverUseRate" resultType="map">
+        select
+            to_char(to_timestamp(create_ts),'YYYY-MM-DD HH24:MI:SS') as "createTs",
+            cpu_use_rate "cpuUseRate",
+            memory_use_rate "memoryUseRate"
+        from
+            monitor_data
+        where
+            server_id = #{id}
+        and
+            to_timestamp(create_ts) &gt;= ( #{startTime} )
+        and
+            to_timestamp(create_ts) &lt;= ( #{endTime} )
+        order by
+            create_ts
+    </select>
+
+    <select id="getSeverUseRateHour" resultType="map">
+        select
+            to_char(DATE_TRUNC('hour', to_timestamp(create_ts)) + INTERVAL '1 HOUR', 'YYYY-MM-DD HH24:MI:SS') AS "createTs",
+            ROUND(AVG(cpu_use_rate),2) AS "cpuUseRate",
+            ROUND(AVG(memory_use_rate),2) AS "memoryUseRate"
+        from
+            monitor_data
+        where
+            server_id = #{id}
+        and
+            to_timestamp(create_ts) &gt;= ( #{startTime} )
+        and
+            to_timestamp(create_ts) &lt;= ( #{endTime} )
+        GROUP BY
+            "createTs"
+        ORDER BY
+            "createTs"
+    </select>
+
+    <select id="getSeverCountRate" resultType="map">
+        select
+            round(avg(cpu_use_rate), 2) "cpuAvg",
+            round(max(cpu_use_rate), 2) "cpuMax",
+            round(min(cpu_use_rate), 2) "cpuMin",
+            round(avg(memory_use_rate), 2) "memAvg",
+            round(max(memory_use_rate), 2) "memMax",
+            round(min(memory_use_rate), 2) "memMin"
+        from
+            monitor_data
+        where
+            server_id = #{id}
+          and
+            to_timestamp(create_ts) &gt;= ( #{startTime} )
+          and
+            to_timestamp(create_ts) &lt;= ( #{endTime} )
+        group by
+            server_id
+    </select>
+
+    <select id="getProcessUseRate" resultType="map">
+        select
+            to_char(to_timestamp(create_ts),'YYYY-MM-DD HH24:MI:SS') as "createTs",
+            cpu_use_rate "cpuUseRate",
+            memory_use_rate "memoryUseRate"
+        from
+            monitor_process_data
+        where
+            process_id = #{id}
+        and
+            to_timestamp(create_ts) &gt;= ( #{startTime} )
+        and
+            to_timestamp(create_ts) &lt;= ( #{endTime} )
+        order by
+            create_ts
+    </select>
+
+    <select id="getProcessCountRate" resultType="map">
+        select
+            round(avg(cpu_use_rate), 2) "cpuAvg",
+            round(max(cpu_use_rate), 2) "cpuMax",
+            round(min(cpu_use_rate), 2) "cpuMin",
+            round(avg(memory_use_rate), 2) "memAvg",
+            round(max(memory_use_rate), 2) "memMax",
+            round(min(memory_use_rate), 2) "memMin"
+        from
+            monitor_process_data
+        where
+            process_id = #{id}
+        and
+            to_timestamp(create_ts) &gt;= ( #{startTime} )
+        and
+            to_timestamp(create_ts) &lt;= ( #{endTime} )
+        group by
+            process_id
+    </select>
+    <select id="getSubServersById" resultType="com.wdkj.plugs.model.po.MonitorServerSubserver">
+        select id,monitor_server_id monitorServerId,service_name serviceName,service_path servicePath
+        from
+            monitor_server_subserver
+        where monitor_server_id = #{id}
+    </select>
+
+</mapper>

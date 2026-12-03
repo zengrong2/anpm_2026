@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathtopo.dao.click.IClickPathTopoDao">
+
+    <select id="getPathTopoData" resultType="com.wdkj.plugs.model.vo.VTopoData">
+        SELECT
+            IF(delay &lt;=0,NULL,TRUNCATE(delay,2)) as delay,
+            CAST(lose_rate/100 AS DECIMAL(5,2)) as lossRate,
+            t.cur_ip curIp,
+            t.pre_ip preIp,
+            t.create_ts createTs
+        FROM
+        (
+          ${sql}
+        )t ORDER BY t.create_ts DESC LIMIT 1
+    </select>
+
+    <!--<select id="getPathTopoFlowData" resultType="com.wdkj.plugs.model.vo.VTopoData">
+        SELECT
+        flow_into_speed flowIntoSpeed,
+        flow_out_speed flowOutSpeed,
+        #{preIp} preIp,
+        #{curIp} curIp,
+        create_ts createTs
+        FROM
+        (SELECT * from ${snmpFlowTableName} ORDER BY create_ts ASC)
+        WHERE
+        <choose>
+            <when test="devIp!=null and devIp!=''">
+                dev_ip = #{devIp}
+                and (interface_ip = #{preIp} or interface_ipv6 = #{preIp})
+            </when>
+            <otherwise>
+                (interface_ip = #{curIp} or interface_ipv6 = #{curIp})
+            </otherwise>
+        </choose>
+        AND flow_into >= 0
+        AND flow_out >= 0
+        ORDER BY
+        create_ts DESC
+        LIMIT 1
+    </select>-->
+    <!--<select id="getAllPathTopoFlows" resultType="com.wdkj.plugs.model.bo.path.RouteFlowPara">
+         SELECT
+           org_id orgId,
+           interface_ip interfaceIp,
+           interface_ipv6 interfaceIpv6,
+           anyLast(flow_into_speed) as flowIntoSpeed,
+           anyLast(flow_out_speed) as flowOutSpeed
+         from
+             (SELECT
+             org_id,
+             interface_ip,
+             interface_ipv6,
+             flow_into_speed,
+             flow_out_speed
+             from  ${snmpFlowTableName} where 1=1 and create_ts > DATE_SUB(NOW(), INTERVAL 1 HOUR)
+             <if test="orgIds != null and orgIds.size() > 0">
+                 and org_id in
+                 <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                        #{item}
+                 </foreach>
+             </if>
+             ORDER BY create_ts ASC)
+          GROUP by org_id ,interface_ip
+    </select>-->
+    <select id="getAllPathTopoFlows" resultType="com.wdkj.plugs.model.bo.path.RouteFlowPara">
+        SELECT
+        org_id orgId,
+        interface_id interfaceId,
+        anyLast(flow_into_speed) as flowIntoSpeed,
+        anyLast(flow_out_speed) as flowOutSpeed
+        from
+        (SELECT
+        org_id,
+        interface_id,
+        flow_into_speed,
+        flow_out_speed
+        from ${snmpFlowTableName}
+        where 1=1
+        <if test="startTime !=null">
+            <![CDATA[ AND create_ts > #{startTime}]]>
+        </if>
+        <if test="endTime !=null">
+            <![CDATA[ AND create_ts <= #{endTime}]]>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ORDER BY create_ts ASC)
+        GROUP by org_id ,interface_id
+    </select>
+
+    <select id="getAllPathTopoFlowsBySnmpFlowTable" resultType="com.wdkj.plugs.model.bo.path.RouteFlowPara">
+        <foreach collection="snmpFlowTableNames" item="snmpFlowTableName" index="" separator="union all">
+            SELECT
+            org_id as orgId,
+            interface_id as interfaceId,
+            anyLast(flow_into_speed) as flowIntoSpeed,
+            anyLast(flow_out_speed) as flowOutSpeed
+            FROM (
+            SELECT
+            org_id,
+            interface_id,
+            flow_into_speed,
+            flow_out_speed
+            FROM ${snmpFlowTableName}
+            WHERE 1=1
+            <if test="startTime != null">
+                <![CDATA[ AND create_ts > #{startTime} ]]>
+            </if>
+            <if test="endTime != null">
+                <![CDATA[ AND create_ts <= #{endTime} ]]>
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND org_id IN
+                <foreach collection="orgIds" item="item" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            ORDER BY create_ts ASC
+            ) t
+            GROUP BY org_id, interface_id
+        </foreach>
+    </select>
+
+
+    <select id="getLinkDataList" resultType="com.wdkj.plugs.model.bo.path.RouteParaQuery">
+        SELECT
+        route_id routeId,
+        pre_ip preIp,
+        cur_ip curIp,
+        anyLast(delay) delay,
+        anyLast(lose_rate) loseRate
+        from
+        (
+        SELECT
+        route_id,pre_ip,cur_ip,delay,lose_rate,create_ts
+        from ${tableName}
+        <where>
+            <if test="routeIds != null and routeIds.size() > 0">
+                and route_id in
+                <foreach collection="routeIds" item="routeId" separator="," close=")" open="(">
+                    #{routeId}
+                </foreach>
+            </if>
+            <![CDATA[ AND create_ts > #{startTime}]]>
+            <![CDATA[ AND create_ts <= #{endTime}]]>
+        </where>
+        ORDER BY
+        create_ts ASC
+        )
+        GROUP by route_id,pre_ip,cur_ip
+    </select>
+
+    <select id="getLinkDataListBatch" resultType="com.wdkj.plugs.model.bo.path.RouteParaQuery">
+        <foreach collection="tableRouteMap" item="routeIds" index="tableName" separator=" UNION ALL ">
+            SELECT
+            route_id routeId,
+            pre_ip preIp,
+            cur_ip curIp,
+            anyLast(delay) delay,
+            anyLast(lose_rate) loseRate
+            FROM ${tableName}
+            <where>
+                route_id IN
+                <foreach collection="routeIds" item="routeId" separator="," open="(" close=")">
+                    #{routeId}
+                </foreach>
+                <![CDATA[ AND create_ts > #{startTime}]]>
+                <![CDATA[ AND create_ts <= #{endTime}]]>
+            </where>
+            GROUP BY route_id, pre_ip, cur_ip
+        </foreach>
+    </select>
+    <select id="getDedicatedLineFlows" resultType="com.wdkj.plugs.model.bo.path.RouteDedicatedLineFlow">
+        SELECT
+        special_id as specialId,
+        argMax(flow_into_speed, create_ts) as flowIntoSpeed,
+        argMax(flow_out_speed, create_ts) as flowOutSpeed
+        FROM special_bandwidth_rate
+        WHERE 1=1
+        <if test="startTime !=null">
+            <![CDATA[ AND create_ts > #{startTime}]]>
+        </if>
+        <if test="endTime !=null">
+            <![CDATA[ AND create_ts <= #{endTime}]]>
+        </if>
+        GROUP BY special_id
+    </select>
+</mapper>

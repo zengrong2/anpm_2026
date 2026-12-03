@@ -1,0 +1,1007 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.peertopeertopology.dao.mysql.IPeertopeerTopologyDao">
+
+    <select id="queryProbeIds" resultType="java.lang.Integer">
+        select probe_id from engine_route where id in         <foreach collection="routeIdList" item="id" index="" open="(" separator="," close=")">
+        #{id}
+    </foreach>
+    </select>
+
+    <select id="queryProbeCodes" resultType="java.lang.String">
+        select code from sys_gether where id in (select probe_id from engine_route where id in         <foreach collection="routeIdList" item="id" index="" open="(" separator="," close=")">
+        #{id}
+    </foreach>)
+    </select>
+
+    <select id="queryProbeCodesByTask" resultType="com.wdkj.plugs.model.po.ProbeAndTask">
+
+select r.id routeId,ge.code getherCode from engine_route r left join sys_gether ge on ge.id = r.probe_id
+where
+       r.id in         <foreach collection="routeIdList" item="id" index="" open="(" separator="," close=")">
+        #{id}
+    </foreach>
+    </select>
+
+    <resultMap id="NodeIpDeviceNameResultMap" type="com.wdkj.plugs.model.vo.device.NodeIpDeviceName">
+        <result property="ip" column="ip" jdbcType="VARCHAR"/>
+        <result property="deviceName" column="device_name" jdbcType="INTEGER"/>
+        <result property="probeId" column="probe_id" jdbcType="INTEGER"/>
+        <result property="getherCode" column="gether_code" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <select id="queryDialTaskDestName" resultMap="NodeIpDeviceNameResultMap">
+        select
+        dest_ip as ip,
+        dest_ip_name as device_name,
+        gether_code
+        from
+        sys_dial_config
+        where dest_ip in
+
+        <foreach collection="ipList" item="ip" index="" open="(" separator="," close=")">
+            #{ip}
+        </foreach>
+        and dest_ip_name is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        and gether_code in
+        <foreach collection="getherCode" item="ip" index="" open="(" separator="," close=")">
+            #{ip}
+        </foreach>
+        order by id asc
+    </select>
+
+    <select id="queryInterfaceManager" resultMap="NodeIpDeviceNameResultMap">
+
+        select
+        interface_ip as ip,
+        device_name,
+        probe_id gether_code
+        from interface_manager
+        WHERE del_flag = 0
+        and interface_ip in
+        <foreach collection="ipList" item="ip" index="" open="(" separator="," close=")">
+            #{ip}
+        </foreach>
+        and probe_id in
+        <foreach collection="getherCodes" item="getherCode" index="" open="(" separator="," close=")">
+            #{getherCode}
+        </foreach>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <select id="queryDevicePort" resultMap="NodeIpDeviceNameResultMap">
+        SELECT
+        p.if_ip as ip,
+        ge.code gether_code ,
+        CASE WHEN
+        d.device_name IS NULL or d.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =sdi.dev_id ORDER BY create_ts desc limit 1 )
+        ELSE d.device_name
+        END AS device_name
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        left join snmp_dev_info sdi on d.id = sdi.dev_id
+        left join sys_gether ge on ge.id = any (string_to_array(sdi.probe_id,','))
+        where p.v4_device_id > 0
+        and (p.if_ip in
+        <foreach collection="ipList" item="ip" index="" open="(" separator="," close=")">
+            #{ip}
+        </foreach>)
+        <!--and sdi.probe_id in
+        <foreach collection="getherId" item="id" index="" open="(" separator="," close=")">
+            #{id}
+        </foreach>-->
+        <if test="getherId != null and getherId.size()> 0">
+            AND
+            <foreach collection="getherId" item="id" index="" open="(" separator="or" close=")">
+                 #{id} = any (string_to_array(sdi.probe_id,','))
+            </foreach>
+
+        </if>
+    </select>
+
+    <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.PeertopeerTopologyQuery" resultType="com.wdkj.plugs.model.vo.PeertopeerTopologyVo">
+        SELECT
+        ptpt.id,
+        ptpt.name,
+        ptpt.probe_id probeId,
+        ptpt.org_id orgId,
+        ptpt.start_task_id startTaskId,
+        ptpt.end_task_id endTaskId,
+        ptpt.marks,
+        so.org_name orgName,
+        sg.name probeName,
+        sg.ip probeIp
+        from peer_to_peer_topology ptpt
+        left join sys_org so on so.id = ptpt.org_id
+        left join sys_gether sg on sg.id = ptpt.probe_id
+        <where>
+            ptpt.del_flag = 0
+            <if test="peertopeerTopologyQuery.orgIds != null and peertopeerTopologyQuery.orgIds.size()> 0">
+                AND ptpt.org_id in
+                <foreach close=")" collection="peertopeerTopologyQuery.orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="peertopeerTopologyQuery.creatorId != null">
+                AND  ptpt.creator_id = #{peertopeerTopologyQuery.creatorId}
+            </if>
+            <!--<if test="peertopeerTopologyQuery.keyWord != null and peertopeerTopologyQuery.keyWord != ''">
+                AND (
+                ptpt."name" like CONCAT('%',#{peertopeerTopologyQuery.keyWord},'%') or
+                sg.name like CONCAT('%',#{peertopeerTopologyQuery.keyWord},'%') or
+                sg.ip like CONCAT('%',#{peertopeerTopologyQuery.keyWord},'%')
+                )
+            </if>-->
+        </where>
+        ORDER BY ptpt.create_time desc
+    </select>
+
+    <select id="findPeertopeerTopologyVoByIds"  resultType="com.wdkj.plugs.model.vo.PeertopeerTopologyVo">
+        SELECT
+        ptpt.id,
+        ptpt.name,
+        ptpt.probe_id probeId,
+        ptpt.org_id orgId,
+        ptpt.start_task_id startTaskId,
+        ptpt.end_task_id endTaskId,
+        ptpt.marks,
+        so.org_name orgName,
+        sg.name probeName
+        from peer_to_peer_topology ptpt
+        left join sys_org so on so.id = ptpt.org_id
+        left join sys_gether sg on sg.id = ptpt.probe_id
+        <where>
+            ptpt.del_flag = 0
+            <if test="ids != null and ids.size()> 0">
+                AND ptpt.id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <select id="getPeertopeerTopologyVoById"  resultType="com.wdkj.plugs.model.vo.PeertopeerTopologyVo">
+        SELECT
+        ptpt.id,
+        ptpt.name,
+        ptpt.probe_id probeId,
+        ptpt.org_id orgId,
+        ptpt.start_task_id startTaskId,
+        ptpt.end_task_id endTaskId,
+        ptpt.marks,
+        so.org_name orgName,
+        sg.name probeName
+        from peer_to_peer_topology ptpt
+        left join sys_org so on so.id = ptpt.org_id
+        left join sys_gether sg on sg.id = ptpt.probe_id
+        where
+            ptpt.del_flag = 0
+            AND ptpt.id =  #{id}
+    </select>
+
+
+    <select id="getPeertopeerTopologyByStartTaskIdAndEndTaskId"  resultType="com.wdkj.plugs.model.vo.PeertopeerTopologyVo">
+        SELECT
+        ptpt.id,
+        ptpt.name,
+        ptpt.probe_id probeId,
+        ptpt.org_id orgId,
+        ptpt.start_task_id startTaskId,
+        ptpt.end_task_id endTaskId,
+        ptpt.marks
+        from peer_to_peer_topology ptpt
+        where
+            ptpt.del_flag = 0
+            <if test="id != null">
+            AND  ptpt.id  != #{id}
+            </if>
+            AND ptpt.start_task_id =  #{startTaskId}
+            AND ptpt.end_task_id =  #{endTaskId}
+        limit 1
+    </select>
+
+    <select id="findVSysDialConfigVosByTaskIds" resultType="com.wdkj.plugs.model.vo.VSysDialConfigVo">
+        SELECT
+        sdc.id as "id",
+        sdc.show_dest_ip as "destIp",
+        sdc.dest_ip_name as "destIpName"
+        FROM sys_dial_config sdc
+        <where>
+            <if test="taskIds != null and taskIds.size()>0">
+                and sdc.id IN
+                <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="findEngineRouteByTaskIds" resultType="com.wdkj.plugs.model.po.Link">
+        SELECT
+        SL.id,
+        SL.show_source_ip "sourceIp",
+        SL.show_dest_ip "destIp",
+        SL.create_time "createTs",
+        SL.report_time "lastReportTs",
+        SL.report_time "lastUpdateTs",
+        SL.route_path "routePath",
+        SL.route_path_layer "routePathLayer",
+        SL.org_id "orgId",
+        SL.trace_type "traceType",
+        SL.unblocked,
+        SL.reached as "reachead",
+        SL.biz_data_id "bizDataId",
+        SL.data_source "dataSource",
+        SL.untrust_nodes untrustNodes,
+        sdc.dest_type  deviceType
+        FROM engine_route SL
+        left join sys_dial_config sdc on sdc.id = SL.biz_data_id
+        <where>
+            (SL.data_source = 0 or SL.data_source = 4)
+            and SL.status = 1
+            <if test="taskIds != null and taskIds.size()>0">
+                and SL.biz_data_id IN
+                <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        order by SL.report_time desc
+    </select>
+
+
+    <select id="getOrgById" resultType="com.wdkj.plugs.core.model.po.Org">
+        select org_name   orgName,
+               tree_level treeLevel,
+               parent_id  parentId
+        from sys_org
+        where id = #{orgId}
+    </select>
+
+    <select id="getSysGetherById" resultType="com.wdkj.plugs.model.po.SysGether">
+        select
+            id,
+            code,
+            name
+        from sys_gether
+        where id = #{probeId}
+    </select>
+
+    <select id="getSysDialConfigVoCountByIds" resultType="com.wdkj.plugs.model.vo.VSysDialConfigVo">
+        SELECT
+        sdc.id,
+        sdc.dest_ip as "destIp"
+        FROM sys_dial_config sdc
+        <where>
+            <if test="taskIds != null and taskIds.size()>0">
+                and sdc.id IN
+                <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.PeertopeerTopology" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into peer_to_peer_topology
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                "name",
+            </if>
+            <if test="probeId != null">
+                probe_id,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="startTaskId != null">
+                start_task_id,
+            </if>
+            <if test="endTaskId != null">
+                end_task_id,
+            </if>
+            <if test="marks != null">
+                marks,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+                create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="probeId != null">
+                #{probeId},
+            </if>
+            <if test="orgId != null">
+                #{orgId},
+            </if>
+            <if test="startTaskId != null">
+                #{startTaskId},
+            </if>
+            <if test="endTaskId != null">
+                #{endTaskId},
+            </if>
+            <if test="marks != null">
+                #{marks},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId},
+            </if>
+                sysdate
+        </trim>
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update" parameterType="com.wdkj.plugs.model.po.PeertopeerTopology">
+        update peer_to_peer_topology
+        <set>
+            <if test="name != null">
+                "name" = #{name},
+            </if>
+            <if test="probeId != null">
+                probe_id = #{probeId},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId},
+            </if>
+            <if test="startTaskId != null">
+                start_task_id = #{startTaskId},
+            </if>
+            <if test="endTaskId != null">
+                end_task_id = #{endTaskId},
+            </if>
+            <if test="marks != null">
+                marks = #{marks},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteByIds">
+        delete from peer_to_peer_topology
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+
+    <select id="getLinkById" resultType="com.wdkj.plugs.model.po.Link">
+        SELECT
+        SL.id,
+        SL.source_ip "sourceIp",
+        SL.dest_ip "destIp",
+        SL.create_time "createTs",
+        SL.report_time "lastReportTs",
+        SL.report_time "lastUpdateTs",
+        SL.route_path "routePath",
+        SL.route_path_layer "routePathLayer",
+        SL.org_id "orgId",
+        SL.trace_type "traceType",
+        SL.unblocked,
+        SL.reached as "reachead",
+        SL.biz_data_id "bizDataId",
+        SL.data_source "dataSource",
+        SL.untrust_nodes untrustNodes
+        FROM engine_route SL
+        WHERE SL.id = #{routeId}
+    </select>
+
+    <!--判断是否中断-->
+    <select id="getBroken" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+      SELECT
+        ee.id,
+        ee.ip,
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.log_tracert_id "logTracertId"
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{routeId}
+        AND ee."type" = 1
+        AND ee."status" = 1
+        order by ee.id desc LIMIT 1
+  </select>
+
+
+
+    <select id="getDegradationIp" resultType="string">
+        SELECT
+        ee.ip
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{routeId}
+        AND ee.type =  3
+        AND ee.status = 1
+        order by ee.id desc LIMIT 1
+    </select>
+
+
+
+    <select id="getLoseDeEventIp" resultType="string">
+        SELECT
+        ee.ip
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{routeId}
+        AND ee.type =  2
+        AND ee.status = 1
+        order by ee.id desc LIMIT 1
+    </select>
+
+    <!--根据Zip获取列表-->
+    <select id="getSpecialDataListByZip" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select *
+        from special_data
+        where special_z_ip = #{zip}
+    </select>
+    <select id="getSpecialDataListByAip" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select *
+        from special_data
+        where special_A_ip = #{zip}
+    </select>
+    <!-- 获取路由故障事件信息 -->
+    <select id="getRouteEventLog" resultType="com.wdkj.plugs.model.po.LogEventRoute">
+        SELECT
+         id,
+         trace_data traceData
+        FROM log_event_route where id = #{logTracertId}
+
+    </select>
+
+    <select id="queryEngineLinkRouteResultDataByRouteId"
+            resultType="com.wdkj.plugs.model.po.route.EngineLinkRouteResultPo">
+
+        SELECT
+        link.next_node_ip as "ip" ,
+        rl.dev_id as "devId",
+        rl.link_id as "linkId",
+        rl.route_id as "routeId"
+        FROM engine_link_route rl
+        LEFT JOIN engine_link link on link.id =rl.link_id
+        where rl.route_id = #{routeId}
+        and rl.layer_flag = 1
+        and rl.dev_id > 0
+    </select>
+
+    <select id="findDevicesByIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        id,
+        voucher_id voucherId,
+        device_code deviceCode,
+        device_name deviceName,
+        device_ip deviceIp,
+        device_type deviceType,
+        factory,
+        device_model deviceModel,
+        org_id orgId
+        from device
+        where
+        <if test="devIds != null and devIds.size() > 0">
+            id in
+            <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                #{devId}
+            </foreach>
+        </if>
+    </select>
+
+
+
+    <select id="findSysDialConfigVoByOrgIdsAndProbeId" resultType="com.wdkj.plugs.model.vo.PeertopeerSysDialConfigVo">
+        SELECT
+        sdc.id as "id",
+        sdc.dest_ip_name "destIpName",
+        sdc.show_dest_ip as "destIp",
+        sdc.dest_port destPort,
+        sdc.route_path as "routePath",
+        sdc.config_type as "configType"
+        from sys_dial_config sdc
+        inner join sys_gether sg on sg.code = sdc.gether_code
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng = 0
+            and sdc.show_dest_ip is not null
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="probeId != null">
+                AND  sg.id = #{probeId}
+            </if>
+        </where>
+    </select>
+
+    <select id="findSysDialConfigVoByOrgIdsAndProbeIdPage" resultType="com.wdkj.plugs.model.vo.PeertopeerTaskVo">
+        SELECT
+        DISTINCT sd.id,
+        sd.show_source_ip sourceIp,
+        sd.source_port sourcePort,
+        sd.show_dest_ip destIp,
+        sd.dest_port destPort,
+        sd.dest_ip_name destIpName,
+        sd.config_type configType,
+        sd.task_num taskNum,
+        sd.task_type taskType,
+        sd.route_path routePath,
+        sd.org_id orgId,
+        sd.link_num as urlNum,
+        sd.start_state as "startState",
+        sd.dest_type "destType",
+        sd.dest_mac "destMac",
+        string_agg(pt.group_id,',') as groupIdsStr
+        FROM
+        sys_dial_config sd
+        left JOIN probe_task_r_group pt on sd.id=pt.task_id
+        WHERE 1=1
+        and sd.parent_Id = 0 and sd.is_paisheng != 1
+        and sd.start_state = 1
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and sd.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="query.configType != null">
+            and sd.config_type = #{query.configType}
+        </if>
+        <if test="groupIds != null and groupIds.size() > 0">
+            and pt.group_id in
+            <foreach collection="groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+
+        <if test="query.keywords!=null and query.keywords!=''">
+            AND (
+            sd.task_num LIKE #{query.keywords}
+            or sd.dest_ip_name LIKE #{query.keywords}
+            OR sd.show_source_ip LIKE #{query.keywords}
+            OR sd.show_dest_ip LIKE #{query.keywords}
+            )
+        </if>
+        group by sd.id
+    </select>
+
+    <select id="findSysDialConfigVoByOrgIdsAndProbeIdTotalNum" resultType="Long">
+        SELECT
+        count(DISTINCT sd.id)
+        FROM
+        sys_dial_config sd
+        left JOIN probe_task_r_group pt on sd.id=pt.task_id
+        WHERE 1=1
+        and sd.parent_Id = 0 and sd.is_paisheng != 1
+        and sd.start_state = 1
+        <if test="query.orgIds != null and query.orgIds.size() > 0">
+            and sd.org_id in
+            <foreach collection="query.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="query.groupIds != null and query.groupIds.size() > 0">
+            and pt.group_id in
+            <foreach collection="query.groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+        <if test="query.keywords!=null and query.keywords!=''">
+            AND (
+            sd.task_num LIKE #{query.keywords}
+            or sd.dest_ip_name LIKE #{query.keywords}
+            OR sd.show_source_ip LIKE #{query.keywords}
+            OR sd.show_dest_ip LIKE #{query.keywords}
+            )
+        </if>
+    </select>
+
+
+    <select id="findBrokenByRouteIds" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+      SELECT
+        ee.id,
+        ee.ip,
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.log_tracert_id "logTracertId",
+        ee.rel_id linkId
+        FROM engine_event ee
+        WHERE
+        ee."type" = 1
+        AND ee."status" = 1
+        <if test="routeIds != null and routeIds.size() > 0">
+            and ee.rel_id in
+            <foreach collection="routeIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order by ee.id desc
+        /*order by ee.id desc LIMIT 1*/
+  </select>
+
+
+    <select id="findDegradationIpByRouteIds" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+        SELECT
+        ee.ip,
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id linkId
+        FROM engine_event ee
+        WHERE
+        ee.type =  3
+        AND ee.status = 1
+        <if test="routeIds != null and routeIds.size() > 0">
+            and ee.rel_id in
+            <foreach collection="routeIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order by ee.id desc
+        /*order by ee.id desc LIMIT 1*/
+    </select>
+
+    <select id="findLoseDeEventIpByRouteIds" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+        SELECT
+        ee.ip,
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id linkId
+        FROM engine_event ee
+        WHERE
+        ee.type =  2
+        AND ee.status = 1
+        <if test="routeIds != null and routeIds.size() > 0">
+            and ee.rel_id in
+            <foreach collection="routeIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order by ee.id desc
+    </select>
+
+    <select id="findRouteEventLogByLogTracertIds" resultType="com.wdkj.plugs.model.po.LogEventRoute">
+        SELECT
+         id,
+         trace_data traceData
+        FROM log_event_route
+        where
+        <if test="logTracertIds != null and logTracertIds.size() > 0">
+            id in
+            <foreach collection="logTracertIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <!--查询专线资料信息-->
+    <select id="getSpecialData" resultType="com.wdkj.plugs.model.po.SpecialData">
+        SELECT
+        id,
+        special_A_ip as "specialAIp",
+        special_Z_ip as "specialZIp",
+        special_Z_equipment as "specialZEquipment",
+        special_Z_ip_name as "specialZIpName"
+        FROM special_data
+        <where>
+            delete_flag = 0
+            <if test="orgIds != null and orgIds.size()>0">
+                and org_id IN
+                <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <!-- 最新新增 -->
+    <insert id="newInsert" parameterType="com.wdkj.plugs.model.po.NewPeertopeerTopology" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into peer_to_peer_topology
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                "name",
+            </if>
+
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="marks != null">
+                marks,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="orgId != null">
+                #{orgId},
+            </if>
+            <if test="marks != null">
+                #{marks},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId},
+            </if>
+            sysdate
+        </trim>
+    </insert>
+
+    <insert id="batchInsertPeerToPeerTopologySubtask">
+        insert into peer_to_peer_topology_subtask (probe_id,peer_to_peer_topology_id,sys_dial_config_id,direction,order_num,create_time)
+        values
+        <foreach collection="peerToPeerTopologySubtasks" item="peerToPeerTopologySubtask" separator=",">
+            ( #{peerToPeerTopologySubtask.probeId},#{peerToPeerTopologySubtask.peerToPeerTopologyId},#{peerToPeerTopologySubtask.sysDialConfigId},
+              #{peerToPeerTopologySubtask.direction},#{peerToPeerTopologySubtask.orderNum},#{peerToPeerTopologySubtask.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 更新 -->
+    <update id="newUpdate" parameterType="com.wdkj.plugs.model.po.NewPeertopeerTopology">
+        update peer_to_peer_topology
+        <set>
+            <if test="name != null">
+                "name" = #{name},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId},
+            </if>
+            <if test="marks != null">
+                marks = #{marks},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <select id="findNewPeertopeerTopologyVoByIds"  resultType="com.wdkj.plugs.model.vo.NewPeertopeerTopologyVo">
+        SELECT
+        ptpt.id,
+        ptpt.name,
+        ptpt.org_id orgId,
+        ptpt.marks,
+        so.org_name orgName
+        from peer_to_peer_topology ptpt
+        left join sys_org so on so.id = ptpt.org_id
+        <where>
+            ptpt.del_flag = 0
+            <if test="ids != null and ids.size()> 0">
+                AND ptpt.id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <delete id="deletePeerToPeerTopologySubtaskByPeertopeerTopologyId">
+        delete from peer_to_peer_topology_subtask
+        where
+        peer_to_peer_topology_id = #{peertopeerTopologyId}
+    </delete>
+
+    <delete id="deletePeerToPeerTopologySubtaskByPeertopeerTopologyIds">
+        delete from peer_to_peer_topology_subtask
+        where
+            peer_to_peer_topology_id in
+            <foreach close=")" collection="peertopeerTopologyIds" index="" item="peertopeerTopologyId" open="(" separator=",">
+                #{peertopeerTopologyId}
+            </foreach>
+    </delete>
+
+    <select id="getNewPeertopeerTopologyVoById"  resultType="com.wdkj.plugs.model.vo.NewPeertopeerTopologyVo">
+        SELECT
+        ptpt.id,
+        ptpt.name,
+        ptpt.org_id orgId,
+        ptpt.marks,
+        so.org_name orgName
+        from peer_to_peer_topology ptpt
+        left join sys_org so on so.id = ptpt.org_id
+        where
+            ptpt.del_flag = 0
+            AND ptpt.id =  #{id}
+    </select>
+
+    <select id="getNewPageList" parameterType="com.wdkj.plugs.model.bo.PeertopeerTopologyQuery" resultType="com.wdkj.plugs.model.vo.NewPeertopeerTopologyVo">
+        SELECT
+        ptpt.id,
+        ptpt.name,
+        ptpt.org_id orgId,
+        ptpt.marks,
+        so.org_name orgName
+        from peer_to_peer_topology ptpt
+        left join sys_org so on so.id = ptpt.org_id
+        <where>
+            ptpt.del_flag = 0
+            <if test="peertopeerTopologyQuery.orgIds != null and peertopeerTopologyQuery.orgIds.size()> 0">
+                AND ptpt.org_id in
+                <foreach close=")" collection="peertopeerTopologyQuery.orgIds" index="" item="item" open="("
+                         separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="peertopeerTopologyQuery.peertopeerTopologyIds != null and peertopeerTopologyQuery.peertopeerTopologyIds.size()> 0">
+                AND ptpt.id in
+                <foreach close=")" collection="peertopeerTopologyQuery.peertopeerTopologyIds" index="" item="item" open="("
+                         separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="peertopeerTopologyQuery.creatorId != null">
+                AND ptpt.creator_id = #{peertopeerTopologyQuery.creatorId}
+            </if>
+            <if test="peertopeerTopologyQuery.opType == 0 and filterTaskIds!=null and filterTaskIds.size()>0">
+                AND NOT EXISTS (
+                SELECT 1
+                FROM (
+                SELECT ID FROM peer_to_peer_topology WHERE ID IN
+                <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+                ) excludeIds
+                WHERE excludeIds.ID = ptpt.ID
+                )
+            </if>
+            <if test="peertopeerTopologyQuery.opType == 1 and filterTaskIds!=null and filterTaskIds.size()>0">
+                AND EXISTS (
+                SELECT 1
+                FROM (
+                SELECT ID FROM peer_to_peer_topology WHERE ID IN
+                <foreach collection="filterTaskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+                ) excludeIds
+                WHERE excludeIds.ID = ptpt.ID
+                )
+            </if>
+        </where>
+        ORDER BY ptpt.create_time desc
+    </select>
+
+    <select id="findPeerToPeerTopologySubtaskIdsByPeertopeerTopologyIds"  resultType="com.wdkj.plugs.model.vo.PeerToPeerTopologySubtaskVo">
+        SELECT
+        id,
+        probe_id "probeId",
+        peer_to_peer_topology_id "peerToPeerTopologyId",
+        sys_dial_config_id "sysDialConfigId",
+        direction,
+        order_num "orderNum"
+        from peer_to_peer_topology_subtask
+        where
+            del_flag = 0
+            AND peer_to_peer_topology_id in
+            <foreach close=")" collection="peertopeerTopologyIds" index="" item="peertopeerTopologyId" open="(" separator=",">
+                #{peertopeerTopologyId}
+            </foreach>
+    </select>
+
+    <select id="findSysGetherListByOrgIds"  resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        SELECT
+        id,
+        name,
+        code,
+        show_ip as ip
+        from sys_gether
+    </select>
+
+
+    <select id="findPeerToPeerTopologySubtaskVoByPeerToPeerTopologyId"  resultType="com.wdkj.plugs.model.vo.PeerToPeerTopologySubtaskVo">
+        SELECT
+        id,
+        probe_id "probeId",
+        peer_to_peer_topology_id "peerToPeerTopologyId",
+        sys_dial_config_id "sysDialConfigId",
+        direction,
+        order_num "orderNum"
+        from peer_to_peer_topology_subtask
+        where
+        del_flag = 0
+        AND peer_to_peer_topology_id = #{peertopeerTopologyId}
+    </select>
+
+
+    <select id="getUpdateRouteTopology"  resultType="com.wdkj.plugs.model.vo.NewPeertopeerTopologyVo">
+        SELECT
+        ptpt.id,
+        ptpt.name,
+        ptpt.org_id orgId,
+        ptpt.marks,
+        so.org_name orgName
+        from peer_to_peer_topology ptpt
+        left join sys_org so on so.id = ptpt.org_id
+        where
+            ptpt.del_flag = 0
+            AND  ptpt.id = #{id}
+    </select>
+
+    <select id="getEngineRouteCount" resultType="com.wdkj.plugs.model.po.route.EngineRouteTaskLinkNumPo">
+        select
+        biz_data_id as "taskId",
+        count (*) as "numLink"
+        from engine_route
+        where data_source in( 0 , 4)
+        group by biz_data_id
+    </select>
+
+    <select id="getEngineRouteCountByTaskIds" resultType="com.wdkj.plugs.model.po.route.EngineRouteTaskLinkNumPo">
+        select
+            biz_data_id as "taskId",
+            count (*) as "numLink"
+        from engine_route
+        where data_source in( 0 , 4)
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        group by biz_data_id
+    </select>
+
+    <select id="finAllDeviceByOrgIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        d.id,
+        d.device_ip deviceIp,
+        d.device_type deviceType,
+        d.device_model deviceModel,
+        d.device_name sysname
+        from
+        device d
+        where d.del_flag = 0
+        and d.device_ip is not null
+        and d.device_type is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order BY d.create_time desc
+    </select>
+    <select id="finAllDeviceByDevIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT
+        p.id,
+        p.if_ip deviceIp,
+        d.device_type deviceType
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        where p.v4_device_id > 0
+        and p.if_ip is not null
+        and d.device_type is not null
+        <if test="devIds != null and devIds.size() > 0">
+            and p.dev_id in
+            <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order by p.if_idx asc
+    </select>
+
+    <select id="queryGroups" resultType="com.wdkj.plugs.model.po.Group">
+        SELECT id,name FROM group_info where delete_flag = 0
+    </select>
+</mapper>

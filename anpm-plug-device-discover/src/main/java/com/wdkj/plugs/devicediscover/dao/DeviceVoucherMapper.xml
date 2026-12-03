@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.devicediscover.dao.DeviceVoucherDao">
+
+    <sql id="baseData">
+            id,
+            name,
+            describe,
+            voucher_type voucherType,
+            org_id orgId,
+            protocol,
+            port,
+            time_out timeOut,
+            disable_su_purview disableSuPurview,
+            share_password_verify sharePasswordVerify,
+            user_name userName,
+            password,
+            snmp_port snmpPort,
+            snmp_version snmpVersion,
+            snmp_community snmpCommunity,
+            security_level securityLevel,
+            context_name contextName,
+            verify_protocol verifyProtocol,
+            encipher_password encipherPassword,
+            private_protocol privateProtocol,
+            del_flag delFlag,
+            creator_id creatorId,
+            create_time createTime
+    </sql>
+
+    <insert id="add" parameterType="com.wdkj.plugs.model.po.device.DeviceVoucher" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into device_voucher
+        (
+            name,
+            describe,
+            voucher_type,
+            org_id,
+            protocol,
+            port,
+            time_out,
+            disable_su_purview,
+            share_password_verify,
+            user_name,
+            password,
+            snmp_port,
+            snmp_version,
+            snmp_community,
+            security_level,
+            context_name,
+            verify_protocol,
+            encipher_password,
+            private_protocol,
+            del_flag,
+            creator_id,
+            create_time
+        )
+        values
+        (
+            #{name},
+            #{describe},
+            #{voucherType},
+            #{orgId},
+            #{protocol},
+            #{port},
+            #{timeOut},
+            #{disableSuPurview},
+            #{sharePasswordVerify},
+            #{userName},
+            #{password},
+            #{snmpPort},
+            #{snmpVersion},
+            #{snmpCommunity},
+            #{securityLevel},
+            #{contextName},
+            #{verifyProtocol},
+            #{encipherPassword},
+            #{privateProtocol},
+            0,
+            #{creatorId},
+            now()
+        )
+    </insert>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        insert into device_voucher
+    (
+        name,
+        describe,
+        voucher_type,
+        org_id,
+        protocol,
+        port,
+        time_out,
+        disable_su_purview,
+        share_password_verify,
+        user_name,
+        password,
+        snmp_port,
+        snmp_version,
+        snmp_community,
+        security_level,
+        context_name,
+        verify_protocol,
+        encipher_password,
+        private_protocol,
+        del_flag,
+        creator_id,
+        create_time
+    )
+    values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.name},
+            #{item.describe},
+            #{item.voucherType},
+            #{item.orgId},
+            #{item.protocol},
+            #{item.port},
+            #{item.timeOut},
+            #{item.disableSuPurview},
+            #{item.sharePasswordVerify},
+            #{item.userName},
+            #{item.password},
+            #{item.snmpPort},
+            #{item.snmpVersion},
+            #{item.snmpCommunity},
+            #{item.securityLevel},
+            #{item.contextName},
+            #{item.verifyProtocol},
+            #{item.encipherPassword},
+            #{item.privateProtocol},
+            0,
+            #{item.creatorId},
+            now()
+        )
+        </foreach>
+    </insert>
+
+    <update id="update">
+        update "device_voucher" SET
+            name = #{voucher.name},
+            describe = #{voucher.describe},
+            voucher_type = #{voucher.voucherType},
+            org_id = #{voucher.orgId},
+            protocol = #{voucher.protocol},
+            port = #{voucher.port},
+            time_out = #{voucher.timeOut},
+            disable_su_purview = #{voucher.disableSuPurview},
+            share_password_verify = #{voucher.sharePasswordVerify},
+            user_name = #{voucher.userName},
+            password = #{voucher.password},
+            snmp_port = #{voucher.snmpPort},
+            snmp_version = #{voucher.snmpVersion},
+            snmp_community = #{voucher.snmpCommunity},
+            security_level = #{voucher.securityLevel},
+            context_name = #{voucher.contextName},
+            verify_protocol = #{voucher.verifyProtocol},
+            encipher_password = #{voucher.encipherPassword},
+            private_protocol = #{voucher.privateProtocol}
+          where id = #{voucher.id}
+    </update>
+
+
+    <delete id="delete" parameterType="java.lang.Integer">
+        UPDATE "device_voucher"
+        SET "del_flag" = 1
+        WHERE
+        "id" in
+        <foreach collection="array" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getById" resultType="com.wdkj.plugs.model.po.device.DeviceVoucher">
+      SELECT
+          v.id,
+          v.name,
+          v.describe,
+          v.voucher_type voucherType,
+          v.org_id orgId,
+          v.protocol,
+          v.port,
+          v.time_out timeOut,
+          v.disable_su_purview disableSuPurview,
+          v.share_password_verify sharePasswordVerify,
+          v.user_name userName,
+          v.password,
+          v.snmp_port snmpPort,
+          v.snmp_version snmpVersion,
+          v.snmp_community snmpCommunity,
+          v.security_level securityLevel,
+          v.context_name contextName,
+          v.verify_protocol verifyProtocol,
+          v.encipher_password encipherPassword,
+          v.private_protocol privateProtocol,
+          v.del_flag delFlag,
+          v.creator_id creatorId,
+          v.create_time createTime,
+          o.org_name orgName
+        from device_voucher v
+        left join sys_org o on (o.id = v.org_id)
+        where v.del_flag = 0 and v.id = #{id}
+    </select>
+
+    <select id="list" resultType="com.wdkj.plugs.model.po.device.DeviceVoucher">
+        select
+            v.id,
+            v.name,
+            v.describe,
+            v.voucher_type  voucherType,
+            v.org_id  orgId,
+            o.org_name  orgName,
+            v.protocol,
+            v.port,
+            v.time_out  timeOut,
+            v.disable_su_purview  disableSuPurview,
+            v.share_password_verify  sharePasswordVerify,
+            v.user_name  userName,
+            v.password,
+            v.snmp_port  snmpPort,
+            v.snmp_version  snmpVersion,
+            v.snmp_community  snmpCommunity,
+            v.security_level  securityLevel,
+            v.context_name  contextName,
+            v.verify_protocol  verifyProtocol,
+            v.encipher_password  encipherPassword,
+            v.private_protocol  privateProtocol,
+            v.del_flag  delFlag,
+            v.creator_id  creatorId,
+            v.create_time  createTime
+        from device_voucher v
+        left join sys_org o on (o.id = v.org_id)
+         where del_flag = 0
+         <if test="name != null and name != ''">
+             and v.name like CONCAT('%',#{name},'%')
+         </if>
+        <if test="voucherType != null">
+            and v.voucher_type = #{voucherType}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and v.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order BY v.create_time desc
+    </select>
+
+    <select id="getByNameAndOrgId" resultType="com.wdkj.plugs.model.po.device.DeviceVoucher">
+       select
+        <include refid="baseData"/>
+       from device_voucher
+        where del_flag = 0 and name =#{name} and org_id = #{orgId}
+    </select>
+
+    <select id="getVoucher" resultType="java.util.Map">
+        select id,name from device_voucher  where del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getVoucherByType" resultType="java.util.Map">
+        select id,name from device_voucher  where del_flag = 0
+        <if test="voucherType != null">
+            and voucher_type = #{voucherType}
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <!--  根据凭证ids查询设备  -->
+    <select id="queryDevById" resultType="Integer">
+        select count(*) from device  where del_flag = 0
+        and voucher_id in
+        <foreach collection="array" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+    <!--  根据凭证ids查询发现规则  -->
+    <select id="queryRuleById" resultType="Integer">
+        select count(*) from device_discovery_rule  where del_flag = 0 and
+        <foreach collection="array" item="id" open="(" close=")" separator="or">
+             voucher_ids  LIKE  CONCAT('%',#{id},'%')
+        </foreach>
+    </select>
+    <!--  根据凭证ids置空设备选择的凭证  -->
+    <select id="updateDevById" >
+        UPDATE device SET voucher_id = NULL where
+        voucher_id in
+        <foreach collection="array" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="updateDevByTsId" >
+        UPDATE device SET ts_voucher_id = NULL where
+        ts_voucher_id in
+        <foreach collection="array" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+</mapper>

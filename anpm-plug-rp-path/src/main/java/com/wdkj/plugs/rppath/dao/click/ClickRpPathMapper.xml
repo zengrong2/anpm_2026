@@ -1,0 +1,499 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.rppath.dao.click.IClickRpPathDao">
+
+    <!--获取时延丢包趋势-->
+    <!--<select id="getDelayLossTrend" parameterType="map" resultType="com.wdkj.plugs.model.po.Snmp">
+        SELECT
+            if(delay&lt;0,null,delay) as delay,
+            if(lose_rate&lt;0,null,lose_rate) as  lossRate,
+            create_ts createTime
+        FROM
+          ${delayTableName}
+        WHERE
+            route_id = #{linkId}
+            AND cur_ip = #{destIp}
+            AND create_ts > #{beginTime}
+            AND create_ts &lt;= #{endTime}
+        ORDER BY
+          create_ts
+    </select>-->
+
+    <select id="getDelayLossTrend" parameterType="map" resultType="com.wdkj.plugs.model.po.Snmp">
+        SELECT
+        toUnixTimestamp(createTime) as createTime,
+        ROUND(delay,2) as delay,
+        ROUND(loseRate,2) as lossRate
+        FROM
+        (
+        SELECT
+        <choose>
+            <when test="levelType == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second)+#{levelDuration})
+            </when>
+            <when test="levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute)+#{levelDuration}*60)
+            </when>
+            <when test="levelType == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as createTime,
+        round(avg(if(t.delay &lt; 0 ,null,t.delay)),2) as delay,
+        avg(if(t.lose_rate &lt; 0 ,null,t.lose_rate)) as loseRate
+        FROM ${delayTableName} t
+        WHERE
+        route_id = #{linkId}
+        AND cur_ip = #{destIp}
+        AND create_ts > #{beginTime}
+        AND create_ts &lt;= #{endTime}
+        GROUP BY createTime
+        ORDER BY createTime ASC
+        )temp
+    </select>
+
+    <!--levelType : 4 秒，1 分钟，2 小时 ， 3 天 -->
+    <select id="getDelayLossTrendList2" parameterType="map" resultType="com.wdkj.plugs.model.po.Snmp">
+        SELECT
+        createTime as createTimeStr,
+        ROUND(delay,2) as delay,
+        ROUND(loseRate,2) as lossRate
+        FROM
+        (
+        SELECT
+        <choose>
+            <when test="levelType == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second)+#{levelDuration})
+            </when>
+            <when test="levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute)+#{levelDuration}*60)
+            </when>
+            <when test="levelType == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as createTime,
+        round(avg(if(t.delay &lt; 0 ,null,t.delay)),2) as delay,
+        avg(if(t.lose_rate &lt; 0 ,null,t.lose_rate)) as loseRate
+        FROM ${delayTableName} t
+        WHERE
+        route_id = #{linkId}
+        AND cur_ip = #{destIp}
+        AND create_ts > #{beginTime}
+        AND create_ts &lt;= #{endTime}
+        GROUP BY createTime
+        ORDER BY createTime ASC
+        )temp
+    </select>
+
+    <select id="getAvgDelayLossTrend" parameterType="map" resultType="com.wdkj.plugs.model.po.Snmp">
+        SELECT
+        round(avg(if(t.delay &lt; 0 ,null,t.delay)),2) delay,
+        avg(if(t.lose_rate &lt; 0 ,null,t.lose_rate)) as lossRate
+        FROM ${delayTableName} t
+        WHERE
+        route_id = #{linkId}
+        AND cur_ip = #{destIp}
+        AND create_ts > #{beginTime}
+        AND create_ts &lt;= #{endTime}
+    </select>
+
+    <!--获取流量趋势-->
+    <!--<select id="getSnmpFlowTrend" parameterType="map" resultType="com.wdkj.plugs.model.po.SnmpFlow">
+        SELECT
+            if(flow_into_speed &lt; 0,null,flow_into_speed) flowInto,
+           if(flow_out_speed &lt; 0,null,flow_out_speed)  flowOut,
+           if(into_bandwith_rate &lt; 0,null,into_bandwith_rate)  intoBandwithRate,
+           if(out_bandwith_rate &lt; 0,null,out_bandwith_rate)  outBandwithRate,
+            create_ts createTime
+        FROM
+          ${flowTableName}
+        <where>
+            <if test="devIp!=null">
+                and  dev_ip = #{devIp}
+            </if>
+            <if test="orgId!=null and orgId!=''">
+                and  org_id = #{orgId}
+            </if>
+            AND flow_into_speed != - 1
+            AND flow_out_speed != - 1
+            AND interface_ip = #{srcIp}
+            AND create_ts > #{beginTime}
+            AND create_ts &lt;= #{endTime}
+            <if test="orgs != null and orgs.size() > 0">
+                AND org_id in
+                <foreach collection="orgs" item="org" open="(" separator="," close=")">
+                    #{org}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY create_ts
+    </select>-->
+    <select id="getSnmpFlowTrend" parameterType="map" resultType="com.wdkj.plugs.model.po.SnmpFlow">
+        SELECT
+        toUnixTimestamp(createTime) as createTime,
+        flowInto,
+        flowOut,
+        intoBandwithRate,
+        outBandwithRate
+        FROM
+        (
+        SELECT
+        round(avg(if(flow_into_speed &lt; 0,null,flow_into_speed)),4) flowInto,
+        round(avg(if(flow_out_speed &lt; 0,null,flow_out_speed)),4) flowOut,
+        round(avg(if(into_bandwith_rate &lt; 0,null,into_bandwith_rate)),4) intoBandwithRate,
+        round(avg(if(out_bandwith_rate &lt; 0,null,out_bandwith_rate)),4) outBandwithRate,
+        <choose>
+            <when test="levelType == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second) +#{levelDuration})
+            </when>
+            <when test="levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute)+#{levelDuration}*60)
+            </when>
+            <when test="levelType == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as createTime
+        FROM
+        ${flowTableName}
+        <where>
+            <if test="devId!=null">
+                and dev_id = #{devId}
+            </if>
+            <if test="orgId!=null and orgId!=''">
+                and org_id = #{orgId}
+            </if>
+            AND flow_into_speed != - 1
+            AND flow_out_speed != - 1
+            AND interface_id = #{postId}
+            <if test="snmpCreatTime!=null">
+                AND create_ts >= #{snmpCreatTime}
+            </if>
+            AND create_ts > #{beginTime}
+            AND create_ts &lt;= #{endTime}
+            <if test="orgs != null and orgs.size() > 0">
+                AND org_id in
+                <foreach collection="orgs" item="org" open="(" separator="," close=")">
+                    #{org}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY createTime
+        ORDER BY createTime ASC
+        )temp
+    </select>
+
+    <select id="getSnmpFlowTrendList2" parameterType="map" resultType="com.wdkj.plugs.model.po.SnmpFlow">
+        SELECT
+        createTime as createTimeStr,
+        flowInto,
+        flowOut,
+        intoBandwithRate,
+        outBandwithRate
+        FROM
+        (
+        SELECT
+        round(avg(if(flow_into_speed &lt; 0,null,flow_into_speed)),4) flowInto,
+        round(avg(if(flow_out_speed &lt; 0,null,flow_out_speed)),4) flowOut,
+        round(avg(if(into_bandwith_rate &lt; 0,null,into_bandwith_rate)),4) intoBandwithRate,
+        round(avg(if(out_bandwith_rate &lt; 0,null,out_bandwith_rate)),4) outBandwithRate,
+        <choose>
+            <when test="levelType == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second)+#{levelDuration})
+            </when>
+            <when test="levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute)+#{levelDuration}*60)
+            </when>
+            <when test="levelType == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as createTime
+        FROM
+        ${flowTableName}
+        <where>
+            <if test="devIp!=null">
+                and dev_ip = #{devIp}
+            </if>
+            <if test="orgId!=null and orgId!=''">
+                and org_id = #{orgId}
+            </if>
+            AND flow_into_speed != - 1
+            AND flow_out_speed != - 1
+            AND (interface_ip = #{srcIp} or interface_ipv6 = #{srcIp})
+            AND create_ts > #{beginTime}
+            AND create_ts &lt;= #{endTime}
+            <if test="orgs != null and orgs.size() > 0">
+                AND org_id in
+                <foreach collection="orgs" item="org" open="(" separator="," close=")">
+                    #{org}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY createTime
+        ORDER BY createTime ASC
+        )temp
+    </select>
+
+    <!--<if test="devIpList != null and devIpList.size() > 0">
+    AND dev_ip in
+    <foreach collection="devIpList" item="devIp" open="(" separator="," close=")">
+        #{devIp}
+    </foreach>
+    <if test="srcIpList != null and srcIpList.size() > 0">
+                AND ( interface_ip in
+                <foreach collection="srcIpList" item="srcIp" open="(" separator="," close=")">
+                    #{srcIp}
+                </foreach>
+                )
+            </if>
+</if>-->
+
+
+    <select id="getSnmpFlowTrendList4" parameterType="map" resultType="com.wdkj.plugs.model.po.SnmpFlow">
+        SELECT
+        devId,interfaceId,
+        createTime as createTimeStr,
+        flowInto,
+        flowOut,
+        intoBandwithRate,
+        outBandwithRate
+        FROM
+        (
+        <foreach collection="list" index="key" item="item" separator=" union all">
+        SELECT
+        anyLast(dev_id) devId,
+        anyLast(interface_id) interfaceId,
+        round(avg(if(flow_into_speed &lt; 0,null,flow_into_speed)),4) flowInto,
+        round(avg(if(flow_out_speed &lt; 0,null,flow_out_speed)),4) flowOut,
+        round(avg(if(into_bandwith_rate &lt; 0,null,into_bandwith_rate)),4) intoBandwithRate,
+        round(avg(if(out_bandwith_rate &lt; 0,null,out_bandwith_rate)),4) outBandwithRate,
+        <choose>
+            <when test="item.levelType == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{item.levelDuration} Second)+#{item.levelDuration})
+            </when>
+            <when test="item.levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{item.levelDuration} minute)+#{item.levelDuration}*60)
+            </when>
+            <when test="item.levelType == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{item.levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="item.levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as createTime
+        FROM
+        ${item.flowTableName}
+        <where>
+            <if test="item.devId!=null">
+                AND dev_id = #{item.devId}
+            </if>
+            <if test="item.portId">
+                AND interface_id  = #{item.portId}
+            </if>
+            <if test="item.orgId">
+                AND org_id  = #{item.orgId}
+            </if>
+            <if test="item.createTime">
+                AND create_ts >= #{item.createTime}
+            </if>
+            AND flow_into_speed != - 1
+            AND flow_out_speed != - 1
+            AND create_ts > #{beginTime}
+            AND create_ts &lt;= #{endTime}
+        </where>
+        GROUP BY createTime,dev_id,interface_id
+        </foreach>
+        )temp
+        ORDER BY createTime ASC
+    </select>
+
+
+
+    <select id="getSnmpFlowTrendList3" parameterType="map" resultType="com.wdkj.plugs.model.po.SnmpFlow">
+        SELECT
+        createTime as createTimeStr,
+        flowInto,
+        flowOut,
+        intoBandwithRate,
+        outBandwithRate,
+        dev_id devId,
+        interface_id interfaceId
+        FROM
+        (
+        SELECT
+        round(avg(if(flow_into_speed &lt; 0,null,flow_into_speed)),4) flowInto,
+        round(avg(if(flow_out_speed &lt; 0,null,flow_out_speed)),4) flowOut,
+        round(avg(if(into_bandwith_rate &lt; 0,null,into_bandwith_rate)),4) intoBandwithRate,
+        round(avg(if(out_bandwith_rate &lt; 0,null,out_bandwith_rate)),4) outBandwithRate,
+        toDateTime(create_ts) as createTime,
+        dev_id,
+        interface_id
+        FROM
+        ${flowTableName}
+        <where>
+            flow_into_speed != - 1
+            <if test="devIdList != null and devIdList.size() > 0">
+                AND dev_id in
+                <foreach collection="devIdList" item="devId" open="(" separator="," close=")">
+                    #{devId}
+                </foreach>
+            </if>
+            <if test="postIdList != null and postIdList.size() > 0">
+                AND interface_id in
+                <foreach collection="postIdList" item="postId" open="(" separator="," close=")">
+                    #{postId}
+                </foreach>
+
+            </if>
+
+
+            <if test="orgId!=null and orgId!=''">
+                and org_id = #{orgId}
+            </if>
+            AND flow_out_speed != - 1
+            AND create_ts > #{beginTime}
+            AND create_ts &lt;= #{endTime}
+            <if test="orgs != null and orgs.size() > 0">
+                AND org_id in
+                <foreach collection="orgs" item="org" open="(" separator="," close=")">
+                    #{org}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY createTime ,dev_id,interface_id
+        ORDER BY createTime ASC
+        )temp
+    </select>
+
+
+    <select id="getAvgSnmpFlowTrend" parameterType="map" resultType="com.wdkj.plugs.model.po.SnmpFlow">
+        SELECT
+        round(avg(if(flow_into_speed &lt; 0,null,flow_into_speed)),2) flowInto,
+        round(avg(if(flow_out_speed &lt; 0,null,flow_out_speed)),2) flowOut
+        FROM
+        ${flowTableName}
+        <where>
+            <if test="devId!=null">
+                and dev_id = #{devId}
+            </if>
+            <if test="orgId!=null and orgId!=''">
+                and org_id = #{orgId}
+            </if>
+            AND flow_into_speed != - 1
+            AND flow_out_speed != - 1
+            AND interface_id = #{portId}
+            AND create_ts > #{beginTime}
+            AND create_ts &lt;= #{endTime}
+            <if test="orgs != null and orgs.size() > 0">
+                AND org_id in
+                <foreach collection="orgs" item="org" open="(" separator="," close=")">
+                    #{org}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <!--获取流量趋势-->
+    <!--流量数据-->
+    <!-- levelType: 1 分钟，2 小时，3 秒 ，0 天， levelDuration:具体的时长 -->
+    <select id="getSnmpFlowTrend2" parameterType="map" resultType="com.wdkj.plugs.model.po.SnmpFlow">
+        SELECT "key" as createTimeStr,flowInto,flowOut,intoBandwithRate,outBandwithRate
+        from(
+        SELECT
+        round(AVG(IF(flow_into_speed &lt; 0,NULL,flow_into_speed)),2) flowInto,
+        round(AVG(IF(flow_out_speed &lt; 0,NULL,flow_out_speed)),2) flowOut,
+        round(AVG(IF(into_bandwith_rate &lt; 0,NULL,into_bandwith_rate)),2) intoBandwithRate,
+        round(AVG(IF(out_bandwith_rate &lt; 0,NULL,out_bandwith_rate)),2) outBandwithRate,
+        <choose>
+            <when test="levelType == 3">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),
+                INTERVAL #{levelDuration} Second)+#{levelDuration})
+            </when>
+            <when test="levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),
+                INTERVAL #{levelDuration} minute)+#{levelDuration}*60)
+            </when>
+            <when test="levelType == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),
+                INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="levelType == 0">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),
+                INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as "key"
+        FROM
+        ${flowTableName}
+        where
+        flow_into_speed != - 1
+        AND flow_out_speed != - 1
+        AND interface_id = #{portId}
+        AND create_ts > #{beginTime}
+        AND create_ts &lt;= #{endTime}
+        GROUP BY "key"
+        ORDER BY "key" ASC
+        )
+    </select>
+
+
+
+    <!--获取放大流量 最大、当前、平均值-->
+    <!--<select id="getSnmpFlow" parameterType="map" resultType="com.wdkj.plugs.model.vo.VSnmpFlowVo">
+        SELECT
+        ROUND( max( s.flow_into_speed ), 2 ) maxFlowInto,
+        ROUND( avg( s.flow_into_speed ), 2 ) avgFlowInto,
+        ROUND( max( s.flow_out_speed ), 2 ) maxFlowOut,
+        ROUND( avg( s.flow_out_speed ), 2 ) avgFlowOut ,
+        (select ROUND(flow_into_speed,2)
+        from ${snmpFlowTableName}
+        where
+        dev_ip = #{devIp}
+        AND interface_ip = #{srcIp}
+        AND create_ts > #{beginTime}
+        AND create_ts &lt;= #{endTime}
+        AND flow_into_speed != - 1
+        AND flow_out_speed != - 1
+        order by create_ts desc limit 1) curFlowInto,
+        (select ROUND(flow_out_speed,2)
+        from ${snmpFlowTableName}
+        where
+        dev_ip = #{devIp}
+        AND interface_ip = #{srcIp}
+        AND create_ts > #{beginTime}
+        AND create_ts &lt;= #{endTime}
+        AND flow_into_speed != - 1
+        AND flow_out_speed != - 1
+        order by create_ts desc limit 1) curFlowOut
+        FROM
+        ${snmpFlowTableName} s
+        WHERE
+        s.dev_ip = #{devIp}
+        AND s.interface_ip = #{srcIp}
+        AND s.create_ts > #{beginTime}
+        AND s.create_ts &lt;= #{endTime}
+        AND s.flow_into_speed >= 0
+        AND s.flow_out_speed >= 0
+        GROUP BY
+        s.dev_ip,
+        s.interface_ip
+
+    </select>-->
+</mapper>

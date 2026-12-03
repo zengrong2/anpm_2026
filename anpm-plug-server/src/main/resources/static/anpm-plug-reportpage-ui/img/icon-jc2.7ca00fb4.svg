@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="41" height="41" viewBox="0 0 41 41">
+  <g id="icon-jc2" transform="translate(-490 -2935)">
+    <g id="组件_12_2" data-name="组件 12 – 2" transform="translate(490 2935)">
+      <g id="矩形_111" data-name="矩形 111" transform="translate(0 0)" fill="#fff" stroke="#40a9ff" stroke-width="1">
+        <rect width="41" height="41" rx="4" stroke="none"/>
+        <rect x="0.5" y="0.5" width="40" height="40" rx="3.5" fill="none"/>
+      </g>
+    </g>
+    <path id="路径_15" data-name="路径 15" d="M19.941,12.927H6.629a4.382,4.382,0,0,1,0-8.764H20.845A2.916,2.916,0,1,0,23.481,0a2.9,2.9,0,0,0-2.753,1.972H6.629a6.572,6.572,0,0,0,0,13.145H19.912c2.4,0,4.371,2.263,4.371,5.039s-1.967,5.04-4.371,5.04H5.609a2.922,2.922,0,1,0,0,2.191h14.3c3.614,0,6.557-3.242,6.557-7.23,0-3.973-2.929-7.215-6.527-7.23Z" transform="translate(497.641 2941.134)" fill="#40a9ff"/>
+  </g>
+</svg>

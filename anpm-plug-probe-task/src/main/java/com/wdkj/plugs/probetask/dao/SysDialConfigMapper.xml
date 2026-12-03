@@ -1,0 +1,2916 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.probetask.dao.SysDialConfigMapper">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SysDialConfig">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="source_ip" property="sourceIp" jdbcType="VARCHAR"/>
+        <result column="source_port" property="sourcePort" jdbcType="INTEGER"/>
+        <result column="link_id" property="linkId" jdbcType="INTEGER"/>
+        <result column="dest_ip" property="destIp" jdbcType="VARCHAR"/>
+        <result column="dest_port" property="destPort" jdbcType="INTEGER"/>
+        <result column="config_type" property="configType" jdbcType="TINYINT"/>
+        <result column="is_paisheng" property="isPaisheng" jdbcType="CHAR"/>
+        <result column="parent_Id" property="parentId" jdbcType="INTEGER"/>
+        <result column="org_id" property="orgId" jdbcType="INTEGER"/>
+        <result column="link_type_id" property="linkTypeId" jdbcType="INTEGER"/>
+        <result column="dial_interval" property="dialInterval" jdbcType="INTEGER"/>
+        <result column="de_thr_value" property="deThrValue" jdbcType="INTEGER"/>
+        <result column="de_level" property="deLevel" jdbcType="INTEGER"/>
+        <result column="re_de_thr_value" property="reDeThrValue" jdbcType="INTEGER"/>
+        <result column="start_state" property="startState" jdbcType="INTEGER"/>
+        <result column="h_flag" property="hFlag" jdbcType="INTEGER"/>
+        <result column="be_level" property="beLevel" jdbcType="INTEGER"/>
+        <result column="be_thr_value" property="beThrValue" jdbcType="INTEGER"/>
+        <result column="re_be_thr_value" property="reBeThrValue" jdbcType="INTEGER"/>
+        <result column="traverse_times" property="traverseTimes" jdbcType="INTEGER"/>
+        <result column="alarm_for_type" property="alarmForType" jdbcType="INTEGER"/>
+        <result column="update_ts" property="updateTs" jdbcType="TIMESTAMP"/>
+        <result column="route_path" property="routePath" jdbcType="VARCHAR"/>
+        <result column="dest_ip_type" property="destIpType" jdbcType="TINYINT"/>
+        <result column="sys_link_id" property="sysLinkId" jdbcType="INTEGER"/>
+        <result column="task_num" property="taskNum" jdbcType="VARCHAR"/>
+        <result column="isSpecial" property="isSpecial" jdbcType="INTEGER"/>
+        <result column="dest_ip_name" property="destIpName" jdbcType="VARCHAR"/>
+        <result column="pause_ts" property="pauseTs" jdbcType="INTEGER"/>
+        <result column="task_type" property="taskType" jdbcType="INTEGER"/>
+        <result column="creator_id" property="creatorId" jdbcType="INTEGER"/>
+        <result column="maintain_level" property="maintainLevel" jdbcType="INTEGER"/>
+        <result column="gether_code" property="getherCode" jdbcType="VARCHAR"/>
+        <result column="dest_type" property="destType" jdbcType="INTEGER"/>
+        <result column="interrupt_state" property="interruptState" jdbcType="INTEGER"/>
+        <result column="dynamic_ip" property="dynamicIp" jdbcType="INTEGER"/>
+        <result column="dest_mac" property="destMac"/>
+        <result column="packet_num" property="packetNum"/>
+        <result column="packet_size" property="packetSize"/>
+        <result column="delay_threshold" property="delayThreshold"/>
+        <result column="show_source_ip" property="showSourceIp"/>
+        <result column="show_dest_ip" property="showDestIp"/>
+        <result column="tos" property="tosValue"/>
+        <result column="session_path_track" property="sessionPathTrack"/>
+    </resultMap>
+
+
+    <resultMap id="BaseSysDialConfigStartStateMap" type="com.wdkj.plugs.model.po.SysDialConfigStartStatePo">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="start_state" property="startState" jdbcType="INTEGER"/>
+    </resultMap>
+
+
+    <resultMap id="BaseSysDialConfigTaskNumMap" type="com.wdkj.plugs.model.po.SysDialConfigTaskNumPo">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="task_num" property="taskNum" jdbcType="VARCHAR"/>
+    </resultMap>
+
+
+    <resultMap id="engineRouteMap" type="com.wdkj.plugs.model.po.EngineRoute">
+
+        <result column="id" property="id"/>
+
+        <result column="route_path" property="routePath"/>
+
+        <result column="origin_path" property="originPath"/>
+
+        <result column="five_tuple" property="fiveTuple"/>
+
+        <result column="trace_type" property="traceType"/>
+
+        <result column="unblocked" property="unblocked"/>
+
+        <result column="reached" property="reached"/>
+
+        <result column="dev_ip" property="devIp"/>
+
+        <result column="source_ip" property="sourceIp"/>
+
+        <result column="dest_ip" property="destIp"/>
+
+        <result column="biz_data_id" property="bizDataId"/>
+
+        <result column="type" property="type"/>
+
+        <result column="server_id" property="serverId"/>
+
+        <result column="org_id" property="orgId"/>
+
+        <result column="group_id" property="groupId"/>
+
+        <result column="operator_id" property="operatorId"/>
+
+        <result column="status" property="status"/>
+
+        <result column="probe_id" property="probeId"/>
+
+        <result column="probe_ip" property="probeIp"/>
+
+        <result column="data_source" property="dataSource"/>
+
+        <result column="create_time" property="createTime"/>
+
+        <result column="report_time" property="reportTime"/>
+
+        <result column="display_id" property="displayId"/>
+
+        <result column="show_dev_ip" property="showDevIp"/>
+        <result column="show_source_ip" property="showSourceIp"/>
+        <result column="show_dest_ip" property="showDestIp"/>
+        <result column="show_probe_ip" property="showProbeIp"/>
+
+    </resultMap>
+
+    <resultMap id="engineRouteViewMap" type="com.wdkj.plugs.model.po.EngineRouteView">
+
+        <result column="id" property="id"/>
+
+
+        <result column="biz_data_id" property="bizDataId"/>
+
+
+        <result column="org_id" property="orgId"/>
+
+
+        <result column="status" property="status"/>
+
+        <result column="data_source" property="dataSource"/>
+
+        <result column="create_time" property="createTime"/>
+
+        <result column="report_time" property="reportTime"/>
+        <result column="reportTimeStr" property="reportTimeStr"/>
+
+    </resultMap>
+
+    <!-- monitor_status字段0正常，1中断，2时延，3丢包-->
+    <!--  设置运行状态排序值降序：1中断、2劣化、3正常、4未知 -->
+    <select id="selectList" resultType="com.wdkj.plugs.model.vo.VSysDialConfigVo">
+        SELECT
+        *
+        from(
+        SELECT
+        sdc.id as "id",
+        sdc.org_id as orgId,
+        sdc.source_ip as "sourceIp",
+        sdc.source_port as "sourcePort",
+        sdc.dest_ip as "destIp",
+        sdc.dest_mac as "destMac",
+        sdc.packet_num as "packetNum",
+        sdc.sip_pro as "sipPro",
+        sdc.packet_size as "packetSize",
+        sdc.dynamic_ip as "dynamicIp",
+        sdc.respondIp as "respondIp",
+        sdc.dest_port as "destPort",
+        sdc.config_type as "configType",
+        sdc.is_paisheng as "isPaisheng",
+        sdc.parent_Id as "parentId",
+        sdc.org_id as "orgId",
+        sdc.link_type_id as "linkTypeId",
+        sdc.dial_interval as "dialInterval",
+        sdc.de_thr_value as "deThrValue",
+        sdc.de_level as "deLevel",
+        sdc.re_de_thr_value as "reDeThrValue",
+        sdc.start_state as "startState",
+        sdc.h_flag as "hFlag",
+        sdc.be_level as "beLevel",
+        sdc.be_thr_value as "beThrValue",
+        sdc.re_be_thr_value as "reBeThrValue",
+        sdc.traverse_times as "traverseTimes",
+        sdc.alarm_for_type as "alarmForType",
+        to_char((sdc.update_ts),'YYYY-MM-DD HH24:MI:SS') as "updateTs",
+        sdc.route_path as "routePath",
+        sdc.dest_ip_type as "destIpType",
+        sdc.sys_link_id as "sysLinkId",
+        sdc.task_num as "taskNum",
+        sdc.dest_ip_name as "destIpName",
+        sdc.pause_ts as "pauseTs",
+        sdc.task_type as "taskType",
+        sdc.lr_de_thr_value as "lrDeThrValue",
+        sdc.lr_de_continue_num as "lrDeContinueNum",
+        sdc.lr_de_reach_per as "lrDeReachPer",
+        sdc.lr_event_report_rate as "lrEventReportRate",
+        sdc.lr_event_report_flag as "lrEventReportFlag",
+        sdc.surge_alarm as "surgeAlarm",
+        sdc.start_date as "startDate",
+        sdc.end_date as "endDate",
+        sdc.start_time as "startTime",
+        sdc.create_time as "createTime",
+        sdc.end_time as "endTime",
+        sdc.is_week as "isWeek",
+        sdc.week as "week",
+        sdc.maintain_level as "maintainLevel",
+        sdc.gether_code "getherCode",
+        sdc.dest_type "destType",
+        sdc.interrupt_state as "interruptState",
+        sdc.delay_threshold as "delayThreshold",
+        sdc.sens as sens,
+        sdc.location,
+        sdc.net_state as "netState",
+        sdc.suspend_repeat_task_num as "suspendRepeatTaskNum",
+        sdc.tos as "tosValue",
+        sdc.session_path_track as sessionPathTrack,
+        sdc.update_ts as update_ts,
+        (CASE WHEN et.monitor_status =0 and sdc.start_state != 1 THEN 4 else 1 end ) runStateTemp,
+        CASE
+        et.monitor_status
+        WHEN '0' THEN
+        runStateTemp
+        WHEN '1' THEN
+        3
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2
+        WHEN '4' THEN
+        2
+        ELSE null
+        END "runState",
+        to_char(et.update_time, 'YYYY-MM-DD HH24:MI:SS') as lastReportTs,
+        et.path_count as urlNum,
+        (CASE WHEN et.monitor_status =0 and sdc.start_state != 1 THEN 4 else 3 end ) runStateSortTemp,
+        /*设置运行状态排序值降序：1中断、2劣化、3正常、4未知*/
+        CASE
+        et."monitor_status"
+        WHEN '0' THEN
+        runStateSortTemp
+        WHEN '1' THEN
+        1
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2
+        WHEN '4' THEN
+        2
+        ELSE
+        4
+        END runStateSort,
+        sdc.show_source_ip as showSourceIp,
+        sdc.show_dest_ip as showDestIp,
+        sdc.groupIds as groupIdsStr
+        FROM
+        (
+        select sdc.*,string_agg(prg.group_id,',') as groupIds
+        from sys_dial_config sdc
+        left join probe_task_r_group prg on prg.task_id = sdc.id
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng != 1
+            <if test="sysDialConfigQuery.groupIds != null and sysDialConfigQuery.groupIds.size() > 0">
+                and prg.group_id in
+                <foreach collection="sysDialConfigQuery.groupIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="sysDialConfigQuery.taskIds != null and sysDialConfigQuery.taskIds.size() > 0">
+                and sdc.id in
+                <foreach collection="sysDialConfigQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId!=null">
+                and sdc.creator_id=#{userId}
+            </if>
+            <if test="sysDialConfigQuery.maintainLevel!=null">
+                and sdc.maintain_level=#{sysDialConfigQuery.maintainLevel}
+            </if>
+            <if test="sysDialConfigQuery.dialFrequency!=null">
+                and sdc.dial_interval=#{sysDialConfigQuery.dialFrequency}
+            </if>
+            <if test="sysDialConfigQuery.dynamicIp!=null">
+                and sdc.dynamic_ip=#{sysDialConfigQuery.dynamicIp}
+            </if>
+            <if test="sysDialConfigQuery.isSpecial != null">
+                and sdc.isSpecial = #{sysDialConfigQuery.isSpecial}
+            </if>
+            <if test="sysDialConfigQuery.startState != null  and sysDialConfigQuery.startState != 4">
+                and sdc.start_state = #{sysDialConfigQuery.startState} and sdc.is_paisheng !=2
+            </if>
+            <if test="sysDialConfigQuery.startState == 4">
+                and sdc.is_paisheng = 2
+            </if>
+            <if test="sysDialConfigQuery.orgs != null and sysDialConfigQuery.orgs.size() > 0">
+                and sdc.org_id in
+                <foreach collection="sysDialConfigQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="sysDialConfigQuery.configType != null and sysDialConfigQuery.configType != ''">
+                and sdc.config_type = #{sysDialConfigQuery.configType}
+            </if>
+            <if test="sysDialConfigQuery.taskType !=null">
+                AND sdc.task_type = #{sysDialConfigQuery.taskType}
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 2 and sysDialConfigQuery.routePath != null and sysDialConfigQuery.routePath != ''">
+                AND sdc.route_path LIKE concat('%-',#{sysDialConfigQuery.routePath},'-%-%-%-%')
+            </if>
+
+            <if test="sysDialConfigQuery.source != null and sysDialConfigQuery.source !=''">
+                AND (sdc.show_source_ip LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.show_dest_ip LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_mac LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.task_num LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_ip_name LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.route_path LIKE concat('%',#{sysDialConfigQuery.source},'%-%-%-%-%-%'))
+            </if>
+        </where>
+        group by sdc.id
+        ) sdc
+        left join task_run_status et on et.task_id = sdc.id
+        <where>
+            <if test="sysDialConfigQuery.runState == 1 ">
+                et.monitor_status = 0 and sdc.start_state = 1
+            </if>
+            <if test="sysDialConfigQuery.runState == 2 ">
+                et.monitor_status = 2 or et.monitor_status = 3 or et.monitor_status = 4
+            </if>
+            <if test="sysDialConfigQuery.runState == 3 ">
+                et.monitor_status = 1
+            </if>
+            <if test="sysDialConfigQuery.runState == 4 ">
+                sdc.start_state != 1 and et.monitor_status = 0
+            </if>
+        </where>
+        )taskData
+        <choose>
+            <when test="sysDialConfigQuery.sortRunState!=null and sysDialConfigQuery.sortRunState!=''
+           and sysDialConfigQuery.sortRunStateOrderBy!=null and sysDialConfigQuery.sortRunStateOrderBy!=''">
+                order by ${sysDialConfigQuery.sortRunState} ${sysDialConfigQuery.sortRunStateOrderBy}
+            </when>
+            <when test="sysDialConfigQuery.fieldName!=null and sysDialConfigQuery.fieldName!=''
+           and sysDialConfigQuery.orderBy!=null and sysDialConfigQuery.orderBy!=''">
+                order by ${sysDialConfigQuery.fieldName} ${sysDialConfigQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY taskData.id DESC
+            </otherwise>
+        </choose>
+        <if test="pageNo!= null and pageSize !=null ">
+            LIMIT #{pageNo},#{pageSize}
+        </if>
+    </select>
+
+    <select id="selectListNum" resultType="java.lang.Integer">
+        SELECT
+        count(distinct sdc.id)
+        FROM
+        (
+        select sdc.id,sdc.start_state as "startState"
+        from sys_dial_config sdc
+        left join probe_task_r_group prg on prg.task_id = sdc.id
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng != 1
+            <if test="sysDialConfigQuery.groupIds != null and sysDialConfigQuery.groupIds.size() > 0">
+                and prg.group_id in
+                <foreach collection="sysDialConfigQuery.groupIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="sysDialConfigQuery.taskIds != null and sysDialConfigQuery.taskIds.size() > 0">
+                and sdc.id in
+                <foreach collection="sysDialConfigQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId!=null">
+                and sdc.creator_id=#{userId}
+            </if>
+            <if test="sysDialConfigQuery.maintainLevel!=null">
+                and sdc.maintain_level=#{sysDialConfigQuery.maintainLevel}
+            </if>
+            <if test="sysDialConfigQuery.dialFrequency!=null">
+                and sdc.dial_interval=#{sysDialConfigQuery.dialFrequency}
+            </if>
+            <if test="sysDialConfigQuery.dynamicIp!=null">
+                and sdc.dynamic_ip=#{sysDialConfigQuery.dynamicIp}
+            </if>
+            <if test="sysDialConfigQuery.isSpecial != null">
+                and sdc.isSpecial = #{sysDialConfigQuery.isSpecial}
+            </if>
+            <if test="sysDialConfigQuery.startState != null  and sysDialConfigQuery.startState != 4">
+                and sdc.start_state = #{sysDialConfigQuery.startState} and sdc.is_paisheng !=2
+            </if>
+            <if test="sysDialConfigQuery.startState == 4">
+                and sdc.is_paisheng = 2
+            </if>
+            <if test="sysDialConfigQuery.orgs != null and sysDialConfigQuery.orgs.size() > 0">
+                and sdc.org_id in
+                <foreach collection="sysDialConfigQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="sysDialConfigQuery.configType != null and sysDialConfigQuery.configType != ''">
+                and sdc.config_type = #{sysDialConfigQuery.configType}
+            </if>
+            <if test="sysDialConfigQuery.taskType !=null">
+                AND sdc.task_type = #{sysDialConfigQuery.taskType}
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 2 and sysDialConfigQuery.routePath != null and sysDialConfigQuery.routePath != ''">
+                AND sdc.route_path LIKE concat('%-',#{sysDialConfigQuery.routePath},'-%-%-%-%')
+            </if>
+
+            <if test="sysDialConfigQuery.source != null and sysDialConfigQuery.source !=''">
+                AND (sdc.source_ip LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_ip LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_mac LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.task_num LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_ip_name LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.route_path LIKE concat('%',#{sysDialConfigQuery.source},'%-%-%-%-%-%'))
+            </if>
+        </where>
+        ) sdc
+        left join task_run_status et on et.task_id = sdc.id
+        <where>
+            <if test="sysDialConfigQuery.runState == 1 ">
+                et.monitor_status = 0 and sdc."startState" = 1
+            </if>
+            <if test="sysDialConfigQuery.runState == 2 ">
+                et.monitor_status = 2 or et.monitor_status = 3 or et.monitor_status = 4
+            </if>
+            <if test="sysDialConfigQuery.runState == 3 ">
+                et.monitor_status = 1
+            </if>
+            <if test="sysDialConfigQuery.runState == 4 ">
+                sdc."startState" != 1 and et.monitor_status = 0
+            </if>
+        </where>
+    </select>
+
+    <select id="selectListCount" resultType="int">
+        select count(1) from (
+        select distinct sdc.id from sys_dial_config sdc
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng != 1
+            <if test="sysDialConfigQuery.taskIds != null and sysDialConfigQuery.taskIds.size() > 0">
+                and sdc.id in
+                <foreach collection="sysDialConfigQuery.taskIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId!=null">
+                and sdc.creator_id=#{userId}
+            </if>
+            <if test="sysDialConfigQuery.maintainLevel!=null">
+                and sdc.maintain_level=#{sysDialConfigQuery.maintainLevel}
+            </if>
+            <if test="sysDialConfigQuery.isSpecial != null">
+                and sdc.isSpecial = #{sysDialConfigQuery.isSpecial}
+            </if>
+            <if test="sysDialConfigQuery.startState != null">
+                and sdc.start_state = #{sysDialConfigQuery.startState}
+            </if>
+            <if test="sysDialConfigQuery.orgs != null and sysDialConfigQuery.orgs.size() > 0">
+                and sdc.org_id in
+                <foreach collection="sysDialConfigQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 1">
+                <if test="sysDialConfigQuery.configType != null and sysDialConfigQuery.configType != ''">
+                    and sdc.config_type = #{sysDialConfigQuery.configType}
+                </if>
+            </if>
+            <if test="sysDialConfigQuery.taskType !=null">
+                AND sdc.task_type = #{sysDialConfigQuery.taskType}
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 2 and sysDialConfigQuery.routePath != null and sysDialConfigQuery.routePath != ''">
+                AND sdc.route_path LIKE concat('%-',#{sysDialConfigQuery.routePath},'-%-%-%-%')
+            </if>
+            <if test="sysDialConfigQuery.source != null and sysDialConfigQuery.source !=''">
+                AND (sdc.source_ip LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_ip LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.task_num LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_ip_name LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.route_path LIKE concat('%',#{sysDialConfigQuery.source},'%-%-%-%-%-%'))
+            </if>
+        </where>
+        GROUP BY sdc.id
+        )t
+
+    </select>
+
+    <select id="selectAllList" resultType="com.wdkj.plugs.model.vo.VSysDialConfigVo">
+        SELECT
+        (case sc.org_type when 2 then CONCAT(sc.org_name,'(department)') else sc.org_name end) AS "orgName",
+        (CASE WHEN sd.display_id is null THEN 0 ELSE 1 end) AS "isSpecial",
+        sdc.id as "id",
+        sdc.source_ip as "sourceIp",
+        sdc.source_port as "sourcePort",
+        sdc.dest_ip as "destIp",
+        sdc.dest_port as "destPort",
+        sdc.config_type as "configType",
+        sdc.dest_mac as "destMac",
+        sdc.dynamic_ip as "dynamicIp",
+        sdc.is_paisheng as "isPaisheng",
+        sdc.parent_Id as "parentId",
+        sdc.org_id as "orgId",
+        sdc.link_type_id as "linkTypeId",
+        sdc.dial_interval as "dialInterval",
+        sdc.de_thr_value as "deThrValue",
+        sdc.de_level as "deLevel",
+        sdc.re_de_thr_value as "reDeThrValue",
+        sdc.start_state as "startState",
+        sdc.h_flag as "hFlag",
+        sdc.be_level as "beLevel",
+        sdc.be_thr_value as "beThrValue",
+        sdc.re_be_thr_value as "reBeThrValue",
+        sdc.traverse_times as "traverseTimes",
+        sdc.alarm_for_type as "alarmForType",
+        to_char(sdc.update_ts,'YYYY-MM-DD HH24:MI:SS') as "updateTs" ,
+        sdc.route_path as "routePath",
+        sdc.dest_ip_type as "destIpType",
+        sdc.sys_link_id as "sysLinkId",
+        sdc.task_num as "taskNum",
+        sdc.dest_ip_name as "destIpName",
+        sdc.pause_ts as "pauseTs",
+        sdc.task_type as "taskType",
+        sdc.maintain_level as "maintainLevel",
+        sdc.gether_code getherCode,
+        ( SELECT count(*) FROM sys_dial_config sdcg WHERE sdcg.is_paisheng = 1 AND sdcg.parent_Id = sdc.id ) AS "urlNum"
+        FROM sys_dial_config sdc
+        LEFT JOIN sys_org sc ON sdc.org_id = sc.id
+        LEFT JOIN (SELECT display_id FROM special_data GROUP BY display_id) sd ON sdc.task_num = sd.display_id
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sdc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId!=null">
+                and sdc.creator_id=#{userId}
+            </if>
+            <if test="sysDialConfigQuery.isSpecial != null">
+                and sdc.isSpecial = #{sysDialConfigQuery.isSpecial}
+            </if>
+            <if test="sysDialConfigQuery.startState != null">
+                and sdc.start_state = #{sysDialConfigQuery.startState}
+            </if>
+            <if test="sysDialConfigQuery.orgId != null">
+                AND sdc.org_id=#{sysDialConfigQuery.orgId}
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 0 ">
+                AND sdc.config_type in (0,1,6)
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 1">
+                AND sdc.config_type in (2,4,5,7)
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 2">
+                AND sdc.config_type = 3
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 3">
+                AND sdc.config_type = 8
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 2 and sysDialConfigQuery.routePath != null and sysDialConfigQuery.routePath != ''">
+                AND sdc.route_path LIKE concat('%-',#{sysDialConfigQuery.route_path},'-%-%-%-%')
+            </if>
+            <if test="sysDialConfigQuery.taskStatus == 3 and sysDialConfigQuery.routePath != null and sysDialConfigQuery.routePath != ''">
+                AND sdc.route_path LIKE concat('%-',#{sysDialConfigQuery.route_path},'-%-%-%-%')
+            </if>
+            <if test="sysDialConfigQuery.configType != null and sysDialConfigQuery.configType != ''">
+                and sdc.config_type = #{sysDialConfigQuery.configType}
+            </if>
+            <if test="sysDialConfigQuery.maintainLevel != null">
+                and sdc.maintain_level = #{sysDialConfigQuery.maintainLevel}
+            </if>
+            <if test="sysDialConfigQuery.groupIds !=null and sysDialConfigQuery.groupIds.size() > 0">
+                and exists (select ptrg.task_id from probe_task_r_group ptrg where ptrg.group_id in
+                <foreach collection="sysDialConfigQuery.groupIds" item="item" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+                and ptrg.task_id = sdc.id
+                )
+            </if>
+            <if test="sysDialConfigQuery.source != null and sysDialConfigQuery.source !=''">
+                AND (sdc.source_ip LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_ip LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.task_num LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.dest_ip_name LIKE concat('%',#{sysDialConfigQuery.source},'%')
+                OR sdc.route_path LIKE concat('%',#{sysDialConfigQuery.source},'%-%-%-%-%-%'))
+            </if>
+        </where>
+        ORDER BY sdc.id DESC
+    </select>
+
+    <!--查询子类列表all-->
+    <select id="selectChildrenTaskByparIds" resultType="com.wdkj.plugs.model.vo.VChildrenSysDialConfigVo">
+        SELECT
+        sdc.org_id AS "orgId",
+        slk.create_ts As "createTs",
+        slk.display_id AS "displayId",
+        slk.display_id AS "taskNum",
+        slk.last_report_ts as "lastReportTs",
+        to_char(to_timestamp(slk.last_report_ts),'YYYY-MM-DD HH24:MI:SS') as "updateTs" ,
+        slk.reached,
+        sdc.id,
+        sdc.parent_Id as "parentId",
+        sdc.dest_ip AS "destIp",
+        sdc.dest_Port AS "destPort",
+        sdc.source_ip AS "sourceIp",
+        sdc.source_port as "sourcePort",
+        sdc.sys_link_id as "sysLinkId",
+        sdc.start_state as "currentPath"
+        FROM sys_dial_config sdc
+        LEFT JOIN sys_org sc ON sdc.org_id = sc.id
+        LEFT JOIN sys_link slk ON slk.id = sdc.sys_link_id
+        WHERE sdc.is_paisheng = 1
+        AND sdc.parent_Id in
+        <foreach collection="parids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        ORDER BY sdc.start_state !=1,slk.last_report_ts desc,sdc.id ASC
+    </select>
+    <!--查询子类列表all-->
+    <select id="findpathByRespondIp" resultType="String">
+        SELECT
+        task_num
+        FROM sys_dial_config
+        WHERE
+        <foreach collection="arr" item="item" index="" open="(" separator=" or " close=")">
+            respondIp like CONCAT('%', #{item},'%') or dest_ip = #{item}
+        </foreach>
+        and source_ip = #{sourceIp}
+        limit 1
+    </select>
+
+    <!--查询子类列表-->
+    <select id="selectChildrenTaskStrategyList" resultType="com.wdkj.plugs.model.vo.VChildrenSysDialConfigVo">
+        /*SELECT
+               sdc.org_id      	AS	"orgId",
+               slk.create_ts   	As	"createTs",
+               slk.display_id  	AS	"displayId",
+               slk.display_id  	AS	"taskNum",
+               slk.final_report_ts 	as	"lastReportTs",
+               (CASE
+                    WHEN slk.last_report_ts &lt;= 0 THEN
+                        '--'
+                    ELSE
+                        to_char(to_timestamp(slk.last_report_ts), 'YYYY-MM-DD HH24:MI:SS')
+                   END
+                   ) 	as	"updateTs",
+               slk.reached,
+               sdc.id,
+               sdc.parent_Id   	as	"parentId",
+               sdc.dest_ip     	AS	"destIp",
+               sdc.dest_Port   	AS	"destPort",
+               sdc.source_ip   	AS	"sourceIp",
+               sdc.source_port 	as	"sourcePort",
+               sdc.sys_link_id 	as	"sysLinkId",
+               sdc.start_state 	as	"currentPath"
+        FROM sys_dial_config sdc
+                 LEFT JOIN sys_org sc ON sdc.org_id = sc.id
+                 LEFT JOIN sys_link slk ON slk.id = sdc.sys_link_id
+        WHERE sdc.is_paisheng = 1
+          AND sdc.parent_Id = #{sysDialConfigQuery.parentId}
+        ORDER BY sdc.start_state !=1,slk.final_report_ts desc,sdc.id ASC*/
+
+        SELECT
+            sdc.org_id      	AS	"orgId",
+            slk.create_time   	As	"createTs",
+            slk.display_id  	AS	"displayId",
+            slk.display_id  	AS	"taskNum",
+            slk.report_time 	as	"lastReportTs",
+            (CASE
+            WHEN slk.report_time &lt;= 0 THEN'--'
+            ELSE to_char(to_timestamp(slk.report_time), 'YYYY-MM-DD HH24:MI:SS')
+            END) as	"updateTs",
+            slk.reached,
+            sdc.id,
+            sdc.parent_Id   	as	"parentId",
+            sdc.dest_ip     	AS	"destIp",
+            sdc.dest_Port   	AS	"destPort",
+            sdc.source_ip   	AS	"sourceIp",
+            sdc.source_port 	as	"sourcePort",
+            sdc.sys_link_id 	as	"sysLinkId",
+            sdc.start_state 	as	"currentPath"
+        FROM
+            sys_dial_config sdc
+            LEFT JOIN sys_org sc ON sdc.org_id = sc.
+            ID LEFT JOIN engine_route slk ON slk.ID = sdc.sys_link_id
+        WHERE
+            sdc.is_paisheng = 1
+            AND sdc.parent_Id = #{ sysDialConfigQuery.parentId }
+        ORDER BY
+            sdc.start_state != 1,
+            slk.report_time DESC,
+            sdc.ID ASC
+
+    </select>
+    <!--查询子类列表-->
+    <select id="selectChildrenTaskStrategyCount" resultType="map">
+        SELECT count(0)                                                         	as	"numAll",
+            --   count(case when slk.reached!=0 then 1 else null end)             	as	"num",
+            count(1)             	as	"num",
+               (CASE
+                    WHEN max(slk.final_report_ts) = 0 THEN
+                        null
+                    ELSE
+                        max(slk.final_report_ts)
+                   END )  	as	"reportTs"
+        FROM sys_dial_config sdc
+                 LEFT JOIN sys_link slk ON slk.id = sdc.sys_link_id
+        WHERE sdc.is_paisheng in (1, 2)
+          AND sdc.parent_Id = #{parentId}
+        --         GROUP BY sdc.start_state ,sdc.id,slk.final_report_ts
+--         ORDER BY sdc.start_state !=1,slk.final_report_ts desc,sdc.id ASC
+    </select>
+
+    <!--查询子类列表-->
+    <select id="selectChildrenTaskStrategyCountList" resultType="map">
+        SELECT
+        sdc.parent_id as "parentId",
+        count(0) as "numAll",
+        count(1) as "num",
+        (CASE
+        WHEN max(slk.final_report_ts) = 0 THEN
+        null
+        ELSE
+        max(slk.final_report_ts)
+        END ) as "reportTs"
+        FROM sys_dial_config sdc
+        LEFT JOIN sys_link slk ON slk.id = sdc.sys_link_id
+        WHERE sdc.is_paisheng in (1, 2)
+        <if test="ids !=null and ids.size() > 0">
+            and sdc.parent_id in
+            <foreach collection="ids" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by sdc.parent_id
+    </select>
+
+    <!--根据查询条件查询列表-->
+    <select id="getListBy" resultMap="BaseResultMap">
+        SELECT
+        sdc.*
+        FROM sys_dial_config sdc
+        <where>
+            sdc.task_type != 2
+            <if test="sysDialConfigQuery.orgId != null">
+                AND sdc.org_id = #{sysDialConfigQuery.orgId}
+            </if>
+            <if test="sysDialConfigQuery.parentId != null">
+                AND sdc.parent_Id = #{sysDialConfigQuery.parentId}
+            </if>
+            <if test="sysDialConfigQuery.sourceIp != null">
+                AND sdc.source_ip = #{sysDialConfigQuery.sourceIp}
+            </if>
+            <if test="sysDialConfigQuery.destIp != null">
+                AND sdc.dest_ip = #{sysDialConfigQuery.destIp}
+            </if>
+            <if test="sysDialConfigQuery.sourcePort != null">
+                AND sdc.source_port = #{sysDialConfigQuery.sourcePort}
+            </if>
+            <if test="sysDialConfigQuery.destPort != null">
+                AND sdc.dest_port = #{sysDialConfigQuery.destPort}
+            </if>
+            <if test="sysDialConfigQuery.configType != null">
+                AND sdc.config_type = #{sysDialConfigQuery.configType}
+            </if>
+            <if test="sysDialConfigQuery.destMac != null">
+                AND sdc.dest_mac = #{sysDialConfigQuery.destMac}
+            </if>
+            <if test="sysDialConfigQuery.tosValue != null">
+                AND sdc.tos = #{sysDialConfigQuery.tosValue}
+            </if>
+            <if test="sysDialConfigQuery.configType!=null and sysDialConfigQuery.configType==3">
+                <if test="sysDialConfigQuery.routePath != null">
+                    AND sdc.route_path LIKE concat('%-',#{sysDialConfigQuery.routePath},'-%-%-%-%')
+                </if>
+            </if>
+
+            <if test="sysDialConfigQuery.isPaisheng != null and sysDialConfigQuery.isPaisheng !=''">
+                AND sdc.is_paisheng = #{sysDialConfigQuery.isPaisheng}
+            </if>
+        </where>
+    </select>
+
+    <!--根据查询条件查询-->
+    <select id="getOneByDesc" resultMap="BaseResultMap">
+        SELECT
+        sdc.*
+        FROM sys_dial_config sdc
+        where 1=1
+        <if test="sysDialConfigQuery.isPaisheng != null and sysDialConfigQuery.isPaisheng !=''">
+            AND sdc.is_paisheng = #{sysDialConfigQuery.isPaisheng}
+        </if>
+        <if test="sysDialConfigQuery.taskNum != null">
+            AND sdc.task_num LIKE concat('%',#{sysDialConfigQuery.taskNum},'%')
+        </if>
+        order by id desc limit 0,1
+    </select>
+
+    <sql id="Base_Column_List">
+        id
+        , source_ip, source_port, dest_ip, dest_port, config_type, is_paisheng, parent_Id,
+    org_id, link_type_id, dial_interval, de_thr_value, de_level, re_de_thr_value,
+    start_state, h_flag, be_level, be_thr_value, re_be_thr_value, traverse_times, alarm_for_type,
+    update_ts, route_path, dest_ip_type, sys_link_id, task_num, isspecial, dest_ip_name,
+    pause_ts, task_type,dynamic_ip,dest_mac,dest_type,tos,session_path_track
+    </sql>
+
+    <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Integer">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_dial_config
+        where id = #{id,jdbcType=INTEGER} and parent_Id = 0 and is_paisheng = 0
+    </select>
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+        delete
+        from sys_dial_config
+        where id = #{id,jdbcType=INTEGER}
+    </delete>
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.SysDialConfig" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+        insert into sys_dial_config ( source_ip, source_port,
+                                      dest_ip, dest_port, config_type,
+                                      is_paisheng, parent_Id, org_id,
+                                      link_type_id, dial_interval, de_thr_value,
+                                      de_level, re_de_thr_value, start_state,
+                                      h_flag, be_level, be_thr_value,
+                                      re_be_thr_value, traverse_times, alarm_for_type,
+                                      update_ts, route_path, dest_ip_type,
+                                      sys_link_id, task_num, isSpecial,
+                                      dest_ip_name, pause_ts, task_type, creator_id)
+        values ( #{sourceIp,jdbcType=VARCHAR}, #{sourcePort,jdbcType=INTEGER},
+                 #{destIp,jdbcType=VARCHAR}, #{destPort,jdbcType=INTEGER}, #{configType,jdbcType=TINYINT},
+                 #{isPaisheng,jdbcType=CHAR}, #{parentId,jdbcType=INTEGER}, #{orgId,jdbcType=INTEGER},
+                 #{linkTypeId,jdbcType=INTEGER}, #{dialInterval,jdbcType=INTEGER}, #{deThrValue,jdbcType=INTEGER},
+                 #{deLevel,jdbcType=INTEGER}, #{reDeThrValue,jdbcType=INTEGER}, #{startState,jdbcType=INTEGER},
+                 #{hFlag,jdbcType=INTEGER}, #{beLevel,jdbcType=INTEGER}, #{beThrValue,jdbcType=INTEGER},
+                 #{reBeThrValue,jdbcType=INTEGER}, #{traverseTimes,jdbcType=INTEGER}, #{alarmForType,jdbcType=INTEGER},
+                 #{updateTs,jdbcType=TIMESTAMP}, #{routePath,jdbcType=VARCHAR}, #{destIpType,jdbcType=TINYINT},
+                 #{sysLinkId,jdbcType=SMALLINT}, #{taskNum,jdbcType=VARCHAR}, #{isSpecial,jdbcType=INTEGER},
+                 #{destIpName,jdbcType=VARCHAR}, #{pauseTs,jdbcType=INTEGER}, #{taskType,jdbcType=INTEGER},
+                 #{creatorId,jdbcType=INTEGER})
+    </insert>
+    <insert id="insertSelective" parameterType="com.wdkj.plugs.model.po.SysDialConfig"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into sys_dial_config
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                id,
+            </if>
+            <if test="sourceIp != null">
+                source_ip,
+            </if>
+            <if test="sourcePort != null">
+                source_port,
+            </if>
+            <if test="destIp != null">
+                dest_ip,
+            </if>
+            <if test="destMac != null">
+                dest_mac,
+            </if>
+            <if test="respondIp != null">
+                respondIp,
+            </if>
+            <if test="destPort != null">
+                dest_port,
+            </if>
+            <if test="configType != null">
+                config_type,
+            </if>
+            <if test="isPaisheng != null">
+                is_paisheng,
+            </if>
+            <if test="parentId != null">
+                parent_Id,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="linkTypeId != null">
+                link_type_id,
+            </if>
+            <if test="dialInterval != null">
+                dial_interval,
+            </if>
+            <if test="deThrValue != null">
+                de_thr_value,
+            </if>
+            <if test="deLevel != null">
+                de_level,
+            </if>
+            <if test="reDeThrValue != null">
+                re_de_thr_value,
+            </if>
+            <if test="startState != null">
+                start_state,
+            </if>
+            <if test="hFlag != null">
+                h_flag,
+            </if>
+            <if test="beLevel != null">
+                be_level,
+            </if>
+            <if test="beThrValue != null">
+                be_thr_value,
+            </if>
+            <if test="reBeThrValue != null">
+                re_be_thr_value,
+            </if>
+            <if test="traverseTimes != null">
+                traverse_times,
+            </if>
+            <if test="alarmForType != null">
+                alarm_for_type,
+            </if>
+            <if test="updateTs != null">
+                update_ts,
+            </if>
+            <if test="routePath != null">
+                route_path,
+            </if>
+            <if test="destIpType != null">
+                dest_ip_type,
+            </if>
+            <if test="sysLinkId != null">
+                sys_link_id,
+            </if>
+            <if test="taskNum != null">
+                task_num,
+            </if>
+            <if test="isSpecial != null">
+                isSpecial,
+            </if>
+            <if test="destIpName != null">
+                dest_ip_name,
+            </if>
+            <if test="pauseTs != null">
+                pause_ts,
+            </if>
+            <if test="taskType != null">
+                task_type,
+            </if>
+            <if test="lrDeThrValue != null">
+                lr_de_thr_value,
+            </if>
+            <if test="lrDeContinueNum != null">
+                lr_de_continue_num,
+            </if>
+            <if test="lrDeReachPer != null">
+                lr_de_reach_per,
+            </if>
+            <if test="lrEventReportRate != null">
+                lr_event_report_rate,
+            </if>
+            <if test="lrEventReportFlag != null">
+                lr_event_report_flag,
+            </if>
+            <if test="surgeAlarm != null">
+                surge_alarm,
+            </if>
+            <if test="startDate != null">
+                start_date,
+            </if>
+            <if test="endDate != null">
+                end_date,
+            </if>
+            <if test="startTime != null">
+                start_time,
+            </if>
+            <if test="endTime != null">
+                end_time,
+            </if>
+            <if test="isWeek != null">
+                is_week,
+            </if>
+            <if test="week != null">
+                week,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="getherCode != null">
+                gether_code,
+            </if>
+            <if test="maintainLevel != null">
+                maintain_level,
+            </if>
+            <if test="destType != null">
+                dest_type,
+            </if>
+            <if test="interruptState != null">
+                interrupt_state,
+            </if>
+            <if test="dynamicIp != null">
+                dynamic_ip,
+            </if>
+            <if test="packetNum != null">
+                packet_num,
+            </if>
+            <if test="packetSize != null">
+                packet_size,
+            </if>
+            <if test="delayThreshold != null">
+                delay_threshold,
+            </if>
+            <if test="sipPro != null">
+                sip_pro,
+            </if>
+            <if test="sens != null">
+                sens,
+            </if>
+            <if test="showSourceIp != null">
+                show_source_ip,
+            </if>
+            <if test="showDestIp != null">
+                show_dest_ip,
+            </if>
+            <if test="location != null">
+                location,
+            </if>
+            <if test="netState != null">
+                net_state,
+            </if>
+            <if test="tosValue != null">
+                tos,
+            </if>
+            <if test="sessionPathTrack != null">
+                session_path_track,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                #{id,jdbcType=INTEGER},
+            </if>
+            <if test="sourceIp != null">
+                #{sourceIp,jdbcType=VARCHAR},
+            </if>
+            <if test="sourcePort != null">
+                #{sourcePort,jdbcType=INTEGER},
+            </if>
+            <if test="destIp != null">
+                #{destIp,jdbcType=VARCHAR},
+            </if>
+            <if test="destMac != null">
+                #{destMac,jdbcType=VARCHAR},
+            </if>
+            <if test="respondIp != null">
+                #{respondIp,jdbcType=VARCHAR},
+            </if>
+            <if test="destPort != null">
+                #{destPort,jdbcType=INTEGER},
+            </if>
+            <if test="configType != null">
+                #{configType,jdbcType=TINYINT},
+            </if>
+            <if test="isPaisheng != null">
+                #{isPaisheng,jdbcType=CHAR},
+            </if>
+            <if test="parentId != null">
+                #{parentId,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="linkTypeId != null">
+                #{linkTypeId,jdbcType=INTEGER},
+            </if>
+            <if test="dialInterval != null">
+                #{dialInterval,jdbcType=INTEGER},
+            </if>
+            <if test="deThrValue != null">
+                #{deThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="deLevel != null">
+                #{deLevel,jdbcType=INTEGER},
+            </if>
+            <if test="reDeThrValue != null">
+                #{reDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="startState != null">
+                #{startState,jdbcType=INTEGER},
+            </if>
+            <if test="hFlag != null">
+                #{hFlag,jdbcType=INTEGER},
+            </if>
+            <if test="beLevel != null">
+                #{beLevel,jdbcType=INTEGER},
+            </if>
+            <if test="beThrValue != null">
+                #{beThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="reBeThrValue != null">
+                #{reBeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="traverseTimes != null">
+                #{traverseTimes,jdbcType=INTEGER},
+            </if>
+            <if test="alarmForType != null">
+                #{alarmForType,jdbcType=INTEGER},
+            </if>
+            <if test="updateTs != null">
+                #{updateTs,jdbcType=TIMESTAMP},
+            </if>
+            <if test="routePath != null">
+                #{routePath,jdbcType=VARCHAR},
+            </if>
+            <if test="destIpType != null">
+                #{destIpType,jdbcType=TINYINT},
+            </if>
+            <if test="sysLinkId != null">
+                #{sysLinkId,jdbcType=SMALLINT},
+            </if>
+            <if test="taskNum != null">
+                #{taskNum,jdbcType=VARCHAR},
+            </if>
+            <if test="isSpecial != null">
+                #{isSpecial,jdbcType=INTEGER},
+            </if>
+            <if test="destIpName != null">
+                #{destIpName,jdbcType=VARCHAR},
+            </if>
+            <if test="pauseTs != null">
+                #{pauseTs,jdbcType=INTEGER},
+            </if>
+            <if test="taskType != null">
+                #{taskType,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeThrValue != null">
+                #{lrDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeContinueNum != null">
+                #{lrDeContinueNum,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeReachPer != null">
+                #{lrDeReachPer,jdbcType=INTEGER},
+            </if>
+            <if test="lrEventReportRate != null">
+                #{lrEventReportRate,jdbcType=INTEGER},
+            </if>
+            <if test="lrEventReportFlag != null">
+                #{lrEventReportFlag,jdbcType=CHAR},
+            </if>
+            <if test="surgeAlarm != null">
+                #{surgeAlarm,jdbcType=INTEGER},
+            </if>
+            <if test="startDate != null">
+                #{startDate,jdbcType=INTEGER},
+            </if>
+            <if test="endDate != null">
+                #{endDate,jdbcType=INTEGER},
+            </if>
+            <if test="startTime != null">
+                #{startTime,jdbcType=VARCHAR},
+            </if>
+            <if test="endTime != null">
+                #{endTime,jdbcType=VARCHAR},
+            </if>
+            <if test="isWeek != null">
+                #{isWeek,jdbcType=INTEGER},
+            </if>
+            <if test="week != null">
+                #{week,jdbcType=VARCHAR},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId,jdbcType=INTEGER},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+            <if test="getherCode != null">
+                #{getherCode},
+            </if>
+            <if test="maintainLevel != null">
+                #{maintainLevel},
+            </if>
+            <if test="destType != null">
+                #{destType},
+            </if>
+            <if test="interruptState != null">
+                #{interruptState},
+            </if>
+            <if test="dynamicIp != null">
+                #{dynamicIp},
+            </if>
+            <if test="packetNum != null">
+                #{packetNum},
+            </if>
+            <if test="packetSize != null">
+                #{packetSize},
+            </if>
+            <if test="delayThreshold != null">
+                #{delayThreshold},
+            </if>
+            <if test="sipPro != null">
+                #{sipPro},
+            </if>
+            <if test="sens != null">
+                #{sens},
+            </if>
+            <if test="showSourceIp != null">
+                #{showSourceIp},
+            </if>
+            <if test="showDestIp != null">
+                #{showDestIp},
+            </if>
+            <if test="location != null">
+                #{location},
+            </if>
+            <if test="netState != null">
+                #{netState},
+            </if>
+            <if test="tosValue != null">
+                #{tosValue},
+            </if>
+            <if test="sessionPathTrack != null">
+                #{sessionPathTrack},
+            </if>
+        </trim>
+    </insert>
+
+    <select id="queryDashboard" parameterType="java.lang.Integer" resultType="java.lang.String">
+        SELECT name FROM dashboard_aggregation_indicator WHERE object_id = #{id} limit 1
+    </select>
+
+    <update id="updateDashboard">
+        UPDATE dashboard_aggregation_indicator SET name = #{name} WHERE object_id = #{id}
+    </update>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.SysDialConfig">
+        update sys_dial_config
+        <set>
+            <if test="sourceIp != null">
+                source_ip = #{sourceIp,jdbcType=VARCHAR},
+            </if>
+            <if test="sourcePort != null">
+                source_port = #{sourcePort,jdbcType=INTEGER},
+            </if>
+            <if test="destIp != null">
+                dest_ip = #{destIp,jdbcType=VARCHAR},
+            </if>
+            <if test="respondIp != null and respondIp!=''">
+                respondIp = #{respondIp,jdbcType=VARCHAR},
+            </if>
+            <if test="destPort != null">
+                dest_port = #{destPort,jdbcType=INTEGER},
+            </if>
+            <if test="configType != null">
+                config_type = #{configType,jdbcType=TINYINT},
+            </if>
+            <if test="isPaisheng != null">
+                is_paisheng = #{isPaisheng,jdbcType=CHAR},
+            </if>
+            <if test="isPaisheng == 2">
+                del_time = EXTRACT(epoch from now())::integer,
+            </if>
+            <if test="parentId != null">
+                parent_Id = #{parentId,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="linkTypeId != null">
+                link_type_id = #{linkTypeId,jdbcType=INTEGER},
+            </if>
+            <if test="deThrValue != null">
+                de_thr_value = #{deThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="deLevel != null">
+                de_level = #{deLevel,jdbcType=INTEGER},
+            </if>
+            <if test="reDeThrValue != null">
+                re_de_thr_value = #{reDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="startState != null">
+                start_state = #{startState,jdbcType=INTEGER},
+            </if>
+            <if test="hFlag != null">
+                h_flag = #{hFlag,jdbcType=INTEGER},
+            </if>
+            <if test="beLevel != null">
+                be_level = #{beLevel,jdbcType=INTEGER},
+            </if>
+            <if test="beThrValue != null">
+                be_thr_value = #{beThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="reBeThrValue != null">
+                re_be_thr_value = #{reBeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="traverseTimes != null">
+                traverse_times = #{traverseTimes,jdbcType=INTEGER},
+            </if>
+            <if test="alarmForType != null">
+                alarm_for_type = #{alarmForType,jdbcType=INTEGER},
+            </if>
+            <if test="updateTs != null">
+                update_ts = #{updateTs,jdbcType=TIMESTAMP},
+            </if>
+            <if test="routePath != null">
+                route_path = #{routePath,jdbcType=VARCHAR},
+            </if>
+            <if test="destIpType != null">
+                dest_ip_type = #{destIpType,jdbcType=TINYINT},
+            </if>
+            <if test="sysLinkId != null">
+                sys_link_id = #{sysLinkId,jdbcType=SMALLINT},
+            </if>
+            <if test="taskNum != null">
+                task_num = #{taskNum,jdbcType=VARCHAR},
+            </if>
+            <if test="isSpecial != null">
+                isSpecial = #{isSpecial,jdbcType=INTEGER},
+            </if>
+            <if test="destIpName != null">
+                dest_ip_name = #{destIpName,jdbcType=VARCHAR},
+            </if>
+            <if test="pauseTs != null">
+                pause_ts = #{pauseTs,jdbcType=INTEGER},
+            </if>
+            <if test="taskType != null">
+                task_type = #{taskType,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeThrValue != null">
+                lr_de_thr_value = #{lrDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeContinueNum != null">
+                lr_de_continue_num = #{lrDeContinueNum,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeReachPer != null">
+                lr_de_reach_per = #{lrDeReachPer,jdbcType=INTEGER},
+            </if>
+            <if test="lrEventReportRate != null">
+                lr_event_report_rate = #{lrEventReportRate,jdbcType=INTEGER},
+            </if>
+            <if test="lrEventReportFlag != null">
+                lr_event_report_flag =#{lrEventReportFlag,jdbcType=CHAR},
+            </if>
+            <if test="surgeAlarm != null">
+                surge_alarm = #{surgeAlarm,jdbcType=INTEGER},
+            </if>
+            <if test="startDate != null">
+                start_date = #{startDate,jdbcType=INTEGER},
+            </if>
+            <if test="endDate != null">
+                end_date = #{endDate,jdbcType=INTEGER},
+            </if>
+            <if test="startTime != null">
+                start_time = #{startTime,jdbcType=VARCHAR},
+            </if>
+            <if test="endTime != null">
+                end_time = #{endTime,jdbcType=VARCHAR},
+            </if>
+            <if test="isWeek != null">
+                is_week = #{isWeek,jdbcType=INTEGER},
+            </if>
+            <if test="week != null">
+                week = #{week,jdbcType=VARCHAR},
+            </if>
+            <if test="getherCode != null">
+                gether_code = #{getherCode,jdbcType=INTEGER},
+            </if>
+            <if test="maintainLevel != null">
+                maintain_level = #{maintainLevel},
+            </if>
+            <if test="destType != null">
+                dest_type = #{destType},
+            </if>
+            <if test="interruptState != null">
+                interrupt_state = #{interruptState},
+            </if>
+            <if test="delayThreshold != null">
+                delay_threshold = #{delayThreshold},
+            </if>
+            <if test="sens != null">
+                sens = #{sens},
+            </if>
+            <if test="showSourceIp != null">
+                show_source_ip = #{showSourceIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showDestIp != null">
+                show_dest_ip = #{showDestIp,jdbcType=VARCHAR},
+            </if>
+            <if test="location != null">
+                location = #{location},
+            </if>
+            <if test="netState != null">
+                net_state = #{netState},
+            </if>
+            <if test="startState != null and startState == 1">
+                suspend_repeat_task_num = null,
+            </if>
+            <if test="tosValue != null">
+                tos = #{tosValue},
+            </if>
+            <if test="sessionPathTrack != null">
+                session_path_track=#{sessionPathTrack},
+            </if>
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <update id="batchUpdateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.SysDialConfig">
+        <!--@mbg.generated-->
+        <foreach collection="records" item="record" separator=";">
+            update sys_dial_config
+            <set>
+                <if test="record.pauseTs != null">
+                    pause_ts = #{record.pauseTs},
+                </if>
+                <if test="record.startState != null">
+                    start_state = #{record.startState},
+                </if>
+                <if test="record.updateTs != null">
+                    update_ts = #{record.updateTs},
+                </if>
+            </set>
+            where id = #{record.id}
+        </foreach>
+    </update>
+
+    <update id="batachUpdateByPrimaryKeySelective">
+        update sys_dial_config
+        <set>
+            <if test="record.sourceIp != null">
+                source_ip = #{record.sourceIp,jdbcType=VARCHAR},
+            </if>
+            <if test="record.sourcePort != null">
+                source_port = #{record.sourcePort,jdbcType=INTEGER},
+            </if>
+            <if test="record.destIp != null">
+                dest_ip = #{record.destIp,jdbcType=VARCHAR},
+            </if>
+            <if test="record.respondIp != null and respondIp!=''">
+                respondIp = #{record.respondIp,jdbcType=VARCHAR},
+            </if>
+            <if test="record.destPort != null">
+                dest_port = #{record.destPort,jdbcType=INTEGER},
+            </if>
+            <if test="record.configType != null">
+                config_type = #{record.configType,jdbcType=TINYINT},
+            </if>
+            <if test="record.isPaisheng != null">
+                is_paisheng = #{record.isPaisheng,jdbcType=CHAR},
+            </if>
+            <if test="record.isPaisheng == 2">
+                del_time = EXTRACT(record.epoch from now())::integer,
+            </if>
+            <if test="record.parentId != null">
+                parent_Id = #{record.parentId,jdbcType=INTEGER},
+            </if>
+            <if test="record.orgId != null">
+                org_id = #{record.orgId,jdbcType=INTEGER},
+            </if>
+            <if test="record.linkTypeId != null">
+                link_type_id = #{record.linkTypeId,jdbcType=INTEGER},
+            </if>
+            <if test="record.deThrValue != null">
+                de_thr_value = #{record.deThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="record.deLevel != null">
+                de_level = #{record.deLevel,jdbcType=INTEGER},
+            </if>
+            <if test="record.reDeThrValue != null">
+                re_de_thr_value = #{record.reDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="record.startState != null">
+                start_state = #{record.startState,jdbcType=INTEGER},
+            </if>
+            <if test="record.hFlag != null">
+                h_flag = #{record.hFlag,jdbcType=INTEGER},
+            </if>
+            <if test="record.beLevel != null">
+                be_level = #{record.beLevel,jdbcType=INTEGER},
+            </if>
+            <if test="record.beThrValue != null">
+                be_thr_value = #{record.beThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="record.reBeThrValue != null">
+                re_be_thr_value = #{record.reBeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="record.traverseTimes != null">
+                traverse_times = #{record.traverseTimes,jdbcType=INTEGER},
+            </if>
+            <if test="record.alarmForType != null">
+                alarm_for_type = #{record.alarmForType,jdbcType=INTEGER},
+            </if>
+            <if test="record.updateTs != null">
+                update_ts = #{record.updateTs,jdbcType=TIMESTAMP},
+            </if>
+            <if test="record.routePath != null">
+                route_path = #{record.routePath,jdbcType=VARCHAR},
+            </if>
+            <if test="record.destIpType != null">
+                dest_ip_type = #{record.destIpType,jdbcType=TINYINT},
+            </if>
+            <if test="record.sysLinkId != null">
+                sys_link_id = #{record.sysLinkId,jdbcType=SMALLINT},
+            </if>
+            <if test="record.taskNum != null">
+                task_num = #{record.taskNum,jdbcType=VARCHAR},
+            </if>
+            <if test="record.isSpecial != null">
+                isSpecial = #{record.isSpecial,jdbcType=INTEGER},
+            </if>
+            <if test="record.destIpName != null">
+                dest_ip_name = #{record.destIpName,jdbcType=VARCHAR},
+            </if>
+            <if test="record.pauseTs != null">
+                pause_ts = #{record.pauseTs,jdbcType=INTEGER},
+            </if>
+            <if test="record.taskType != null">
+                task_type = #{record.taskType,jdbcType=INTEGER},
+            </if>
+            <if test="record.lrDeThrValue != null">
+                lr_de_thr_value = #{record.lrDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="record.lrDeContinueNum != null">
+                lr_de_continue_num = #{record.lrDeContinueNum,jdbcType=INTEGER},
+            </if>
+            <if test="record.lrDeReachPer != null">
+                lr_de_reach_per = #{record.lrDeReachPer,jdbcType=INTEGER},
+            </if>
+            <if test="record.lrEventReportRate != null">
+                lr_event_report_rate = #{record.lrEventReportRate,jdbcType=INTEGER},
+            </if>
+            <if test="record.lrEventReportFlag != null">
+                lr_event_report_flag =#{record.lrEventReportFlag,jdbcType=CHAR},
+            </if>
+            <if test="record.surgeAlarm != null">
+                surge_alarm = #{record.surgeAlarm,jdbcType=INTEGER},
+            </if>
+            <if test="record.startDate != null">
+                start_date = #{record.startDate,jdbcType=INTEGER},
+            </if>
+            <if test="record.endDate != null">
+                end_date = #{record.endDate,jdbcType=INTEGER},
+            </if>
+            <if test="record.startTime != null">
+                start_time = #{record.startTime,jdbcType=VARCHAR},
+            </if>
+            <if test="record.endTime != null">
+                end_time = #{record.endTime,jdbcType=VARCHAR},
+            </if>
+            <if test="record.isWeek != null">
+                is_week = #{record.isWeek,jdbcType=INTEGER},
+            </if>
+            <if test="record.week != null">
+                week = #{record.week,jdbcType=VARCHAR},
+            </if>
+            <if test="record.getherCode != null">
+                gether_code = #{record.getherCode,jdbcType=INTEGER},
+            </if>
+            <if test="record.maintainLevel != null">
+                maintain_level = #{record.maintainLevel},
+            </if>
+            <if test="record.destType != null">
+                dest_type = #{record.destType},
+            </if>
+            <if test="record.interruptState != null">
+                interrupt_state = #{record.interruptState},
+            </if>
+            <if test="record.delayThreshold != null">
+                delay_threshold = #{record.delayThreshold},
+            </if>
+            <if test="record.sens != null">
+                sens = #{record.sens},
+            </if>
+            <if test="record.netState != null">
+                net_state = #{record.netState},
+            </if>
+            <if test="record.tosValue != null">
+                tos = #{record.tosValue},
+            </if>
+            <if test="record.sessionPathTrack != null">
+                session_path_track = #{record.sessionPathTrack},
+            </if>
+
+        </set>
+        where
+        id in
+        <foreach collection="orgIds" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.SysDialConfig">
+        update sys_dial_config
+        set source_ip       = #{sourceIp,jdbcType=VARCHAR},
+            source_port     = #{sourcePort,jdbcType=INTEGER},
+            dest_ip         = #{destIp,jdbcType=VARCHAR},
+            dest_port       = #{destPort,jdbcType=INTEGER},
+            config_type     = #{configType,jdbcType=TINYINT},
+            is_paisheng     = #{isPaisheng,jdbcType=CHAR},
+            parent_Id       = #{parentId,jdbcType=INTEGER},
+            org_id          = #{orgId,jdbcType=INTEGER},
+            link_type_id    = #{linkTypeId,jdbcType=INTEGER},
+            dial_interval   = #{dialInterval,jdbcType=INTEGER},
+            de_thr_value    = #{deThrValue,jdbcType=INTEGER},
+            de_level        = #{deLevel,jdbcType=INTEGER},
+            re_de_thr_value = #{reDeThrValue,jdbcType=INTEGER},
+            start_state     = #{startState,jdbcType=INTEGER},
+            h_flag          = #{hFlag,jdbcType=INTEGER},
+            be_level        = #{beLevel,jdbcType=INTEGER},
+            be_thr_value    = #{beThrValue,jdbcType=INTEGER},
+            re_be_thr_value = #{reBeThrValue,jdbcType=INTEGER},
+            traverse_times  = #{traverseTimes,jdbcType=INTEGER},
+            alarm_for_type  = #{alarmForType,jdbcType=INTEGER},
+            update_ts       = #{updateTs,jdbcType=TIMESTAMP},
+            route_path      = #{routePath,jdbcType=VARCHAR},
+            dest_ip_type    = #{destIpType,jdbcType=TINYINT},
+            sys_link_id     = #{isSpecial,jdbcType=INTEGER},
+            task_num        = #{taskNum,jdbcType=VARCHAR},
+            isSpecial       = #{isSpecial,jdbcType=INTEGER},
+            dest_ip_name    = #{destIpName,jdbcType=VARCHAR},
+            pause_ts        = #{pauseTs,jdbcType=INTEGER},
+            task_type       = #{taskType,jdbcType=INTEGER},
+            maintain_level  = #{maintainLevel},
+            tos  = #{tosValue},
+            session_path_track  = #{sessionPathTrack},
+            net_state  = #{netState}
+            where id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <!--查询默认值-->
+    <select id="getCodeTableListByParentType" resultType="com.wdkj.plugs.core.model.po.CodeTable">
+        select *
+        FROM sys_code_table
+        WHERE status = 1 and parent_type = #{parentType}
+    </select>
+
+    <select id="getDefaultValueById" resultType="com.wdkj.plugs.model.po.SysDefaultValue">
+        SELECT *
+        FROM sys_default_value
+        WHERE id = #{id}
+    </select>
+
+    <!--获取所有默认值-->
+    <select id="getSetingList" resultType="com.wdkj.plugs.model.vo.VSysSetting">
+        SELECT id          	as	"id",
+               "key"       as "key",
+               "value"     as "value",
+               description 	as	"description",
+               "type"      as "type"
+        FROM sys_settings
+        WHERE del_flag = 0
+    </select>
+
+    <update id="updateHighAlarm" parameterType="com.wdkj.plugs.model.bo.SysDialAlarmQuery">
+        UPDATE sys_dial_config
+        SET route_path = #{routePath},
+        lr_event_report_rate = #{lrEventReportRate},
+        lr_event_report_flag = #{lrEventReportFlag},
+        surge_alarm = #{surgeAlarm},
+        <if test="interruptState != null">
+            interrupt_state = #{interruptState},
+        </if>
+        update_ts = #{updateTs}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateManualAlarm" parameterType="com.wdkj.plugs.model.bo.SysDialAlarmQuery">
+        UPDATE sys_dial_config
+        SET de_thr_value = #{deThrValue},
+        lr_de_thr_value = #{lrDeThrValue},
+        lr_de_continue_num = #{lrDeContinueNum},
+        lr_de_reach_per = #{lrDeReachPer},
+        be_thr_value = #{beThrValue},
+        <if test="interruptState != null">
+            interrupt_state = #{interruptState},
+        </if>
+        surge_alarm = #{surgeAlarm}
+        where id = #{id}
+    </update>
+
+    <select id="getRoutePath" parameterType="integer" resultType="string">
+        SELECT route_path
+        FROM sys_dial_config
+        WHERE id = #{id}
+    </select>
+
+    <!--根据ip查询-->
+    <select id="getProbeByIp" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        select
+        sc.id,sc.name,sc.ip,sc.code,sc.status
+        from sys_gether sc
+        where type = 1
+        <if test="ip != null and ip !=''">
+            and ip = #{ip}
+        </if>
+    </select>
+
+    <select id="getRunState" resultType="map">
+        /*SELECT
+            MAX(runState) "runState",
+            substring(sl.display_id, 0,instr(sl.display_id,'-')) 	as	"taskNum"
+        FROM (SELECT lbe.link_id, 3 runState
+              FROM log_broken_event lbe
+              WHERE lbe.status = 0
+              UNION ALL
+              SELECT lde.link_id, 2 runState
+              FROM log_lose_de_event lde
+              WHERE lde.status = 0
+              UNION
+              SELECT lde.link_id, 2 runState
+              FROM log_degradation_event lde
+              WHERE lde.status = 0) rs
+                 INNER JOIN sys_link sl ON rs.link_id = sl.id
+        GROUP BY "taskNum"*/
+
+        SELECT
+            er.biz_data_id AS "taskId",
+            es."eventType" AS "runState"
+        FROM
+            (
+        SELECT
+            ee.rel_id,
+            MIN ( ee.TYPE ) AS "eventType"
+        FROM
+            engine_event ee
+        WHERE
+            ee.status = 1
+        GROUP BY
+            ee.rel_id
+            ) es
+            INNER JOIN engine_route er ON es.rel_id = er.ID
+        GROUP BY
+            er.biz_data_id,
+            es."eventType"
+
+    </select>
+
+    <select id="getProbeIpListByOrgId" resultType="string">
+        SELECT ip
+        FROM sys_gether
+        WHERE type = 1
+        <if test="orgId != null">
+            and org_id = #{orgId}
+        </if>
+    </select>
+
+    <select id="getProbeListByOrgId" resultType="com.wdkj.plugs.model.po.SysGether">
+        SELECT *
+        FROM sys_gether
+        WHERE type = 1
+        <if test="orgId != null">
+            and org_id = #{orgId}
+        </if>
+    </select>
+
+    <select id="getCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT (dest_ip))
+        FROM (SELECT sdc.dest_ip
+              FROM sys_dial_config sdc
+              WHERE sdc.parent_Id = 0
+                AND sdc.is_paisheng = 0
+              UNION
+              SELECT sdi.dev_ip dest_ip
+              FROM snmp_dev_info sdi) a
+    </select>
+
+    <select id="getProbeByIpAndOrgId" resultType="com.wdkj.plugs.model.po.SysGether">
+        select *
+        from sys_gether sc
+        where type = 1
+          and ip = #{sourceIp}
+          and org_id = #{orgId}
+    </select>
+
+    <select id="getGroupById" resultType="com.wdkj.plugs.model.po.Group">
+        SELECT id, name
+        FROM group_info
+        WHERE id = #{groupId}
+    </select>
+
+    <select id="getGroupIdsById" resultType="java.lang.Integer">
+        SELECT group_id
+        FROM probe_task_r_group
+        WHERE task_id = #{id}
+    </select>
+
+    <insert id="saveSnmpGroupRel">
+        insert into probe_task_r_group (task_id, group_id)
+        values (#{id}, #{groupId})
+    </insert>
+
+    <delete id="deleteSnmpGoupRelById">
+        delete
+        from probe_task_r_group
+        where task_id = #{id}
+    </delete>
+
+    <select id="saveDialTaskTime" parameterType="com.wdkj.plugs.model.po.DialTaskTime">
+        INSERT INTO "dial_task_time"("dial_config_id", "start_time", "end_time")
+        VALUES (#{dialConfigId}, #{startTime}, #{endTime})
+    </select>
+    <delete id="deleteDialTaskTime">
+        DELETE
+        FROM dial_task_time
+        WHERE dial_config_id = #{dialConfigId}
+    </delete>
+
+    <select id="getMsgConfigCon" resultType="map">
+        SELECT id,
+        probe_task_ids 	as	"probeTaskIds"
+        FROM message_config_condition
+        WHERE #{id} = any (string_to_array(probe_task_ids,','))
+    </select>
+    <select id="queryTaskInfo" resultMap="BaseResultMap">
+        select sdc.*, link.id link_id
+        from sys_link link
+        left join sys_dial_config sdc on link.biz_data_id = sdc.id
+        <if test="ids !=null and ids.size() > 0">
+            where link.id in
+            <foreach collection="ids" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryTaskInfoByIds" resultMap="BaseResultMap">
+        select *
+        from sys_dial_config
+        <if test="ids !=null and ids.size() > 0">
+            where id in
+            <foreach collection="ids" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="getLinkListByTaskId" resultType="com.wdkj.plugs.model.vo.VChildrenSysDialConfigVo">
+        SELECT sdc.org_id      	AS	"orgId",
+               slk.create_ts   	As	"createTs",
+               slk.display_id  	AS	"displayId",
+               slk.display_id  	AS	"taskNum",
+               slk.last_report_ts   	as	"lastReportTs",
+               to_char(to_timestamp(slk.last_report_ts), 'YYYY-MM-DD HH24:MI:SS') 	as	"updateTs",
+               slk.reached,
+               sdc.id,
+               sdc.dest_ip     	AS	"destIp",
+               sdc.dest_Port   	AS	"destPort",
+               sdc.source_ip   	AS	"sourceIp",
+               sdc.source_port 	as	"sourcePort",
+               sdc.sys_link_id 	as	"sysLinkId",
+               sdc.start_state 	as	"currentPath"
+        FROM sys_dial_config sdc
+                 LEFT JOIN sys_org sc ON sdc.org_id = sc.id
+                 LEFT JOIN sys_link slk ON slk.id = sdc.sys_link_id
+        WHERE sdc.is_paisheng = 1
+          AND sdc.parent_Id = #{pid}
+        ORDER BY sdc.start_state !=1,slk.last_report_ts desc,sdc.id ASC
+    </select>
+    <select id="dashboardTaskList" resultType="com.wdkj.plugs.model.vo.VDashboardTaskVo">
+        SELECT
+        sdc.id AS "id",
+        sdc.org_id as "orgId",
+        (SELECT CASE sc.org_type WHEN 2 THEN CONCAT ( sc.org_name, '(department)' ) ELSE sc.org_name END FROM sys_org sc
+        where
+        sdc.org_id = sc.id) as "orgName" ,
+        sdc.config_type as "configType",
+        sdc.source_ip AS "sourceIp",
+        sdc.show_source_ip AS "showSourceIp",
+        sdc.source_port AS "sourcePort",
+        sdc.dest_ip AS "destIp",
+        sdc.show_dest_ip AS "showDestIp",
+        sdc.dest_ip_name AS "destIpName",
+        sdc.dest_mac AS "destMac",
+        sdc.task_num AS "taskNum"
+        FROM
+        sys_dial_config sdc
+        WHERE
+        sdc.parent_Id = 0
+        AND (sdc.is_paisheng != 1 and sdc.is_paisheng != 2)
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sdc.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.taskIds != null and query.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="query.taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId!=null">
+            AND sdc.creator_id=#{userId}
+        </if>
+        <if test="query.datas != null and query.datas !='' ">
+            AND (
+            sdc.show_source_ip LIKE concat('%',#{query.datas},'%')
+            OR sdc.show_dest_ip LIKE concat('%',#{query.datas},'%')
+            OR sdc.task_num LIKE concat('%',#{query.datas},'%')
+            OR sdc.dest_ip_name LIKE concat('%',#{query.datas},'%')
+            )
+        </if>
+        <!--GROUP BY
+        sdc.id-->
+        ORDER BY
+        sdc.id DESC
+    </select>
+
+
+    <select id="data" resultType="com.wdkj.plugs.model.vo.VDashboardTaskVo">
+        SELECT
+        sdc.id AS "id",
+        sdc.org_id as "orgId",
+        sdc.config_type as "configType",
+        sdc.source_ip AS "sourceIp",
+        sdc.show_source_ip AS "showSourceIp",
+        sdc.source_port AS "sourcePort",
+        sdc.dest_ip AS "destIp",
+        sdc.show_dest_ip AS "showDestIp",
+        sdc.dest_ip_name AS "destIpName",
+        sdc.dest_mac AS "destMac",
+        sdc.task_num AS "taskNum"
+        FROM
+        sys_dial_config sdc
+        WHERE
+        sdc.parent_Id = 0
+        AND (sdc.is_paisheng != 1 and sdc.is_paisheng != 2)
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sdc.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ORDER BY
+        sdc.id DESC
+    </select>
+
+    <update id="updateMsgConById">
+        update message_config_condition
+        set probe_task_ids=#{probeTaskIds}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateSpecialProbeState">
+        update special_data
+        set state=#{startState}
+        WHERE dial_config_id = #{id}
+          and snmp_repeat_code is null
+    </update>
+    <update id="batchUpdateSpecialProbeState" parameterType="com.wdkj.plugs.model.po.SpecialProbeState">
+        <!--@mbg.generated-->
+        <foreach collection="records" item="record" separator=";">
+            update special_data
+            set state=#{record.startState}
+            WHERE dial_config_id = #{record.id}
+            and snmp_repeat_code is null
+        </foreach>
+    </update>
+    <update id="updateSpecialProbeTask">
+        update special_data
+        set display_id=null,
+            special_ip=null,
+            biz_link_id = (CASE WHEN snmp_repeat_id is not null THEN biz_link_id ELSE NULL end),
+            state = (CASE WHEN snmp_repeat_id is not null THEN state ELSE 0 end)
+        WHERE dial_config_id = #{id}
+    </update>
+
+    <select id="getGetherList" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.*
+        from sys_gether sc
+        where 1=1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sc.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="getGethers" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.*
+        from sys_gether sc
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sc.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="getherCode != null and getherCode!=''">
+                and sc.code = #{getherCode}
+            </if>
+            <if test="sourceIp != null and sourceIp!=''">
+                and sc.ip = #{sourceIp}
+            </if>
+        </where>
+        limit 1;
+    </select>
+
+    <select id="getGethersByGetherCode" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.id,
+        sc.name,
+        sc.code
+        from sys_gether sc
+        <where>
+            <if test="getherCode != null and getherCode!=''">
+                sc.code = #{getherCode}
+            </if>
+        </where>
+    </select>
+
+
+    <select id="getSysGetherByProbeCodeAndLastDeviceIp" resultType="com.wdkj.plugs.model.po.SysGether">
+        select
+            "id",
+            "code",
+            "name",
+            "ip",
+            "status"
+        from sys_gether
+        where
+            code = #{probeCode}
+          and ip = #{lastDeviceIp}
+            limit 1
+    </select>
+
+    <select id="findSysDialConfigByGetherCodeAndOrgId" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT
+        sdc.id,
+        sdc.dest_ip "destIp"
+        FROM sys_dial_config sdc
+        <where>
+            sdc.task_type = 1
+            <if test="probeCode != null and probeCode != '' ">
+                AND sdc.gether_code = #{probeCode}
+            </if>
+            <if test="orgId != null and orgId != ''">
+                AND sdc.org_id = #{orgId}
+            </if>
+        </where>
+    </select>
+    <select id="findSysDialConfigByParentIdsAndLastDeviceIp" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT
+        sdc.id,
+        sdc.source_ip "sourceIp",
+        sdc.source_port "sourcePort",
+        sdc.dest_ip "destIp",
+        sdc.org_id "orgId",
+        sdc.parent_Id "parentId",
+        sdc.route_path "routePath"
+        FROM sys_dial_config sdc
+        <where>
+            sdc.is_paisheng != 0
+            <if test="lastDeviceIp != null and lastDeviceIp != '' ">
+                AND (sdc.dest_ip = #{lastDeviceIp} or #{lastDeviceIp} = any(string_to_array(sdc.route_path, ',')))
+            </if>
+            <if test="sysDialConfigIds != null and sysDialConfigIds.size() &gt; 0">
+                and sdc.parent_Id in
+                <foreach close=")" collection="sysDialConfigIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="findSysDialConfigByIds" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_dial_config
+        where
+        id IN
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        and parent_Id = 0 and is_paisheng = 0
+    </select>
+
+    <select id="findSysDialConfigTaskNumByIds" resultMap="BaseSysDialConfigTaskNumMap">
+        select id,task_num
+        from sys_dial_config
+        where
+        id IN
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        and parent_Id = 0 and is_paisheng = 0
+    </select>
+
+
+    <update id="batchUpdatePaishengAndUpdateTs">
+        update sys_dial_config
+        <set>
+            is_paisheng =
+            <foreach collection="dias" item="dia" separator=" " open="case id" close="end">
+                when #{dia.id} then #{dia.isPaisheng}
+            </foreach>,
+            update_ts =
+            <foreach collection="dias" item="dia" separator=" " open="case id" close="end">
+                when #{dia.id} then #{dia.updateTs}
+            </foreach>,
+            del_time = #{nowTimeStamp}
+        </set>
+        where id in
+        <foreach collection="dias" item="dia" separator="," open="(" close=")">
+            #{dia.id}
+        </foreach>
+    </update>
+
+    <update id="batchDeleteUpdatePaishengAndUpdateTs">
+        update sys_dial_config
+        set is_paisheng = 2,
+        update_ts =#{updateTs},
+        del_time = #{nowTimeStamp}
+        where id in
+        <foreach collection="taskIds" item="taskId" separator="," open="(" close=")">
+            #{taskId}
+        </foreach>
+    </update>
+
+
+    <update id="batchUpdatePaisheng">
+        update sys_dial_config
+        <set>
+            is_paisheng =
+            <foreach collection="dias" item="dia" separator=" " open="case id" close="end">
+                when #{dia.id} then #{dia.isPaisheng}
+            </foreach>,
+            del_time = #{nowTimeStamp}
+        </set>
+        where id in
+        <foreach collection="dias" item="dia" separator="," open="(" close=")">
+            #{dia.id}
+        </foreach>
+    </update>
+
+    <delete id="batchDeleteDialTaskTime">
+        DELETE
+        FROM dial_task_time
+        WHERE dial_config_id IN
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="batchDeleteDialTask">
+        DELETE FROM phy_link_data
+        WHERE route_type = 0 and route_id IN (
+        SELECT t1.id
+        FROM engine_route t1
+        INNER JOIN sys_dial_config t2 ON t1.biz_data_id = t2.id
+        WHERE t2.id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        )
+    </delete>
+
+    <delete id="batchDeleteGoupRelById">
+        delete
+        from probe_task_r_group
+        where task_id in
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <update id="batchUpdateSpecialProbeTask">
+        update special_data
+        set display_id=null,
+        special_ip=null,
+        <!-- biz_link_id = IF(snmp_repeat_id is not null, biz_link_id, null),
+        state = IF(snmp_repeat_id is not null, state, 0)-->
+        biz_link_id = case WHEN snmp_repeat_id is not null THEN biz_link_id else null end,
+        state = case WHEN snmp_repeat_id is not null THEN state else 0 end
+        WHERE dial_config_id in
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </update>
+
+
+    <update id="batchUpdateNetDataDiscoverByTaskNum">
+        update net_data_discover
+        set task_code=null
+        WHERE task_code in
+        <if test="taskNums != null and taskNums.size() > 0">
+            <foreach collection="taskNums" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </update>
+
+    <delete id="deleteNodeRouteData">
+        delete
+        from node_and_task
+        where task_id in
+        <if test="ids != null and ids.size() > 0">
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+    <delete id="deleteMsgConById">
+        delete from message_config_condition WHERE id = #{id}
+    </delete>
+
+
+    <!--   type：类型（1：拨测  2：中继 3：专线 ，4 设备 ， 5：采集任务）-->
+    <insert id="batchInsertCleanTaskExcute">
+        insert into clean_task_excute (task_id,"type","status",excute_time)
+        values
+        <foreach collection="taskIds" item="taskId" separator=",">
+            ( #{taskId},1,0,#{nowTime})
+        </foreach>
+    </insert>
+
+
+    <insert id="batchUpdateCleanTaskExcute">
+        update clean_task_excute
+        set status =1 ,excute_time = #{nowTime}
+        where status =0 and type = 1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </insert>
+
+
+    <select id="findGroupInfosByTaskId" resultType="Map">
+        SELECT
+            prg.group_id "groupId",
+            g.NAME "groupName"
+        FROM
+            probe_task_r_group prg
+                JOIN group_info g ON g.id = prg.group_id
+        WHERE prg.task_id = #{id}
+    </select>
+
+
+    <select id="findGroupInfosByTaskIds" resultType="Map">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        g.fn_key "fnKey",
+        prg.task_id taskId
+        FROM
+        probe_task_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+        <if test="ids != null and ids.size() > 0">
+            WHERE prg.task_id in
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findGroupInfosByTaskIdPage" resultType="Map">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        g.fn_key "fnKey",
+        prg.task_id taskId
+        FROM
+        probe_task_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+        WHERE prg.task_id > #{lastMaxId}
+        ORDER BY prg.task_id asc
+        limit 5000
+    </select>
+
+
+    <select id="findGroupByTaskIds" resultType="Map">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        prg.task_id taskId
+        FROM
+        probe_task_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+        where g.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and prg.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryGroups" resultType="com.wdkj.plugs.model.po.Group">
+        SELECT id,name FROM group_info where delete_flag = 0
+    </select>
+
+    <select id="getDateTimes" resultType="com.wdkj.plugs.model.po.route.DialTaskTimePo">
+        SELECT
+        dial_config_id as "taskId",
+        string_agg(CONCAT( start_time, '-', end_time ),',') as "time"
+        FROM
+        dial_task_time
+        <where>
+            <if test="taskIds != null and taskIds.size() > 0">
+                and dial_config_id in
+                <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                    #{taskId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY
+        dial_config_id
+
+    </select>
+
+    <select id="getSysDialConfigMaxId" resultType="Integer">
+        select max(id) id from sys_dial_config
+    </select>
+
+    <select id="getDict" resultType="com.alibaba.fastjson.JSONObject">
+          select  * from sys_dict where "type"=#{type}  order by sort
+    </select>
+    <select id="getGroupByName" resultType="com.wdkj.plugs.model.po.Group">
+        select * from  group_info where  "name" = #{name}  and org_id = #{orgId}
+    </select>
+
+    <select id="getEngineRoutes" resultMap="engineRouteMap">
+        select * from engine_route where "biz_data_id" = #{sysDialConfigQuery.taskId} and ("data_source" = 0 or
+        "data_source" = 4)
+        <if test="sysDialConfigQuery.startTimeLong != null and sysDialConfigQuery.startTimeLong != ''">
+            and report_time >= #{sysDialConfigQuery.startTimeLong}
+        </if>
+        <if test="sysDialConfigQuery.endTimeLong != null and sysDialConfigQuery.endTimeLong != ''">
+            and #{sysDialConfigQuery.endTimeLong} >= report_time
+        </if>
+        <if test="sysDialConfigQuery.routeStatus != null ">
+            and status = #{sysDialConfigQuery.routeStatus}
+        </if>
+        order by report_time desc
+    </select>
+    <select id="getById" resultMap="BaseResultMap">
+        select * from sys_dial_config where  id =#{id}
+    </select>
+    <select id="findUpdateSysDialConfigByIds" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        select
+        id,
+        dest_ip as destIp,
+        dest_mac as destMac,
+        dynamic_ip as dynamicIp
+        from sys_dial_config
+        where
+        id in
+        <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+
+    <select id="findRouteBarChartByTaskId" resultType="com.wdkj.plugs.model.po.RouteBarChart">
+        select
+        erc.id "routeChangeId",
+        erc.old_route_id "oldRouteId",
+        erc.new_route_id "newRouteId",
+        erc.report_time "reportTime",
+        er.display_id as "oldRouteCode"
+        /* (CASE
+        WHEN er.status =1 THEN 'true'
+        ELSE 'false'
+        END) as "activeRoute"*/
+        from
+        engine_route_change erc
+        left join engine_route er on er.id = erc.old_route_id
+        where erc.biz_data_id = #{sysDialConfigQuery.taskId}
+        <if test="sysDialConfigQuery.startTimeLong != null and sysDialConfigQuery.startTimeLong != ''">
+            and erc.report_time >= #{sysDialConfigQuery.startTimeLong}
+        </if>
+        <if test="sysDialConfigQuery.endTimeLong != null and sysDialConfigQuery.endTimeLong != ''">
+            and #{sysDialConfigQuery.endTimeLong} >= erc.report_time
+        </if>
+        order by erc.report_time asc
+    </select>
+
+    <select id="getRouteBarChartLastByTaskId" resultType="com.wdkj.plugs.model.po.RouteBarChart">
+        select
+        erc.id "routeChangeId",
+        erc.new_route_id "routeId",
+        erc.report_time "reportTime",
+        er.display_id as "routeCode"
+        /*(CASE
+        WHEN er.status =1 THEN 'true'
+        ELSE 'false'
+        END) as "activeRoute"*/
+        from
+        engine_route_change erc
+        left join engine_route er on er.id = erc.new_route_id
+        where erc.biz_data_id = #{sysDialConfigQuery.taskId} and er.status = 1
+        <if test="sysDialConfigQuery.endTimeLong != null and sysDialConfigQuery.endTimeLong != ''">
+            and #{sysDialConfigQuery.startTimeLong} >= erc.report_time
+        </if>
+        order by erc.report_time desc
+        limit 1
+    </select>
+
+    <select id="getEngineRouteCodeByRouteId" resultType="com.wdkj.plugs.model.po.RouteBarChart">
+        select
+        er.display_id as "routeCode"
+        /*(CASE
+        WHEN er.status =1 THEN 'true'
+        ELSE 'false'
+        END) as	"activeRoute"*/
+        from
+        engine_route er
+        where   er.id = #{routeId}
+    </select>
+
+
+    <select id="getDataTableByKey" resultType="com.wdkj.plugs.core.model.po.DataTable">
+        select * from sys_data_table where "key" = #{key}
+    </select>
+
+    <select id="getEngineRouteCount" resultType="com.wdkj.plugs.model.po.route.EngineRouteTaskLinkNumPo">
+        select
+        task_id as "taskId",
+        path_count as "numLink"
+        from task_run_status
+        where 1 =1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        group by task_id
+    </select>
+
+    <select id="getNewestRoute" resultMap="engineRouteViewMap">
+        select * ,
+        to_char(report_time,'YYYY-MM-DD HH24:MI:SS') as "reportTimeStr"
+        from v_dia_engine_route_active_time where data_source in (0,4) and status =1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+
+    </select>
+
+    <select id="getNewestRoutePage" resultMap="engineRouteViewMap">
+        select id,biz_data_id,
+        to_char(report_time,'YYYY-MM-DD HH24:MI:SS') as "reportTimeStr"
+        from v_dia_engine_route_active_time
+        where data_source in (0,4) and status =1
+        and id > #{lastMaxId}
+        ORDER BY id asc
+        limit 5000;
+    </select>
+
+
+    <select id="getRouteBarChartFirstByTaskId" resultType="com.wdkj.plugs.model.po.RouteBarChart">
+        select
+        id routeId,
+        display_id as "routeCode",
+        (CASE
+        WHEN create_time >0 THEN create_time
+        ELSE 0
+        END) as "stratTime",
+        (CASE
+        WHEN report_time >0 THEN report_time
+        ELSE 0
+        END) as "endTime",
+        (CASE
+        WHEN status =1 THEN 'true'
+        ELSE 'false'
+        END) as "activeRoute"
+        from
+        engine_route
+        where "biz_data_id" = #{sysDialConfigQuery.taskId}
+        and ("data_source" = 0 or "data_source" = 4)
+        <!-- <if test="sysDialConfigQuery.startTimeLong != null and sysDialConfigQuery.startTimeLong != ''">
+             and   report_time >= #{sysDialConfigQuery.startTimeLong}
+         </if>
+         <if test="sysDialConfigQuery.endTimeLong != null and sysDialConfigQuery.endTimeLong != ''">
+             and   #{sysDialConfigQuery.endTimeLong} >= report_time
+         </if>-->
+        order by report_time desc
+        limit 1
+    </select>
+    <select id="getherCodeAll" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.*
+        from sys_gether sc
+        <where>
+            <if test="getherCodeAll != null and getherCodeAll.size() > 0">
+                and sc.code in
+                <foreach collection="getherCodeAll" item="getherCode" index="" open="(" separator="," close=")">
+                    #{getherCode}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <update id="batchUpdatePeertopeerTopologyByTaskIds">
+        update peer_to_peer_topology
+        set del_flag = 1
+        WHERE start_task_id in
+        <if test="taskIds != null and taskIds.size() > 0">
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        or end_task_id in
+        <if test="taskIds != null and taskIds.size() > 0">
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </update>
+
+
+    <select id="findSysDialConfigByGetherCode" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT
+        sdc.id,
+        dial_interval dialInterval,
+        packet_num packetNum
+        FROM sys_dial_config sdc
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng != 1
+            <if test="getherCode != null and getherCode != '' ">
+                AND sdc.gether_code = #{getherCode}
+            </if>
+        </where>
+    </select>
+
+    <select id="calculateGetherPacketNumByGetherIp" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT
+        sdc.id,
+        sdc.dial_interval dialInterval,
+        sdc.packet_num packetNum,
+        concat (
+        sdc.org_id,',',
+        sdc.source_ip,',',
+        CASE WHEN (sdc.config_type = 2 OR sdc.config_type = 5) THEN '' ELSE sdc.source_port END, ',',
+        sdc.config_type,',', sdc.dest_ip,',',
+        CASE WHEN (sdc.config_type = 2 OR sdc.config_type = 5) THEN '' ELSE sdc.dest_port END
+        ) AS key
+
+        FROM sys_dial_config sdc
+        left join sys_gether sg on sg.code = sdc.gether_code
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng != 1
+            <if test="getherIp != null and getherIp != '' ">
+                AND sg.ip = #{getherIp}
+            </if>
+            <if test="keyList != null and keyList.size() > 0 ">
+                AND key not in
+                <foreach collection="keyList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+
+    </select>
+
+    <select id="findEngineRouteByTaskIds" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        select
+        er.id,
+        er.route_path_layer routePathLayer,
+        er.probe_id probeId,
+        sg.ip probeIp,
+        er.source_ip sourceIp,
+        er.dest_ip destIp,
+        er.reached,
+        sg.code getherCode
+        from engine_route er
+        left join sys_gether sg on sg.id = er.probe_id
+        where (er."data_source" = 0 or er."data_source" = 4)
+        <if test="sysDialConfigQuery.taskIds != null and sysDialConfigQuery.taskIds.size() > 0">
+            and er."biz_data_id" in
+            <foreach collection="sysDialConfigQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        order by er.report_time desc
+    </select>
+
+
+    <select id="findDeviceDestNameByOrgIds" resultType="com.wdkj.plugs.model.vo.device.NodeIpDeviceName">
+        select
+        dest_ip as ip,
+        dest_ip_name as deviceName,
+        gether_code getherCode
+        from
+        sys_dial_config
+        where
+        dest_ip_name is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <select id="findDeviceInterfaceNameByOrgIdsAndProbeIds"
+            resultType="com.wdkj.plugs.model.vo.device.NodeIpDeviceName">
+        select
+        interface_ip as ip,
+        device_ip as deviceIp,
+        device_name as deviceName,
+        probe_id as probeId
+        from interface_manager
+        WHERE del_flag = 0
+        <if test="getherCodes != null and getherCodes.size() > 0">
+            and
+            <foreach collection="getherCodes" item="getherCode" index="" open="(" separator="or" close=")">
+                #{getherCode}= any(string_to_array(probe_id, ','))
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id asc
+    </select>
+
+    <select id="findDeviceNameByOrgIdsAndProbeIds" resultType="com.wdkj.plugs.model.vo.device.NodeIpDeviceName">
+        select
+        dev.device_ip as ip,
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        b.sysname
+        ELSE dev.device_name
+        END AS deviceName,
+        sdi.probe_id as probeId
+        /*sg.code getherCode*/
+        from device dev
+        left join snmp_dev_info sdi on sdi.dev_id = dev.id
+        left join snmp_dev_base_info b on b.dev_id = dev.id
+        /*left join sys_gether sg on sg.id = sdi.probe_id*/
+        WHERE dev.del_flag = 0
+        <if test="probeIds != null and probeIds.size() > 0">
+            and
+            <foreach collection="probeIds" item="probeId" index="" open="(" separator="or" close=")">
+                #{probeId}= any(string_to_array(sdi.probe_id, ','))
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and dev.org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by dev.id asc
+    </select>
+
+    <select id="findSysGetherByProbeIds" resultType="com.wdkj.plugs.model.po.SysGether">
+        select
+        sg.id,
+        sg.name,
+        sg.code,
+        sg.fn_key as "fnKey",
+        sg.ip
+        from sys_gether sg
+        where
+        <if test="probeIds != null and probeIds.size() > 0">
+            sg.id in
+            <foreach collection="probeIds" item="probeId" index="" open="(" separator="," close=")">
+                #{probeId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findTaskNodeDeviceInterfaceIpData" resultType="com.wdkj.plugs.model.po.TaskNodeDeviceInterfaceIpData">
+        <!--SELECT
+        p.id,
+        p.if_ip "interfaceIp",
+        p.dev_id "deviceId",
+        d.device_ip "deviceIp",
+        sdi.probe_id AS probeIds,
+        d.device_name deviceName
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        left join snmp_dev_info sdi on d.id = sdi.dev_id
+        where p.v4_device_id > 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order by p.create_ts desc-->
+
+        SELECT
+        p.id,
+        p.if_ip "interfaceIp",
+        p.dev_id "deviceId",
+        d.device_ip "deviceIp",
+        sdi.probe_id AS "probeIds",
+        CASE WHEN
+        d.device_name IS NULL or d.device_name = '' THEN
+        dbi.sysname
+        ELSE d.device_name
+        END AS deviceName
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        left join snmp_dev_info sdi on p.dev_id = sdi.dev_id
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id
+        where p.v4_device_id > 0
+        and p.if_ip is not null and sdi.probe_id is not null
+        order by dbi.create_ts desc
+    </select>
+
+
+    <select id="getDeviceTypeByDestType" resultType="Integer">
+        SELECT
+            id
+        from device_type
+        where
+        id=#{destType}
+    </select>
+
+
+    <select id="findDeviceNameByName" resultType="com.wdkj.plugs.model.po.device.DeviceType">
+        SELECT
+            id,
+            name
+        from device_type
+        where
+        name = #{destTypeName}
+        limit 1
+    </select>
+
+    <!--  新增  -->
+    <insert id="insertDeviceType" parameterType="com.wdkj.plugs.model.po.device.DeviceType" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into device_type ( "name",remarks,show_code ) values ( #{name},#{remarks},#{showCode})
+    </insert>
+
+    <select id="findDestIpToMac" resultType="com.wdkj.plugs.model.vo.SysDialConfigDynamicIpVO">
+            select sda.id,sda.to_ip as "destIp" ,sda.to_mac as "mac"
+            from  snmp_dev_arp  sda
+            LEFT join snmp_dev_info sdi on sdi.dev_id = sda.dev_id
+            LEFT join sys_gether gether on gether.id = any (string_to_array(sdi.probe_id,','))
+            where  sda.to_mac =#{mac} and gether.code= #{getherCode}
+            order by sda.update_ts desc
+    </select>
+    <select id="queryTaskConfigTypeById" resultType="java.lang.Integer">
+        SELECT
+        sdc.config_type
+        FROM sys_dial_config sdc
+        where
+        sdc.id = #{id} and sdc.parent_Id = 0 and sdc.is_paisheng != 1
+    </select>
+
+    <delete id="batchDeleteDashboardComponentCoordinateByTaskIds">
+        delete
+        from dashboard_component_coordinate
+        where task_id in
+        <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+            #{taskId}
+        </foreach>
+    </delete>
+    <delete id="batchDeleteDashboardMonitorTargetSpreadTaskByTaskIds">
+        delete
+        from dashboard_monitor_target_spread_task
+        where task_id in
+        <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+            #{taskId}
+        </foreach>
+    </delete>
+
+
+    <select id="getGethersBySourceIp" resultType="com.wdkj.plugs.model.vo.VSysGetherVo">
+        select
+        sc.id,
+        sc.name,
+        sc.code
+        from sys_gether sc
+        where type = 1 and ip = #{sourceIp}
+        <if test="orgId != null and orgId > 0">
+            and #{orgId} = any(string_to_array(authorized_org_ids, ','))
+        </if>
+        limit 1
+    </select>
+
+    <!--根据查询条件查询列表-->
+    <select id="selectBySelective" resultMap="BaseResultMap">
+        SELECT
+        sdc.*
+        FROM sys_dial_config sdc
+        <where>
+            <if test="sysDialConfigQuery.orgId != null">
+                AND sdc.org_id = #{sysDialConfigQuery.orgId}
+            </if>
+            <if test="sysDialConfigQuery.parentId != null">
+                AND sdc.parent_Id = #{sysDialConfigQuery.parentId}
+            </if>
+            <if test="sysDialConfigQuery.sourceIp != null">
+                AND sdc.source_ip = #{sysDialConfigQuery.sourceIp}
+            </if>
+            <if test="sysDialConfigQuery.destIp != null">
+                AND sdc.dest_ip = #{sysDialConfigQuery.destIp}
+            </if>
+            <if test="sysDialConfigQuery.sourcePort != null">
+                AND sdc.source_port = #{sysDialConfigQuery.sourcePort}
+            </if>
+            <if test="sysDialConfigQuery.destPort != null">
+                AND sdc.dest_port = #{sysDialConfigQuery.destPort}
+            </if>
+            <if test="sysDialConfigQuery.configType != null">
+                AND sdc.config_type = #{sysDialConfigQuery.configType}
+            </if>
+            <if test="sysDialConfigQuery.destMac != null">
+                AND sdc.dest_mac = #{sysDialConfigQuery.destMac}
+            </if>
+            <if test="sysDialConfigQuery.configType!=null and sysDialConfigQuery.configType==3">
+                <if test="sysDialConfigQuery.routePath != null">
+                    AND sdc.route_path LIKE concat('%-',#{sysDialConfigQuery.routePath},'-%-%-%-%')
+                </if>
+            </if>
+
+            <if test="sysDialConfigQuery.isPaisheng != null and sysDialConfigQuery.isPaisheng !=''">
+                AND sdc.is_paisheng = #{sysDialConfigQuery.isPaisheng}
+            </if>
+        </where>
+        limit 1
+    </select>
+    <select id="queryDialConfigAssociatedSpecial" resultType="java.lang.Integer">
+        SELECT count(dial_config_id) from special_data where delete_flag = 0
+        <if test="ids != null and ids.size() > 0">
+            and dial_config_id in
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findSysOrgByOrgIds" resultType="com.wdkj.plugs.model.vo.OrgVo">
+        SELECT
+        sc.id,
+        CASE
+        sc.org_type
+        WHEN 2 THEN
+        CONCAT ( sc.org_name, '(department)' )
+        ELSE sc.org_name
+        END name
+        FROM
+        sys_org sc
+        <where>
+            sc.is_delete = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sc.id in
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <select id="selectStartStateByPrimaryKey" resultMap="BaseSysDialConfigStartStateMap">
+        select id , start_state
+        from sys_dial_config
+        where parent_Id = 0 and is_paisheng = 0
+        <if test="ids != null and ids.size() > 0">
+            and id in
+            <foreach collection="ids" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+
+    <delete id="clearExtractDialQualityData">
+        delete from extract_dial_quality_data
+        where 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </delete>
+
+</mapper>

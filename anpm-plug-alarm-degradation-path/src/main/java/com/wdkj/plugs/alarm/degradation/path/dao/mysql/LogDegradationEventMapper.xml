@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.wdkj.plugs.alarm.degradation.path.dao.mysql.LogDegradationEventMapper">
+
+
+
+    <!--中断链路分析详情-->
+    <select id="getDegEventList" resultType="com.wdkj.plugs.model.vo.VLogDegEventLink">
+        SELECT
+        sl.linkId,
+        sl.displayId,
+        long2ip(sl.destIp) destIp,
+        long2ip(sl.sourceIp) sourceIp,
+        to_char(to_timestamp(sl.startTs),'YYYY-MM-DD HH24:MI:SS') as startTs,
+        to_char(to_timestamp(sl.lastActiveTs),'YYYY-MM-DD HH24:MI:SS') as lastActiveTs,
+        sl.durationOfTime,
+        sl.degradationCount,
+        sl.degradationIp,
+        sl.status,
+        sl.orgName,
+        sl.averageTime,
+        sl.degradationType,
+        sl.destIpName,
+        sl.dataSource,
+        sl.isSpecial,
+        sl.configType,
+        sl.devIp
+        FROM (
+        SELECT sl.id linkId,
+        sl.display_id displayId,
+        sl.dest_ip destIp,
+        IF(sd.display_id IS NULL,0,1) isSpecial,
+        sl.source_ip sourceIp,
+        sl.start_ts startTs,
+        sl.last_active_ts lastActiveTs,
+        sl.degradation_count degradationCount,
+        sl.ip degradationIp,
+        sl.org_id orgId,
+        sl.status,
+        sl.duration_of_time durationOfTime,
+        sc.org_name orgName,
+        TRUNCATE(sl.duration_of_time/sl.degradation_count,0) averageTime,
+        sl.degradation_type degradationType,
+        sl.create_ts createTs,
+        sl.last_report_ts lastReportTs,
+        sl.dest_ip_name destIpName,
+        sl.data_source dataSource,
+        sdc.config_type configType,
+        sl.dev_ip devIp
+        FROM
+        (SELECT sl.id,
+        sl.display_id,
+        sl.dest_ip,
+        sl.source_ip,
+        GROUP_CONCAT(lbe.ip) ip,
+        lbe.start_ts start_ts,
+        lbe.status,
+        lbe.last_active_ts ,
+        IF('时延劣化'=lbe.degradation_type,sld.degradation_time,sld.lr_degradation_time) duration_of_time,
+        lbe.degradation_count,
+        lbe.degradation_type,
+        sl.org_id,
+        sl.create_ts,
+        sl.last_report_ts,
+        sds.dest_ip_name,
+        sl.data_source,
+        long2ip(sl.dev_ip) dev_ip
+        FROM sys_link sl
+        LEFT JOIN (SELECT INET_ATON(dest_ip)dest_ip,dest_ip_name FROM (SELECT sd.special_Z_ip dest_ip,sd.special_Z_ip_name dest_ip_name FROM special_data sd
+        UNION ALL
+        SELECT sdc.dest_ip,sdc.dest_ip_name FROM sys_dial_config sdc WHERE sdc.parent_Id= 0 AND sdc.is_paisheng = 0
+        UNION ALL
+        SELECT dev.src_ip dest_ip,dev.src_name dest_ip_name FROM snmp_repeat dev WHERE dev.delete_flag = 0
+        UNION ALL
+        SELECT peer.dest_ip,peer.dest_name dest_ip_name FROM snmp_repeat peer WHERE peer.delete_flag = 0
+        )u GROUP BY dest_ip)sds
+        ON sl.dest_ip = sds.dest_ip AND sds.dest_ip_name IS NOT NULL
+        INNER JOIN (
+        SELECT COUNT(lde.id) degradation_count,string_agg(lde.ip,',') ip,MIN(lde.start_ts) start_ts_min,MAX(lde.start_ts) start_ts
+        ,MAX(lde.last_active_ts) last_active_ts,'时延劣化'
+        degradation_type,lde.link_id,MIN(lde.status) status,SUM(lde.last_active_ts-lde.start_ts) duration_of_time FROM
+        log_degradation_event lde
+        <if test="logDegEventICBCPojo.startTime != null and logDegEventICBCPojo.startTime != ''">
+            WHERE lde.last_day >= #{logDegEventICBCPojo.startTime}
+        </if>
+        <if test="logDegEventICBCPojo.endTime != null and logDegEventICBCPojo.endTime != ''">
+            AND lde.day &lt;= #{logDegEventICBCPojo.endTime}
+        </if>
+        GROUP BY lde.link_id
+        UNION
+        SELECT COUNT(llde.id) degradation_count,GROUP_CONCAT(llde.ip) ip,MIN(llde.start_ts) start_ts_min,MAX(llde.start_ts) start_ts
+        ,MAX(llde.last_active_ts) last_active_ts,'丢包劣化'
+        degradation_type,llde.link_id,
+        MIN(llde.status) STATUS,SUM(llde.last_active_ts-llde.start_ts) duration_of_time FROM
+        log_lose_de_event llde
+        <if test="logDegEventICBCPojo.startTime != null and logDegEventICBCPojo.startTime != ''">
+            WHERE llde.last_day >= #{logDegEventICBCPojo.startTime}
+        </if>
+        <if test="logDegEventICBCPojo.endTime != null and logDegEventICBCPojo.endTime != ''">
+            AND llde.day &lt;= #{logDegEventICBCPojo.endTime}
+        </if>
+        GROUP BY llde.link_id
+        ) lbe ON sl.id = lbe.link_id
+        INNER JOIN (SELECT sld.sys_link_id link_id,SUM(sld.broken_time) broken_time,SUM(sld.degradation_time) degradation_time,SUM(sld.lr_degradation_time) lr_degradation_time FROM stat_link_day sld
+        <if test="logDegEventICBCPojo.startTime != null and logDegEventICBCPojo.startTime != ''">
+            WHERE sld.day >= #{logDegEventICBCPojo.startTime}
+        </if>
+        <if test="logDegEventICBCPojo.endTime != null and logDegEventICBCPojo.endTime != ''">
+            AND sld.day &lt;= #{logDegEventICBCPojo.endTime}
+        </if>
+        GROUP BY sld.sys_link_id) sld
+        ON sl.id = sld.link_id AND sl.data_source NOT IN (1)
+        GROUP BY sl.id,lbe.degradation_type )sl
+        INNER JOIN sys_org sc ON sl.org_id = sc.id
+        LEFT JOIN (SELECT display_id FROM special_data GROUP BY display_id) sd ON SUBSTRING_INDEX(sl.display_id,'-',1) = sd.display_id
+        LEFT JOIN (SELECT task_num,config_type FROM sys_dial_config WHERE is_paisheng = 0 AND parent_id = 0 ) sdc ON SUBSTRING_INDEX(sl.display_id,'-',1) = sdc.task_num
+        )sl
+        <where>
+            <if test="clientids != null and clientids.size() > 0">
+                and sl.orgId in
+                <foreach collection="clientids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="logDegEventICBCPojo.status != null and logDegEventICBCPojo.status != ''">
+                and sl.status = #{logDegEventICBCPojo.status}
+            </if>
+            <!--<if test="logDegEventICBCPojo.degradation_ip != null and logDegEventICBCPojo.degradation_ip != ''">-->
+                <!--and (sl.degradation_ip like CONCAT('%,',#{logDegEventICBCPojo.degradation_ip})-->
+                <!--or sl.degradation_ip like CONCAT('%,',#{logDegEventICBCPojo.degradation_ip},',%')-->
+                <!--or sl.degradation_ip like CONCAT(#{logDegEventICBCPojo.degradation_ip},',%')-->
+                <!--or sl.degradation_ip = #{logDegEventICBCPojo.degradation_ip})-->
+            <!--</if>-->
+            <if test="logDegEventICBCPojo.operator != null and logDegEventICBCPojo.operator != ''">
+                and sl.operator = #{logDegEventICBCPojo.operator}
+            </if>
+            <if test="logDegEventICBCPojo.orgId != null and logDegEventICBCPojo.orgId != ''">
+                and sl.orgId = #{logDegEventICBCPojo.orgId}
+            </if>
+            <if test="logDegEventICBCPojo.datas != null and logDegEventICBCPojo.datas != ''">
+                and (sl.displayId like CONCAT('%', #{logDegEventICBCPojo.datas},'%')
+                or long2ip(sl.destIp) like CONCAT('%', #{logDegEventICBCPojo.datas},'%')
+                or long2ip(sl.sourceIp) like CONCAT('%', #{logDegEventICBCPojo.datas},'%')
+                or sl.destIpName like CONCAT('%', #{logDegEventICBCPojo.datas},'%')
+                or sl.degradationIp like CONCAT('%',#{logDegEventICBCPojo.datas},'%'))
+            </if>
+            <if test="logDegEventICBCPojo.degradationType != null and logDegEventICBCPojo.degradationType != ''">
+                and sl.degradationType = #{logDegEventICBCPojo.degradationType}
+            </if>
+        </where>
+        <if test="logDegEventICBCPojo.fieldName!=null and logDegEventICBCPojo.orderBy!=''">
+            order by sl.${logDegEventICBCPojo.fieldName} ${logDegEventICBCPojo.orderBy}
+        </if>
+    </select>
+
+
+    <!--劣化链路统计-->
+
+    <!--   暂时删除
+    <select id="getDegEventLinkNumber_ICBC" resultType="com.cba.core.entity.VO.DegEventNumberVo">
+        SELECT COUNT(sl.sys_link_id) linkNum
+        FROM (SELECT sl.sys_link_id
+        FROM stat_link_day sl INNER JOIN sys_link l ON sl.sys_link_id=l.id
+        AND sl.report_times>0 AND sl.data_source NOT IN (1)
+        <if test="clientids != null and clientids.size() > 0">
+            AND l.org_id IN
+            <foreach collection="clientids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="logDegEventICBCPojo.start_time != null and logDegEventICBCPojo.start_time != ''">
+            AND sl.day >= #{logDegEventICBCPojo.start_time}
+        </if>
+        <if test="logDegEventICBCPojo.end_time != null and logDegEventICBCPojo.end_time != ''">
+            AND sl.day &lt;= #{logDegEventICBCPojo.end_time}
+        </if>
+        <if test="logDegEventICBCPojo.org_id != null and logDegEventICBCPojo.org_id != ''">
+            AND l.org_id = #{logDegEventICBCPojo.org_id}
+        </if>
+        GROUP BY sl.sys_link_id
+        )sl
+
+    </select>
+    -->
+
+
+    <select id="getDegEventLinkNumber" resultType="com.wdkj.plugs.model.vo.VDegEventNumber">
+        SELECT COUNT(*) linkNum FROM  sys_dial_config sdc
+        INNER JOIN sys_org sc ON sdc.org_id = sc.id
+        WHERE sdc.parent_Id = 0  AND sdc.is_paisheng =0
+        <if test="clientids != null and clientids.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="clientids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+    </select>
+
+
+    <!--劣化链路统计-->
+    <select id="getDegEventLinkDegNumber" resultType="com.wdkj.plugs.model.vo.VDegEventNumber">
+        SELECT COUNT(DISTINCT sl.id) brokenSeventNum
+        FROM sys_link sl INNER JOIN stat_link_day sld ON sld.sys_link_id=sl.id AND sld.report_times>0
+        INNER JOIN (
+        SELECT lde.link_id  FROM
+        log_degradation_event lde
+        <if test="logDegEventICBCPojo.startTime != null and logDegEventICBCPojo.startTime != ''">
+            WHERE lde.last_day >= #{logDegEventICBCPojo.startTime}
+        </if>
+        <if test="logDegEventICBCPojo.endTime != null and logDegEventICBCPojo.endTime != ''">
+            AND lde.day &lt;= #{logDegEventICBCPojo.endTime}
+        </if>
+        GROUP BY lde.link_id
+        UNION
+        SELECT llde.link_id FROM
+        log_lose_de_event llde
+        <if test="logDegEventICBCPojo.startTime != null and logDegEventICBCPojo.startTime != ''">
+            WHERE llde.last_day >= #{logDegEventICBCPojo.startTime}
+        </if>
+        <if test="logDegEventICBCPojo.endTime != null and logDegEventICBCPojo.endTime != ''">
+            AND llde.day &lt;= #{logDegEventICBCPojo.endTime}
+        </if>
+        GROUP BY llde.link_id
+        ) lbe ON sl.id = lbe.link_id AND sl.data_source NOT IN (1)
+        <if test="clientids != null and clientids.size() > 0">
+            AND sl.org_id IN
+            <foreach collection="clientids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="logDegEventICBCPojo.orgId != null and logDegEventICBCPojo.orgId != ''">
+            AND sl.org_id = #{logDegEventICBCPojo.orgId}
+        </if>
+
+    </select>
+
+
+    <!--劣化链路分析详情-->
+    <select id="getDegEvent" resultType="com.wdkj.plugs.model.vo.VLogDegEventLinkInfo">
+        SELECT
+        lbe.id,
+        lbe.link_id linkId,
+        to_char(to_timestamp(lbe.start_ts),'YYYY-MM-DD HH24:MI:SS') as startTs,
+        lbe.last_active_ts-lbe.start_ts durationOfTime,
+        lbe.last_active_ts lastActiveTs,
+        lbe.ip degradationIp,
+        lbe.log_tracert_id logTracertId,
+        lbe.status,
+        lbe.event_cause_type eventCauseType FROM
+        <if test="logDegEventICBCPojo.degradationType=='时延劣化'">
+            log_degradation_event
+        </if>
+        <if test="logDegEventICBCPojo.degradationType=='丢包劣化'">
+            log_lose_de_event
+        </if>
+        lbe
+        WHERE lbe.link_id = #{logDegEventICBCPojo.linkId}
+        <if test="logDegEventICBCPojo.startTime != null and logDegEventICBCPojo.startTime != ''">
+            AND lbe.last_day >= #{logDegEventICBCPojo.startTime}
+        </if>
+        <if test="logDegEventICBCPojo.endTime != null and logDegEventICBCPojo.endTime != ''">
+            AND lbe.day &lt;= #{logDegEventICBCPojo.endTime}
+        </if>
+        ORDER BY lbe.start_ts DESC
+    </select>
+
+
+
+
+    <!--获取ping时延数据-->
+    <select id="getLogEventRoute" resultType="map">
+        SELECT *  FROM  log_event_route l WHERE l.id = #{logTracertId}
+    </select>
+
+
+
+    <!--查询所有未删除中继信息-->
+    <select id="getSnmpReatInfo" resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+            id as id,
+            repeat_name as repeatName,
+            dev_ip as devIp,
+            dev_name as devName,
+            dev_port as devPort,
+            src_ip as srcIp,
+            dev_factory as devFactory,
+            src_name as srcName,
+            peer_ip as peerIp,
+            peer_name as peerName,
+            peer_port as peerPort,
+            peer_factory as peerFactory,
+            dest_ip as destIp,
+            dest_name as destName,
+            create_time as createTime,
+            update_time as updateTime,
+            operator as "operator",
+            org_id as orgId
+        FROM snmp_repeat
+        WHERE
+          delete_flag = 0
+    </select>
+
+    <!--查询专线资料信息-->
+    <select id="getSpecialData" resultType="com.wdkj.plugs.model.po.SpecialData">
+        SELECT
+        special_A_ip as specialAIp,
+        special_Z_ip as specialZIp,
+        special_Z_equipment as specialZEquipment,
+        special_Z_ip_name as specialZIpName,
+        special_Z_ip_port as specialZIpPort
+        FROM special_data
+        <where>
+            delete_flag = 0
+        </where>
+    </select>
+
+    <!--查询拨测任务信息-->
+    <select id="getDialConfig" resultType="java.util.HashMap">
+        SELECT
+          dest_ip as ip,
+          dest_ip_name as name
+        FROM sys_dial_config
+        WHERE
+          parent_Id = 0
+          and is_paisheng = 0
+        <if test="orgId != null">
+            AND org_id = #{orgId}
+        </if>
+          and dest_ip_name is not null
+    </select>
+</mapper>

@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.spechealthy.dao.click.ISpecialIndexClickExtMapper">
+
+
+    <select id="querySpecialExtractData" resultType="com.wdkj.plugs.model.po.SpecialExtractInfoPo">
+        SELECT
+        special_id as specialId,
+        IF ( min( min_delay ) &lt; 0, NULL, min( min_delay )) as minDelay,
+        IF ( max( max_delay ) &lt; 0, NULL,round(max( max_delay ),2)) as maxDelay,
+        if(sum(delay_count)>0,round(sum(IF(sum_delay &lt; 0,0,sum_delay))/sum(delay_count),2),NULL) as avgDelay,
+        IF(min( min_lose_rate ) &lt; 0,null,min( min_lose_rate )) as minLoseRate,
+        IF(max( max_lose_rate ) &lt; 0,null,max( max_lose_rate )) as maxLoseRate,
+        if(sum(lose_count)>0,round(sum(sum_lose)/sum(lose_count),2),NULL) as avgLoseRate
+        FROM extract_special_data
+        WHERE
+        create_ts > toUnixTimestamp(#{query.startTime})
+        and create_ts &lt;= toUnixTimestamp(#{query.endTime})
+        and data_source = 5
+        <if test="query.idList != null and query.idList.size() > 0">
+            AND special_id in
+            <foreach close=")" collection="query.idList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        group by special_id
+    </select>
+
+    <!-- degradationTime 时延时长 ， packetLossDegradationDuration 丢包劣化累计时长 -->
+    <select id="querySpecialEventData" resultType="com.wdkj.plugs.model.po.SpecialEventInfoPo">
+        SELECT
+        task_id AS specialId,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenTime,
+
+        /*SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationTime,
+
+        SUM (IF(run_time > 0 AND
+        (
+        (has( error_types, 3 ) AND pack_recover_flag = 0 ) or
+        (has( error_types, 4 ) AND ((pack_recover_flag = 0 and eventId>0)
+        OR (delay_recover_flag = 0 and delayEventId > 0)))
+        ),run_time,0)) AS packetLossDegradationDuration,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationTime,*/
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationTime,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationTime,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration,
+
+        sum(if(cut_flag = 0 ,0,run_time)) cutTime,
+        sum(if(power_down_flag = 0 ,0,run_time)) powerDownTime,
+        sum(if(busy_flag = 0 ,0,run_time)) busyTime
+
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        MAX( run_time ) run_time,
+        MAX( maxEventId ) eventId,
+        MAX( maxDelayEventId ) delayEventId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( max_recover_flag ) recover_flag,
+        MAX( max_delay_recover_flag ) delay_recover_flag,
+        MAX( max_pack_recover_flag ) pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM(
+
+        SELECT
+        task_id ,
+        report_ts ,
+        groupUniqArray(if((event_id > 0 or delay_event_id > 0 ),error_type , -1)) error_types,
+        MAX(true_run_time) run_time ,
+        MAX(event_id) maxEventId,
+        MAX(delay_event_id) maxDelayEventId,
+        MAX(recover_flag) max_recover_flag,
+        MAX(delay_recover_flag) max_delay_recover_flag,
+        MAX(pack_recover_flag) max_pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM
+        task_run_time
+        WHERE
+        report_ts > toUnixTimestamp(#{query.startTime})
+        and report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        and task_type = 5
+        <if test="query.idList != null and query.idList.size() > 0">
+            AND task_id IN
+            <foreach collection="query.idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        and (event_id > 0 or delay_event_id >0 )
+        GROUP BY task_id, event_id,delay_event_id , report_ts
+        HAVING
+        ( (
+        max_recover_flag = 0
+        and event_id > 0
+        and has(error_types,1)
+        ) OR (max_delay_recover_flag = 0 and delay_event_id > 0 ) OR (max_pack_recover_flag = 0 and event_id > 0
+        and has(error_types,3)
+        ))
+        )
+        where
+        (max_recover_flag = 0 OR max_delay_recover_flag = 0 OR max_pack_recover_flag = 0)
+        and ( maxEventId >0 OR maxDelayEventId>0 )
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventId >0 OR delayEventId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag = 0)
+        GROUP BY
+        t.task_id
+    </select>
+
+
+
+    <!-- degradationTime 时延时长 ， packetLossDegradationDuration 丢包劣化累计时长 -->
+    <select id="querySpecialEventDataTemp" resultType="com.wdkj.plugs.model.po.SpecialEventInfoPo">
+        SELECT
+        task_id AS specialId,
+
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0, run_time ,0)) AS brokenTime,
+
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS totalDegradationTime,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,4) and (delay_recover_flag = 0 ) )), run_time, 0 )) AS degradationTime,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 3 ) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0) )), run_time, 0 )) AS packetLossDegradationDuration,
+
+        sum(if(cut_flag = 0 ,0,run_time)) cutTime,
+        sum(if(power_down_flag = 0 ,0,run_time)) powerDownTime,
+        sum(if(busy_flag = 0 ,0,run_time)) busyTime
+
+        FROM
+        (
+        SELECT
+        task_id,
+        report_ts,
+        MAX( run_time ) run_time,
+        MAX( maxEventId ) eventId,
+        MAX( maxDelayEventId ) delayEventId,
+        flatten ( groupUniqArray(error_types) ) error_types,
+        MAX( max_recover_flag ) recover_flag,
+        MAX( max_delay_recover_flag ) delay_recover_flag,
+        MAX( max_pack_recover_flag ) pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM(
+
+        SELECT
+        task_id ,
+        report_ts ,
+        groupUniqArray(if((event_id > 0 or delay_event_id > 0 ),error_type , -1)) error_types,
+        MAX(true_run_time) run_time ,
+        MAX(event_id) maxEventId,
+        MAX(delay_event_id) maxDelayEventId,
+        MAX(recover_flag) max_recover_flag,
+        MAX(delay_recover_flag) max_delay_recover_flag,
+        MAX(pack_recover_flag) max_pack_recover_flag,
+
+        MAX(cut_flag) cut_flag,
+        MAX(power_down_flag) power_down_flag,
+        MAX(busy_flag) busy_flag
+
+        FROM
+        task_run_time
+        WHERE
+        report_ts > #{query.startTimeStamp}
+        and report_ts &lt;= #{query.endTimeStamp}
+        and task_type = 5
+        <if test="ids != null and ids.size() > 0">
+            AND task_id IN
+            <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        and (event_id > 0 or delay_event_id >0 )
+        GROUP BY task_id, event_id,delay_event_id , report_ts
+        HAVING
+        ( (
+        max_recover_flag = 0
+        and event_id > 0
+        and has(error_types,1)
+        ) OR (max_delay_recover_flag = 0 and delay_event_id > 0 ) OR (max_pack_recover_flag = 0 and event_id > 0
+        and has(error_types,3)
+        ))
+        )
+        where
+        (max_recover_flag = 0 OR max_delay_recover_flag = 0 OR max_pack_recover_flag = 0)
+        and ( maxEventId >0 OR maxDelayEventId>0 )
+        group by task_id,report_ts
+        ) t
+        WHERE
+        (eventId >0 OR delayEventId>0)
+        AND (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag = 0)
+        GROUP BY
+        t.task_id
+    </select>
+
+
+    <select id="querySpecialRunTimeData" resultType="com.wdkj.plugs.model.po.SpecialRunTimeInfoPo">
+        SELECT
+        task_id as specialId,
+        sum( if(run_time &lt; 0,null,run_time) ) AS runTime
+        FROM
+        task_run_time
+        WHERE
+        report_ts > toUnixTimestamp(#{query.startTime})
+        and report_ts &lt;= toUnixTimestamp(#{query.endTime})
+        and task_type = 5
+        AND replenish_flag = 0
+        <if test="query.idList != null and query.idList.size() > 0">
+            AND task_id IN
+            <foreach collection="query.idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY task_id
+    </select>
+
+
+    <select id="getRunTimeTaskListTemp" resultType="com.wdkj.plugs.model.po.SpecialRunTimeInfoPo">
+        SELECT
+        task_id as specialId,
+        sum( if(run_time &lt; 0,null,run_time) ) AS runTime
+        FROM
+        task_run_time
+        WHERE
+        task_type = 5
+        AND report_ts > #{query.startTimeStamp}
+        AND report_ts &lt;= #{query.endTimeStamp}
+        AND replenish_flag = 0
+        <if test="idList != null and idList.size() > 0">
+            AND task_id IN
+            <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY task_id
+    </select>
+
+
+
+    <select id="getOldRunTimeTaskListTemp" resultType="com.wdkj.plugs.model.po.SpecialRunTimeInfoPo">
+        SELECT
+        task_id specialId,
+        sum(busy_time) busyTime,
+        sum(cut_time) cutTime,
+        sum(power_down_time) powerDownTime,
+        sum(run_time) runTime
+        FROM
+        task_run_time_day
+        WHERE
+        task_type = 5
+        <if test = "ids !=null and ids.size() >0 " >
+            AND task_id IN
+            <foreach collection = "ids" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{queryStartTimeLong} ]]>
+        <![CDATA[ AND report_ts < #{queryEndTimeLong} ]]>
+        GROUP BY
+        task_id
+    </select>
+
+</mapper>

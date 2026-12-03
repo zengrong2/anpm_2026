@@ -1,0 +1,1144 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.trend.dao.mysql.ITrendDao">
+    <select id="queryRate" resultType="com.wdkj.plugs.model.vo.RateVo">
+
+        SELECT rate_unit rateUnit,rate FROM snmp_task WHERE rate_type = #{rateType} and dev_id = (SELECT id FROM snmp_dev_info where dev_id = (SELECT id FROM device WHERE device_ip = #{ip})) ;
+    </select>
+
+    <!--优良率、可用率总点数-->
+    <select id="getGoodUsablePointCount" parameterType="com.wdkj.plugs.model.bo.TrendQuery" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM
+        <choose>
+            <when test="level == 0">
+                stat_link_day
+            </when>
+            <otherwise>
+                stat_link_hour
+            </otherwise>
+        </choose>
+        stat
+        INNER JOIN sys_link link ON stat.sys_link_id = link.id
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            stat.sys_link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="preNodeIp != null and preNodeIp != ''">
+            AND link.source_ip = INET_ATON(#{preNodeIp})
+        </if>
+        <if test="nodeIp != null and nodeIp != ''">
+            AND link.dest_ip = INET_ATON(#{nodeIp})
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND UNIX_TIMESTAMP(stat."day") >= UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND UNIX_TIMESTAMP(stat."day") <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        ORDER BY stat."day" ASC
+    </select>
+
+    <select id="getGoodUsablePointsDay" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">
+        SELECT
+        t.broken_event_time brokenDuration,
+        t.degradation_event_time degradationDuration,
+        r.time
+        FROM (
+        SELECT
+        formatDateTime(toDateTime(report_end_ts),'%F') time,
+        sum(broken_event_time) broken_event_time,
+        sum(degradation_event_time) degradation_event_time
+        FROM
+        link_event_data le
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        AND report_end_ts >= toUnixTimestamp(#{startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY time
+        )t LEFT JOIN (
+        SELECT
+        formatDateTime(toDateTime(report_ts),'%F') time,
+        sum(run_time) run_time,
+        link_id
+        FROM
+        link_run_time
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        AND report_ts >= toUnixTimestamp(#{startTime})
+        AND report_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY time
+        )r ON t.time = r.time
+    </select>
+
+
+    <!--优良率、可用率-->
+    <!--<select id="getGoodUsablePointsDay" parameterType="com.wdkj.plugs.model.bo.TrendQuery" resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">
+        SELECT
+        DATE_FORMAT("day",'%Y-%m-%d') as time,
+        broken_time as brokenDuration,
+        total_degradation_time as degradationDuration
+        FROM stat_link_day stat
+        INNER JOIN sys_link link ON stat.sys_link_id = link.id
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            stat.sys_link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="preNodeIp != null and preNodeIp != ''">
+            AND link.source_ip = INET_ATON(#{preNodeIp})
+        </if>
+        <if test="nodeIp != null and nodeIp != ''">
+            AND link.dest_ip = INET_ATON(#{nodeIp})
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND UNIX_TIMESTAMP(stat."day") >= UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND UNIX_TIMESTAMP(stat."day") <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        ORDER BY stat."day" ASC
+        <if test="pageNo != null and pageSize != null">
+            limit #{pageNo}, #{pageSize}
+        </if>
+    </select>-->
+
+    <!--优良率、可用率-->
+    <select id="getGoodUsablePointsHour" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="java.util.HashMap">
+        SELECT
+        to_char(to_timestamp(startTime),'YYYY-MM-DD HH24:MI:SS') as startTime ,
+        to_char(to_timestamp(endTime),'YYYY-MM-DD HH24:MI:SS') as endTime ,
+        dataType
+        FROM (
+        SELECT
+        CASE
+        <![CDATA[ WHEN start_ts < UNIX_TIMESTAMP(#{startTime}) THEN  UNIX_TIMESTAMP(#{startTime})  ]]>
+        ELSE start_ts
+        END as startTime,
+        CASE
+        <![CDATA[ WHEN last_active_ts > UNIX_TIMESTAMP(#{endTime}) THEN  UNIX_TIMESTAMP(#{endTime})  ]]>
+        ELSE last_active_ts
+        END as endTime,
+        1 as dataType
+        FROM log_lose_de_event event
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            event.link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND event.last_active_ts >= UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND event.start_ts < UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        UNION ALL
+        SELECT
+        CASE
+        <![CDATA[ WHEN start_ts < UNIX_TIMESTAMP(#{startTime}) THEN  UNIX_TIMESTAMP(#{startTime})  ]]>
+        ELSE start_ts
+        END as startTime,
+        CASE
+        <![CDATA[ WHEN last_active_ts > UNIX_TIMESTAMP(#{endTime}) THEN  UNIX_TIMESTAMP(#{endTime})  ]]>
+        ELSE last_active_ts
+        END as endTime,
+        2 as dataType
+        FROM log_broken_event event
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            event.link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND event.last_active_ts >= UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND event.start_ts < UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        UNION ALL
+        SELECT
+        CASE
+        <![CDATA[ WHEN start_ts < UNIX_TIMESTAMP(#{startTime}) THEN  UNIX_TIMESTAMP(#{startTime})  ]]>
+        ELSE start_ts
+        END as startTime,
+        CASE
+        <![CDATA[ WHEN last_active_ts > UNIX_TIMESTAMP(#{endTime}) THEN  UNIX_TIMESTAMP(#{endTime})  ]]>
+        ELSE last_active_ts
+        END as endTime,
+        1 as dataType
+        FROM log_degradation_event event
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            event.link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND event.last_active_ts >= UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND event.start_ts < UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        ) aa
+        order by startTime asc
+    </select>
+
+
+    <!--获取ip、name、port信息-->
+    <select id="getIpNamePort" resultType="com.wdkj.plugs.model.po.BizIpRPort">
+        SELECT
+          ip as ip,
+          port as port,
+          "name" as "name",
+          alias as alias
+        FROM biz_ip_r_port
+    </select>
+
+
+    <!--通过ip获取专线资料信息-->
+    <select id="getSpecialDataByNodeIp" parameterType="java.lang.String"
+            resultType="com.wdkj.plugs.model.po.SpecialData">
+        SELECT
+        special_A_ip AS "specialAip",
+        special_Z_ip as "specialZip",
+        dev_A_ip as "devAIp",
+        dev_Z_ip as "devZIp"
+        FROM special_data
+        <where>
+            delete_flag = 0
+            and (special_A_ip = #{nodeIp} or special_Z_ip = #{nodeIp})
+        </where>
+    </select>
+
+    <select id="getLinkInfoByIds" parameterType="java.util.List" resultType="com.wdkj.plugs.model.po.LinkInfo">
+        <!--SELECT
+        sl.data_source as "dataSource",
+        sl.biz_data_id as "bizDataId",
+        sl.org_id "orgId",
+        sd.dest_ip_name "destName",
+        sd.dest_port "destDevPort"
+        FROM sys_link sl
+        LEFT JOIN sys_dial_config sd on sl.biz_data_id = sd.id
+        <where>
+            <if test="linkIds != null and linkIds.size()>0">
+                sl.id IN
+                <foreach collection="linkIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY sl.last_report_ts DESC
+        LIMIT 1-->
+        SELECT
+        sl.data_source as "dataSource",
+        sl.biz_data_id as "bizDataId",
+        sl.org_id "orgId",
+        sd.dest_ip_name "destName",
+        sd.dest_port "destDevPort"
+        FROM engine_route sl
+        LEFT JOIN sys_dial_config sd on sl.biz_data_id = sd.id
+        <where>
+            <if test="linkIds != null and linkIds.size()>0">
+                sl.id IN
+                <foreach collection="linkIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY sl.report_time DESC
+        LIMIT 1
+    </select>
+
+    <select id="getSnmpTask" resultType="com.wdkj.plugs.model.po.SnmpTask">
+        SELECT
+        t.rate as rate,
+        t.rate_unit as "rateUnit"
+        FROM snmp_repeat r
+        LEFT JOIN snmp_task t ON r.dev_id = t.dev_id
+        <where>
+            <if test="repeatId != null">
+                and r.id = #{repeatId}
+            </if>
+            <if test="rateType != null">
+                and t.rate_type = #{rateType}
+            </if>
+            and t.status = 0
+            and r.delete_flag = 0
+        </where>
+    </select>
+
+    <select id="getDialConfig" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT
+        dial_interval as "dialInterval"
+        FROM sys_dial_config
+        <where>
+            <if test="dialId != null">
+                and id = #{dialId}
+            </if>
+        </where>
+    </select>
+
+    <select id="getPathType" resultType="com.wdkj.plugs.model.vo.VSysDialConfigVo">
+        SELECT
+        c.id as id ,
+        c.config_type as "configType",
+        c.route_path as "routePath"
+        FROM engine_route l
+        left join sys_dial_config c on l.biz_data_id = c.id and (l.data_source = 0 or l.data_source = 4)
+        <where>
+            <if test="linkId != null">
+                l.id = #{linkId}
+            </if>
+        </where>
+    </select>
+
+    <select id="getDevInfo" resultType="map">
+        select
+            dev.dev_name "devName",
+            INET_NTOA(inter.interface_ip) "interfaceIp",
+            inter.interface_name "interfaceName"
+        from
+            snmp_interface_info inter
+        left join
+            snmp_dev_info dev
+        on
+            inter.dev_ip = INET_ATON(dev.dev_ip) and inter.org_id = dev.org_id and dev.del_flag = 0
+        where
+            inter.interface_ip = INET_ATON(#{nodeIp})
+        and
+            inter.dev_ip = #{devIp}
+        and
+            inter.org_id = #{orgId}
+        limit 1
+    </select>
+
+    <select id="getDevInfo2" resultType="map">
+        select
+        d.device_name "devName",
+        sdp.if_ip "interfaceIp",
+        sdp.if_name "interfaceName"
+        from
+        device d
+        left join snmp_dev_port sdp on sdp.dev_id = d.id
+        where d.del_flag = 0
+        AND sdp.if_ip = #{nodeIp}
+        AND sdp.if_idx > 0
+        <if test="devIps != null and devIps.size() >0">
+            and d.device_ip in
+            <foreach collection="devIps" item="devIp" index="index" open="(" close=")" separator=",">
+                #{devIp}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() >0">
+            and d.org_id in
+            <foreach collection="orgIds" item="orgId" index="index" open="(" close=")" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+        order by d.id DESC
+        limit 1
+    </select>
+    <select id="getDevInfo3" resultType="map">
+        select
+        d.device_name "devName",
+        sdp.if_ip "interfaceIp",
+        sdp.if_name "interfaceName"
+        from
+        device d
+        left join snmp_dev_port sdp on sdp.dev_id = d.id
+        where d.del_flag = 0
+        AND sdp.id = #{interfaceId}
+        and d.id = #{devId}
+        <if test="orgIds != null and orgIds.size() >0">
+            and d.org_id in
+            <foreach collection="orgIds" item="orgId" index="index" open="(" close=")" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+        order by d.id DESC
+        limit 1
+    </select>
+
+    <select id="getLinkInfoByIp" resultType="com.wdkj.plugs.model.po.LinkInfo">
+        select
+            dest_ip_name "destName",
+            dest_port "destDevPort"
+        from
+            sys_dial_config
+        where dest_ip = #{ip}
+        and
+            id in (
+                select
+                    parent_Id
+                from
+                    sys_dial_config
+                where
+                    sys_link_id = #{linkId}
+                )
+        limit 1
+    </select>
+    <select id="getDeviceName" resultType="java.lang.String">
+        SELECT
+            manager.device_name
+        FROM
+            interface_manager manager
+                LEFT JOIN
+            sys_gether gether
+            ON
+                instr( manager.probe_id,gether.code )
+        WHERE
+            gether.ip = #{sourceIp}
+          AND gether.type = 1
+          AND manager.del_flag = 0
+          AND manager.interface_ip = #{ip}
+          AND manager.status = '1'
+            limit 1;
+    </select>
+
+    <select id="getDevName" resultType="java.lang.String">
+        select
+            dev_name
+        from
+            snmp_dev_info
+        where
+            dev_ip = #{ip}
+        and
+            del_flag = 0
+            limit 1
+    </select>
+
+    <select id="getDevNameAndPort" resultType="map">
+        select
+            dev_name "devName",
+            dev_port "devPort",
+            peer_name "peerName",
+            peer_port "peerPort"
+        from
+            snmp_repeat
+        where
+            delete_flag = 0
+        and
+            dev_ip = #{devIp}
+        and
+            src_ip = #{srcIp}
+        and
+            dest_ip = #{destIp}
+        limit 1
+    </select>
+
+    <select id="getRunTime" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VRunTime">
+        select
+        <choose>
+            <when test="queryType != null and queryType == 1">
+                <![CDATA[ date_format(CONCAT(day,if(hour<10,CONCAT('0',hour),hour),'0000'), '%Y-%m-%d %H:%i:%s') ]]> as
+                dataTime,
+            </when>
+            <otherwise>
+                date_format(day, '%Y-%m-%d') as dataTime,
+            </otherwise>
+        </choose>
+        concat(sum(run_time),'') as runTime
+        from stat_link_hour_run_time sr
+        where 1 =1
+        <if test="trendQuery.linkIds != null and trendQuery.linkIds.size() >0">
+            and sr.link_id in
+            <foreach collection="trendQuery.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        group by datatime
+        having
+        <choose>
+            <when test="queryType != null and queryType == 1">
+                <![CDATA[ datatime >= date_format(#{trendQuery.startTime},'%Y-%m-%d %H:00:00')  ]]>
+                and  <![CDATA[ datatime <= date_format(#{trendQuery.endTime},'%Y-%m-%d %H:00:00') ]]>
+            </when>
+            <otherwise>
+                <![CDATA[ datatime >= date_format(#{trendQuery.startTime},'%Y-%m-%d') ]]>
+                and  <![CDATA[ datatime <= date_format(#{trendQuery.endTime},'%Y-%m-%d') ]]>
+            </otherwise>
+        </choose>
+    </select>
+    <select id="getGoodUsablePointsHourByKelai" resultType="java.util.Map">
+        SELECT
+        to_char(to_timestamp(startTime),'YYYY-MM-DD HH24:MI:SS') as startTime,
+        to_char(to_timestamp(endTime),'YYYY-MM-DD HH24:MI:SS') as endTime,
+
+        dataType
+        FROM (
+        SELECT
+        CASE
+        <![CDATA[ WHEN start_ts < UNIX_TIMESTAMP(#{startTime}) THEN  UNIX_TIMESTAMP(#{startTime})  ]]>
+        ELSE start_ts
+        END as startTime,
+        CASE
+        <![CDATA[ WHEN last_active_ts > UNIX_TIMESTAMP(#{endTime}) THEN  UNIX_TIMESTAMP(#{endTime})  ]]>
+        ELSE last_active_ts
+        END as endTime,
+        1 as dataType
+        FROM log_lose_de_event event
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            event.link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND event.last_active_ts > UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND event.start_ts <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        UNION ALL
+        SELECT
+        CASE
+        <![CDATA[ WHEN start_ts < UNIX_TIMESTAMP(#{startTime}) THEN  UNIX_TIMESTAMP(#{startTime})  ]]>
+        ELSE start_ts
+        END as startTime,
+        CASE
+        <![CDATA[ WHEN last_active_ts > UNIX_TIMESTAMP(#{endTime}) THEN  UNIX_TIMESTAMP(#{endTime})  ]]>
+        ELSE last_active_ts
+        END as endTime,
+        2 as dataType
+        FROM log_broken_event event
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            event.link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND event.last_active_ts > UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND event.start_ts <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        UNION ALL
+        SELECT
+        CASE
+        <![CDATA[ WHEN start_ts < UNIX_TIMESTAMP(#{startTime}) THEN  UNIX_TIMESTAMP(#{startTime})  ]]>
+        ELSE start_ts
+        END as startTime,
+        CASE
+        <![CDATA[ WHEN last_active_ts > UNIX_TIMESTAMP(#{endTime}) THEN  UNIX_TIMESTAMP(#{endTime})  ]]>
+        ELSE last_active_ts
+        END as endTime,
+        1 as dataType
+        FROM log_degradation_event event
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            event.link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND event.last_active_ts > UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND event.start_ts <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        ) aa
+        order by startTime asc
+    </select>
+
+    <select id="getSysDialConfigGetherCode" resultType="java.lang.String">
+        select
+        gether_code
+        from
+        sys_dial_config
+        where is_paisheng = 0
+        and id = (
+        select
+        parent_Id
+        from
+        sys_dial_config
+        where
+        sys_link_id = #{linkId}
+        )
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        ORDER BY create_time DESC
+        limit 1
+    </select>
+
+
+    <select id="getDeviceName2" resultType="map">
+        SELECT
+        device_name as "deviceName" ,
+        device_ip as "deviceIp",
+        interface_name as "interfaceName",
+        interface_ip as "interfaceIp"
+        from interface_manager
+        WHERE probe_id = ${getherCode}
+        AND del_flag = 0
+        AND (device_ip = #{ip} OR interface_ip = #{ip})
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        ORDER BY create_time DESC
+        LIMIT 1;
+    </select>
+
+
+    <select id="findEngineRouteByLinkIds" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        SELECT
+        id as "id" ,
+        biz_data_id as "bizDataId",
+        data_source as "dataSource",
+        probe_id as "probeId",
+        route_path_layer as "routePathLayer",
+        source_ip as "sourceIp",
+        dest_ip as "destIp"
+        from engine_route
+        WHERE
+        <if test="routeIds != null and routeIds.size()>0">
+            id IN
+            <foreach collection="routeIds" open="(" close=")" separator="," item="routeId" index="index">
+                #{routeId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getDialConfigMaxDialIntervalByIds" resultType="Integer">
+        SELECT
+        max(dial_interval) as dialInterval
+        FROM sys_dial_config
+        <where>
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+  <select id="getRepeatDialIntervalToRping" resultType="Integer">
+      SELECT	rt.dial_interval  dialInterval
+      FROM	rping_task rt
+      INNER JOIN  snmp_repeat sr ON rt.task_id = sr.rping_id
+      WHERE  sr.delete_flag = 0 and rt.task_state > 0
+    <if test="bizDataIds != null and bizDataIds.size()>0">
+        and sr.id IN
+        <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+            #{item}
+        </foreach>
+    </if>
+  </select>
+
+    <select id="getRepeatDialInterval" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate dialInterval,
+        st.rate_unit dialIntervalUnit
+        FROM snmp_repeat sr
+        LEFT JOIN snmp_dev_info sdi ON sr.dev_id = sdi.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        <where>
+            st."status" = 0
+            AND st.rate_type = #{rateType}
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and sr.id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getSysDialConfigFlowInterval" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate "dialInterval",
+        st.rate_unit "dialIntervalUnit",
+        sdi.dev_id "devId",
+        p.id as "postId",
+        sdi.create_time snmpDevInfoCreateTime
+        FROM sys_dial_config sr
+        left join sys_gether sg on sr.gether_code = sg.code
+        LEFT JOIN snmp_dev_info sdi ON sg.id = any(string_to_array(sdi.probe_id, ','))
+        left join snmp_task st on sdi.id = st.dev_id
+        left join snmp_dev_port p on sdi.dev_id = p.dev_id
+        where
+        p.if_idx > 0
+        AND st.rate_type = #{rateType}
+        <if test="bizDataIds != null and bizDataIds.size()>0">
+            and sr.id IN
+            <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                #{item}
+            </foreach>
+        </if>
+        and (
+        p.show_if_ip LIKE CONCAT(#{nodeIp},';%')
+        OR p.show_if_ip LIKE CONCAT('%;',#{nodeIp},';%')
+        OR p.show_if_ip LIKE CONCAT('%;',#{nodeIp})
+        OR p.show_if_ip = #{nodeIp}
+        )
+        order by p.id asc
+        limit 1
+    </select>
+
+    <select id="getDialTaskFlowIntervalByProbeIds" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate "dialInterval",
+        st.rate_unit "dialIntervalUnit",
+        sdi.dev_id "devId"
+        FROM snmp_dev_info sdi
+        INNER join snmp_task st on sdi.id = st.dev_id
+        where
+        st.rate_type = #{rateType}
+        <if test="probeIds != null and probeIds.size()>0">
+            and
+            <foreach collection="probeIds" open="(" close=")" separator="or" item="probeId" index="index">
+                #{probeId} = any(string_to_array(sdi.probe_id, ','))
+            </foreach>
+        </if>
+        limit 1
+    </select>
+
+    <select id="getMinInterfaceIdByDevId" resultType="Integer">
+        select
+            min(p.id)
+        from snmp_dev_port p
+        where
+          p.if_idx > 0
+          and p.dev_id = #{devId}
+          and (
+            p.show_if_ip LIKE CONCAT(#{nodeIp},';%')
+            OR p.show_if_ip LIKE CONCAT('%;',#{nodeIp},';%')
+            OR p.show_if_ip LIKE CONCAT('%;',#{nodeIp})
+            OR p.show_if_ip = #{nodeIp}
+            )
+    </select>
+
+    <select id="getRepeatMaxDialIntervalByIds" resultType="Integer">
+        SELECT
+        max(st.rate) dialInterval
+        FROM snmp_repeat sr
+        LEFT JOIN snmp_dev_info sdi ON sr.dev_id = sdi.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        <where>
+            st."status" = 0
+            AND st.rate_type != 3
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and sr.id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getRouteBeanById" resultType="Integer">
+        SELECT
+        org_id
+        from engine_route
+        WHERE id=#{routeId}
+
+    </select>
+
+    <select id="getRouteIdsByTaskId" resultType="java.lang.Integer">
+        SELECT id FROM engine_route
+        WHERE biz_data_id = #{taskId}
+        and data_source = #{dataSource}
+    </select>
+    <select id="getSnmpRepeatDevIdOrInterfaceId" resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+        sr.id,
+        sr.org_id as "orgId",
+        sr.src_ip as "srcIp",
+        sr.dev_id as "devId",
+        sr.snmp_task_code as "snmpTaskCode"
+        FROM
+        snmp_repeat sr
+        where
+        sr.id = #{snmpRepeatId}
+    </select>
+
+    <select id="getSnmpDevPort" resultType="com.wdkj.plugs.model.po.device.DevPort">
+        SELECT id,dev_id as "devId",show_if_ip as "showIfIp" from snmp_dev_port
+        WHERE if_idx > 0
+        <if test="devId != null">
+            and dev_id = ${devId}
+        </if>
+        and (
+        show_if_ip LIKE CONCAT(#{nodeIp},';%')
+        OR show_if_ip LIKE CONCAT('%;',#{nodeIp},';%')
+        OR show_if_ip LIKE CONCAT('%;',#{nodeIp})
+        OR show_if_ip = #{nodeIp}
+        )
+        order by id asc
+        limit 1
+    </select>
+
+
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SysDialConfig">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="source_ip" property="sourceIp" jdbcType="VARCHAR"/>
+        <result column="source_port" property="sourcePort" jdbcType="INTEGER"/>
+        <result column="link_id" property="linkId" jdbcType="INTEGER"/>
+        <result column="dest_ip" property="destIp" jdbcType="VARCHAR"/>
+        <result column="dest_port" property="destPort" jdbcType="INTEGER"/>
+        <result column="config_type" property="configType" jdbcType="TINYINT"/>
+        <result column="is_paisheng" property="isPaisheng" jdbcType="CHAR"/>
+        <result column="parent_Id" property="parentId" jdbcType="INTEGER"/>
+        <result column="org_id" property="orgId" jdbcType="INTEGER"/>
+        <result column="link_type_id" property="linkTypeId" jdbcType="INTEGER"/>
+        <result column="dial_interval" property="dialInterval" jdbcType="INTEGER"/>
+        <result column="de_thr_value" property="deThrValue" jdbcType="INTEGER"/>
+        <result column="de_level" property="deLevel" jdbcType="INTEGER"/>
+        <result column="re_de_thr_value" property="reDeThrValue" jdbcType="INTEGER"/>
+        <result column="start_state" property="startState" jdbcType="INTEGER"/>
+        <result column="h_flag" property="hFlag" jdbcType="INTEGER"/>
+        <result column="be_level" property="beLevel" jdbcType="INTEGER"/>
+        <result column="be_thr_value" property="beThrValue" jdbcType="INTEGER"/>
+        <result column="re_be_thr_value" property="reBeThrValue" jdbcType="INTEGER"/>
+        <result column="traverse_times" property="traverseTimes" jdbcType="INTEGER"/>
+        <result column="alarm_for_type" property="alarmForType" jdbcType="INTEGER"/>
+        <result column="update_ts" property="updateTs" jdbcType="TIMESTAMP"/>
+        <result column="route_path" property="routePath" jdbcType="VARCHAR"/>
+        <result column="dest_ip_type" property="destIpType" jdbcType="TINYINT"/>
+        <result column="sys_link_id" property="sysLinkId" jdbcType="INTEGER"/>
+        <result column="task_num" property="taskNum" jdbcType="VARCHAR"/>
+        <result column="isSpecial" property="isSpecial" jdbcType="INTEGER"/>
+        <result column="dest_ip_name" property="destIpName" jdbcType="VARCHAR"/>
+        <result column="pause_ts" property="pauseTs" jdbcType="INTEGER"/>
+        <result column="task_type" property="taskType" jdbcType="INTEGER"/>
+        <result column="creator_id" property="creatorId" jdbcType="INTEGER"/>
+        <result column="maintain_level" property="maintainLevel" jdbcType="INTEGER"/>
+        <result column="gether_code" property="getherCode" jdbcType="VARCHAR"/>
+        <result column="dest_type" property="destType" jdbcType="INTEGER"/>
+        <result column="interrupt_state" property="interruptState" jdbcType="INTEGER"/>
+        <result column="dynamic_ip" property="dynamicIp" jdbcType="INTEGER"/>
+        <result column="dest_mac" property="destMac"/>
+        <result column="packet_num" property="packetNum"/>
+        <result column="packet_size" property="packetSize"/>
+        <result column="delay_threshold" property="delayThreshold"/>
+        <result column="show_source_ip" property="showSourceIp"/>
+        <result column="show_dest_ip" property="showDestIp"/>
+    </resultMap>
+    <resultMap id="engineRouteMap" type="com.wdkj.plugs.model.po.EngineRoute">
+
+        <result column="id" property="id"/>
+
+        <result column="route_path" property="routePath"/>
+
+        <result column="origin_path" property="originPath"/>
+
+        <result column="five_tuple" property="fiveTuple"/>
+
+        <result column="trace_type" property="traceType"/>
+
+        <result column="unblocked" property="unblocked"/>
+
+        <result column="reached" property="reached"/>
+
+        <result column="dev_ip" property="devIp"/>
+
+        <result column="source_ip" property="sourceIp"/>
+
+        <result column="dest_ip" property="destIp"/>
+
+        <result column="biz_data_id" property="bizDataId"/>
+
+        <result column="type" property="type"/>
+
+        <result column="server_id" property="serverId"/>
+
+        <result column="org_id" property="orgId"/>
+
+        <result column="group_id" property="groupId"/>
+
+        <result column="operator_id" property="operatorId"/>
+
+        <result column="status" property="status"/>
+
+        <result column="probe_id" property="probeId"/>
+
+        <result column="probe_ip" property="probeIp"/>
+
+        <result column="data_source" property="dataSource"/>
+
+        <result column="create_time" property="createTime"/>
+
+        <result column="report_time" property="reportTime"/>
+
+        <result column="display_id" property="displayId"/>
+
+        <result column="show_dev_ip" property="showDevIp"/>
+        <result column="show_source_ip" property="showSourceIp"/>
+        <result column="show_dest_ip" property="showDestIp"/>
+        <result column="show_probe_ip" property="showProbeIp"/>
+
+    </resultMap>
+
+
+    <select id="getEngineRoutes" resultMap="engineRouteMap">
+        select * from v_dia_engine_route_active_time where "biz_data_id" = #{sysDialConfigQuery.taskId} and "data_source" = 0
+        <if test="sysDialConfigQuery.startTime != null and sysDialConfigQuery.startTime != ''">
+            and report_time >= #{sysDialConfigQuery.startTime}
+        </if>
+        <if test="sysDialConfigQuery.endTime != null and sysDialConfigQuery.endTime != ''">
+            and #{sysDialConfigQuery.endTime} >= report_time
+        </if>
+        <if test="sysDialConfigQuery.routeStatus != null ">
+            and status = #{sysDialConfigQuery.routeStatus}
+        </if>
+        order by report_time desc
+    </select>
+
+
+    <!--根据查询条件查询列表-->
+    <select id="selectBySelective" resultMap="BaseResultMap">
+        SELECT
+        sdc.*
+        FROM sys_dial_config sdc
+        <where>
+            <if test="sysDialConfigQuery.orgId != null">
+                AND sdc.org_id = #{sysDialConfigQuery.orgId}
+            </if>
+            <if test="sysDialConfigQuery.parentId != null">
+                AND sdc.parent_Id = #{sysDialConfigQuery.parentId}
+            </if>
+            <if test="sysDialConfigQuery.sourceIp != null">
+                AND sdc.source_ip = #{sysDialConfigQuery.sourceIp}
+            </if>
+            <if test="sysDialConfigQuery.destIp != null">
+                AND sdc.dest_ip = #{sysDialConfigQuery.destIp}
+            </if>
+            <if test="sysDialConfigQuery.sourcePort != null">
+                AND sdc.source_port = #{sysDialConfigQuery.sourcePort}
+            </if>
+            <if test="sysDialConfigQuery.destPort != null">
+                AND sdc.dest_port = #{sysDialConfigQuery.destPort}
+            </if>
+            <if test="sysDialConfigQuery.configType != null">
+                AND sdc.config_type = #{sysDialConfigQuery.configType}
+            </if>
+            <if test="sysDialConfigQuery.destMac != null">
+                AND sdc.dest_mac = #{sysDialConfigQuery.destMac}
+            </if>
+            <if test="sysDialConfigQuery.configType!=null and sysDialConfigQuery.configType==3">
+                <if test="sysDialConfigQuery.routePath != null">
+                    AND sdc.route_path LIKE concat('%-',#{sysDialConfigQuery.routePath},'-%-%-%-%')
+                </if>
+            </if>
+
+            <if test="sysDialConfigQuery.isPaisheng != null and sysDialConfigQuery.isPaisheng !=''">
+                AND sdc.is_paisheng = #{sysDialConfigQuery.isPaisheng}
+            </if>
+        </where>
+        limit 1
+    </select>
+    <select id="getGetherBySourceIp" resultType="com.wdkj.plugs.model.po.SysGether">
+        SELECT
+        *
+        FROM sys_gether
+        where ip = #{sourceIp}
+        limit 1
+    </select>
+    <select id="getTaskByDestIp" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT
+        *
+        FROM sys_dial_config sdc
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng != 1
+            and sdc.config_type = #{configType}
+            <if test="sourceIp != null">
+                AND sdc.source_ip = #{sourceIp}
+            </if>
+            <if test="destIp != null">
+                AND sdc.dest_ip = #{destIp}
+            </if>
+
+        </where>
+        limit 1
+    </select>
+
+    <!-- snmp_task：rate_unit：2 分钟 ，3 小时 4 天 ， rate 具体的频率数据-->
+    <select id="getFlowDialIntervalByDevId" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate dialInterval,
+        st.rate_unit dialIntervalUnit
+        FROM device sr
+        LEFT JOIN snmp_dev_info sdi ON sr.id = sdi.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        <where>
+            st."status" = 0
+            AND st.rate_type = #{rateType}
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and sr.id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <resultMap id="BaseSpecialMatchFlowResultMap" type="com.wdkj.plugs.model.po.SpecialMatchFlow">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="special_id" jdbcType="INTEGER" property="specialId"/>
+        <result column="dev_ip" jdbcType="VARCHAR" property="devIp"/>
+        <result column="dev_id" jdbcType="INTEGER" property="devId"/>
+        <result column="interface_ip" jdbcType="VARCHAR" property="interfaceIp"/>
+        <result column="interface_id" jdbcType="INTEGER" property="interfaceId"/>
+        <result column="matching_type" jdbcType="INTEGER" property="matchingType"/>
+        <result column="inter_org_id" jdbcType="INTEGER" property="interOrgId"/>
+    </resultMap>
+
+
+    <select id="querySpecialMatchFlow" resultMap="BaseSpecialMatchFlowResultMap">
+        select
+        id,special_id,dev_ip,interface_ip,interface_id,matching_type,inter_org_id,dev_id
+        from special_match_flow
+        where special_id = #{specialId}
+        limit 1
+    </select>
+
+
+
+    <resultMap id="BaseSpecialResultMap" type="com.wdkj.plugs.model.po.SpecialData">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="special_num" jdbcType="VARCHAR" property="specialNum"/>
+        <result column="special_A_ip" jdbcType="VARCHAR" property="specialAIp"/>
+        <result column="special_Z_ip" jdbcType="VARCHAR" property="specialZIp"/>
+        <result column="special_ip" jdbcType="VARCHAR" property="specialIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="operator" jdbcType="INTEGER" property="operator"/>
+        <result column="equipment_relat" jdbcType="CHAR" property="equipmentRelat"/>
+        <result column="special_type" jdbcType="INTEGER" property="specialType"/>
+        <result column="reserve_special_num" jdbcType="VARCHAR" property="reserveSpecialNum"/>
+        <result column="display_id" jdbcType="VARCHAR" property="displayId"/>
+        <result column="dial_config_id" jdbcType="INTEGER" property="dialConfigId"/>
+        <result column="snmp_repeat_code" jdbcType="VARCHAR" property="snmpRepeatCode"/>
+        <result column="snmp_repeat_id" jdbcType="INTEGER" property="snmpRepeatId"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="delete_flag" jdbcType="INTEGER" property="deleteFlag"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="event_status_snmp" jdbcType="TINYINT" property="eventStatusSnmp"/>
+        <result column="event_status_probe" jdbcType="TINYINT" property="eventStatusProbe"/>
+        <result column="dev_A_ip" jdbcType="VARCHAR" property="devAIp"/>
+        <result column="dev_Z_ip" jdbcType="VARCHAR" property="devZIp"/>
+        <result column="upstream_bandwidth" jdbcType="VARCHAR" property="upstreamBandwidth"/>
+        <result column="downstream_bandwidth" jdbcType="VARCHAR" property="downstreamBandwidth"/>
+        <result column="remarks" jdbcType="VARCHAR" property="remarks"/>
+        <result column="special_num2" jdbcType="VARCHAR" property="specialNum2"/>
+        <result column="a_province" jdbcType="VARCHAR" property="provinceA"/>
+        <result column="a_city" jdbcType="VARCHAR" property="cityA"/>
+        <result column="a_area" jdbcType="VARCHAR" property="areaA"/>
+        <result column="a_long_lat_value" jdbcType="VARCHAR" property="aLongLatValue"/>
+        <result column="z_province" jdbcType="VARCHAR" property="provinceZ"/>
+        <result column="z_city" jdbcType="VARCHAR" property="cityZ"/>
+        <result column="z_area" jdbcType="VARCHAR" property="areaZ"/>
+        <result column="z_long_lat_value" jdbcType="VARCHAR" property="zLongLatValue"/>
+        <result column="org_name" jdbcType="VARCHAR" property="orgName"/>
+        <result column="state" jdbcType="INTEGER" property="state"/>
+        <result column="runState" jdbcType="INTEGER" property="runState"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="show_special_a_ip" jdbcType="VARCHAR" property="showSpecialAIp"/>
+        <result column="show_special_z_ip" jdbcType="VARCHAR" property="showSpecialZIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="show_dev_a_ip" jdbcType="VARCHAR" property="showDevAIp"/>
+        <result column="show_dev_z_ip" jdbcType="VARCHAR" property="showDevZIp"/>
+        <result column="qos" jdbcType="VARCHAR" property="qos"/>
+        <result column="circuit_type" jdbcType="VARCHAR" property="circuitType"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+    id, name, org_id, special_num, special_A_ip, special_Z_ip, operator, equipment_relat,
+    special_type, reserve_special_num, display_id, delete_flag, create_time, update_time,
+    event_status_snmp, event_status_probe, dev_A_ip, dev_Z_ip, upstream_bandwidth, downstream_bandwidth,
+    snmp_repeat_code,snmp_repeat_id,remarks, special_num2,special_ip,
+    show_special_a_ip,show_special_z_ip,show_special_ip,show_dev_a_ip,show_dev_z_ip,dial_config_id
+  </sql>
+    <select id="querySpecialDataById" parameterType="java.lang.Integer" resultMap="BaseSpecialResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from special_data
+        where delete_flag = 0 and id = #{id}
+    </select>
+    <select id="querySnmpDevPortBandwidth" resultType="com.wdkj.plugs.model.po.SnmpDevPortBandwidth">
+        SELECT
+            p.bandwidth,
+            type
+            from snmp_dev_port p
+            WHERE id = #{id}  limit 1
+    </select>
+
+    <select id="getPathDedicatedLineMatchRules" resultType="java.lang.String">
+        SELECT "value" from sys_data_table WHERE key = 'pathDedicatedLineMatchRules' and status = 1 order by id desc limit 1
+    </select>
+
+
+    <select id="getSpecialDataList" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select id ,
+        special_z_ip as "specialZIp",
+        special_a_ip as "specialAIp"
+        from special_data
+        where delete_flag = 0
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <select id="findSpacialData" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select id,dial_config_id as "dialConfigId" ,snmp_repeat_id as "snmpRepeatId" ,upstream_bandwidth as "upstreamBandwidth" ,downstream_bandwidth as "downstreamBandwidth" FROM special_data where delete_flag = 0 and id = #{specialId} limit 1
+    </select>
+
+    <select id="queryMatchFlow" resultType="com.wdkj.plugs.model.po.snmp.SnmpRepeatMatchFlowPO">
+        select id, snmp_repeat_id as "snmpRepeatId", matching_type as "matchingType", dev_id as "devId", interface_id  as "interfaceId"
+        from snmp_repeat_match_flow
+        where snmp_repeat_id = #{snmpRepeatId}
+        limit 1
+    </select>
+
+    <!-- snmp_task：rate_unit：2 分钟 ，3 小时 4 天 ， rate 具体的频率数据-->
+    <select id="queryDeviceRate" resultType="com.wdkj.plugs.model.vo.RateVo">
+        SELECT rate_unit rateUnit,rate FROM snmp_task WHERE rate_type = #{rateType} and dev_id = (SELECT id FROM snmp_dev_info where dev_id = #{devId}) ;
+    </select>
+
+    <select id="getDevInfoCreateTime" resultType="java.util.Date">
+        select create_time from snmp_dev_info where task_code = #{taskCode}
+    </select>
+</mapper>

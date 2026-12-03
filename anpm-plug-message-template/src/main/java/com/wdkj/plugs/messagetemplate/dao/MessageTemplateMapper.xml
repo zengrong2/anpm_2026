@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.messagetemplate.dao.MessageTemplateMapper">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.MessageTemplatePo">
+        <!--@mbg.generated-->
+        <!--@Table message_template-->
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="content" jdbcType="VARCHAR" property="content"/>
+        <result column="message_type" jdbcType="INTEGER" property="messageType"/>
+        <result column="alarm_type" jdbcType="INTEGER" property="alarmType"/>
+        <result column="template_type" jdbcType="INTEGER" property="templateType"/>
+        <result column="sender" jdbcType="VARCHAR" property="sender"/>
+        <result column="remark" jdbcType="VARCHAR" property="remark"/>
+        <result column="is_builtin" jdbcType="INTEGER" property="isBuiltin" />
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="creator_id" jdbcType="INTEGER" property="creatorId"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_id" jdbcType="INTEGER" property="updateId"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="org_name" jdbcType="VARCHAR" property="orgName"/>
+    </resultMap>
+    <resultMap id="BaseResultMapVO" type="com.wdkj.plugs.model.vo.MessageTemplateVO">
+        <!--@mbg.generated-->
+        <!--@Table message_template-->
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="content" jdbcType="VARCHAR" property="content"/>
+        <result column="message_type" jdbcType="INTEGER" property="messageType"/>
+        <result column="alarm_type" jdbcType="INTEGER" property="alarmType"/>
+        <result column="template_type" jdbcType="INTEGER" property="templateType"/>
+        <result column="sender" jdbcType="VARCHAR" property="sender"/>
+        <result column="remark" jdbcType="VARCHAR" property="remark"/>
+        <result column="is_builtin" jdbcType="INTEGER" property="isBuiltin" />
+        <result column="org_name" jdbcType="VARCHAR" property="orgName"/>
+        <result column="fn_key" jdbcType="VARCHAR" property="fnKey"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id, "name", title, org_id, content, message_type, alarm_type, template_type, remark, sender, "status",
+        creator_id, create_time, update_id, update_time
+    </sql>
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select msg.id,
+               msg.name,
+               msg.title,
+               msg.org_id,
+               msg.content,
+               msg.message_type,
+               msg.alarm_type,
+               msg.template_type,
+               msg.sender,
+               msg.remark,
+               msg.status,
+               msg.is_builtin,
+               msg.creator_id,
+               msg.create_time,
+               msg.update_id,
+               msg.update_time,
+               org.org_name
+        from message_template msg
+                     left join sys_org org on msg.org_id = org.id
+        where msg.id = #{id,jdbcType=INTEGER}
+          and msg.status = 0
+    </select>
+    <delete id="deleteByPrimaryKey" parameterType="list">
+        <!--@mbg.generated-->
+        delete
+        from message_template
+                where id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+        and status = 0
+    </delete>
+    <insert id="insert" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.MessageTemplatePo" useGeneratedKeys="true">
+        <!--@mbg.generated-->
+        insert into message_template ("name", title, org_id, content,
+                                      message_type, alarm_type, template_type,
+                                      sender, remark, status,creator_id,
+                                      create_time, update_id, update_time,language_type)
+        values (#{name,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR}, #{orgId,jdbcType=INTEGER},
+                #{content,jdbcType=VARCHAR}, #{messageType,jdbcType=TINYINT}, #{alarmType,jdbcType=TINYINT},
+                #{templateType,jdbcType=TINYINT}, #{sender,jdbcType=VARCHAR}, #{remark,jdbcType=VARCHAR}, #{status,jdbcType=TINYINT},
+                #{creatorId,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP}, #{updateId,jdbcType=INTEGER},
+                #{updateTime,jdbcType=TIMESTAMP},#{languageType,jdbcType=TINYINT})
+    </insert>
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.MessageTemplatePo">
+        <!--@mbg.generated-->
+        update message_template
+        set "name"        = #{name,jdbcType=VARCHAR},
+            title         = #{title,jdbcType=VARCHAR},
+            <if test="orgId != null">
+                org_id        = #{orgId,jdbcType=INTEGER},
+            </if>
+            content       = #{content,jdbcType=VARCHAR},
+            message_type  = #{messageType,jdbcType=TINYINT},
+            alarm_type    = #{alarmType,jdbcType=TINYINT},
+            template_type = #{templateType,jdbcType=TINYINT},
+            sender        = #{sender,jdbcType=VARCHAR},
+            remark        = #{remark,jdbcType=VARCHAR},
+            update_id     = #{updateId,jdbcType=INTEGER},
+            update_time   = #{updateTime,jdbcType=TIMESTAMP}
+        where id = #{id,jdbcType=INTEGER}
+        and status = 0
+    </update>
+
+    <select id="selectBySelective" parameterType="com.wdkj.plugs.model.bo.MessageTemplateQuery"
+            resultMap="BaseResultMapVO">
+        <!--@mbg.generated-->
+        select msg.id,
+               msg.name,
+               msg.title,
+               msg.org_id,
+               msg.content,
+               msg.message_type,
+               msg.alarm_type,
+               msg.template_type,
+               msg.sender,
+               msg.remark,
+               msg.is_builtin,
+               msg.fn_key,
+               org.org_name
+        from message_template msg
+                     left join sys_org org on msg.org_id = org.id
+                where msg.status = 0
+        <if test="messageTemplate.languageType != null">
+            and msg.language_type = #{messageTemplate.languageType, jdbcType=INTEGER}
+        </if>
+        <if test="messageTemplate.userId != null">
+            and msg.creator_id = #{messageTemplate.userId, jdbcType=INTEGER}
+        </if>
+        <if test="messageTemplate.alarmType != null">
+            and msg.alarm_type = #{messageTemplate.alarmType, jdbcType=TINYINT}
+        </if>
+        <if test="messageTemplate.templateType != null">
+            and msg.template_type = #{messageTemplate.templateType, jdbcType=TINYINT}
+        </if>
+        <if test="messageTemplate.messageType != null">
+            and msg.message_type = #{messageTemplate.messageType, jdbcType=TINYINT}
+        </if>
+        <!--<if test="messageTemplate.orgId != null">-->
+            <!--and msg.org_id = #{messageTemplate.orgId, jdbcType=TINYINT}-->
+        <!--</if>-->
+        <if test="messageTemplate.orgs != null and messageTemplate.orgs.size() > 0">
+            and msg.org_id in
+            <foreach collection="messageTemplate.orgs" item="orgId" index="index" open="(" close=")" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="messageTemplate.orgIds != null and messageTemplate.orgIds.size() > 0">
+            and msg.org_id in
+            <foreach collection="messageTemplate.orgIds" item="orgId" index="index" open="(" close=")" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="messageTemplate.keyword != null and messageTemplate.keyword != ''">
+            and (
+                msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%')
+                or msg.remark like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%')
+            )
+        </if>
+        order by create_time desc
+    </select>
+
+    <select id="selectVariables" resultType="com.wdkj.plugs.model.vo.MessageTemplateVarliableVO">
+        select id, code, "name" , fn_key as "fnKey"
+        from message_template_variable
+        where status = 1
+        <choose>
+            <when test="type == 1 or type ==2 or type ==3 or type ==4">
+                and type = 1
+            </when>
+            <otherwise>
+                and type = #{type}
+            </otherwise>
+        </choose>
+        order by sort
+    </select>
+
+
+
+    <select id="checkName" resultType="int">
+        select count(*)
+        from message_template
+        where status = 0
+        and org_id = #{messageTemplate.orgId}
+        and name = #{messageTemplate.name}
+        <if test="messageTemplate.id != null">
+            and id != #{messageTemplate.id}
+        </if>
+    </select>
+</mapper>

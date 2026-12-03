@@ -1,0 +1,888 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathrun.dao.mysql.ITrendDataDao">
+
+    <!--流量总点数-->
+    <!--<select id="getDataPointCount" parameterType="com.wdkj.plugs.model.bo.TrendRequestQuery"
+            resultType="java.lang.Long">
+        SELECT
+        COUNT(1)
+        FROM
+        <choose>
+            <when test="level == 0">
+                ${snmpFlowTableName}_day
+            </when>
+            <when test="level == 1">
+                ${snmpFlowTableName}_hour
+            </when>
+            <otherwise>
+                ${snmpFlowTableName}
+            </otherwise>
+        </choose>
+        flow
+        WHERE
+        1 = 1
+        and flow.flow_into >= 0
+        <choose>
+            <when test="isSnmp != null and isSnmp == true">
+                and flow.interface_ip = INET_ATON(#{preNodeIp})
+            </when>
+            <otherwise>
+                and flow.interface_ip = INET_ATON(#{nodeIp})
+            </otherwise>
+        </choose>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND flow.create_time >= UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND flow.create_time <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        <if test="devIp != null and devIp != ''">
+            <![CDATA[ AND flow.dev_ip = INET_ATON(#{devIp}) ]]>
+        </if>
+    </select>-->
+
+    <!--流量数据-->
+    <!--<select id="getDataPoints" parameterType="com.wdkj.plugs.model.bo.TrendRequestQuery"
+            resultType="com.wdkj.plugs.model.vo.VDataPointInfo">
+        SELECT
+        to_char(to_timestamp(create_time),'YYYY-MM-DD HH24:MI:SS') as key,
+        flow_into_speed as inData,
+        flow_out_speed as outData
+        FROM
+        <choose>
+            <when test="level == 0">
+                ${snmpFlowTableName}_day
+            </when>
+            <when test="level == 1">
+                ${snmpFlowTableName}_hour
+            </when>
+            <otherwise>
+                ${snmpFlowTableName}
+            </otherwise>
+        </choose>
+        flow
+        WHERE
+        1 = 1
+        and flow.flow_into >= 0
+        <choose>
+            <when test="isSnmp != null and isSnmp == true">
+                and flow.interface_ip = INET_ATON(#{preNodeIp})
+            </when>
+            <otherwise>
+                and flow.interface_ip = INET_ATON(#{nodeIp})
+            </otherwise>
+        </choose>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND flow.create_time >= UNIX_TIMESTAMP(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND flow.create_time <= UNIX_TIMESTAMP(#{endTime}) ]]>
+        </if>
+        <if test="devIp != null and devIp != ''">
+            <![CDATA[ AND flow.dev_ip = INET_ATON(#{devIp}) ]]>
+        </if>
+        ORDER BY flow.create_time ASC
+        <if test="start != null and length != null">
+            limit #{start}, #{length}
+        </if>
+    </select>-->
+
+    <!--获取ip、name、port信息-->
+    <!-- <select id="getIpNamePort" resultType="java.util.HashMap">
+         SELECT
+           dev_ip as ip,
+           (SELECT dev_name FROM snmp_repeat r2 WHERE r2.dev_ip = r1.dev_ip)as devName,
+           (SELECT dev_port FROM snmp_repeat r2 WHERE r2.dev_ip = r1.dev_ip)as devPort
+         FROM snmp_repeat r1
+         WHERE delete_flag = 0
+         GROUP BY dev_ip
+     </select>-->
+
+    <select id="getIpNamePort" resultType="java.util.HashMap">
+        SELECT
+          show_dev_ip as ip,
+          dev_name as devName,
+          dev_port as devPort
+        FROM snmp_repeat r1
+        WHERE delete_flag = 0
+        and dev_port is not null and dev_name is not null
+        GROUP BY show_dev_ip,dev_name,dev_port
+    </select>
+
+    <!--节点名称查询-->
+    <select id="getNodesName" resultType="java.util.HashMap">
+          SELECT ip, "name" FROM
+            (
+              SELECT special_z_ip AS ip, special_z_ip_name AS "name"
+              FROM special_data
+              WHERE delete_flag = 0
+            and special_z_ip_name is not null
+            <if test="ips != null and ips.size()>0">
+                and special_z_ip in
+                <foreach collection="ips" open="(" close=")" separator="," item="ip" index="index">
+                    #{ip}
+                </foreach>
+            </if>
+              group by special_z_ip,special_z_ip_name
+              UNION
+              SELECT dest_ip AS ip, dest_ip_name AS "name"
+              FROM sys_dial_config
+              WHERE dest_ip_name is not null
+            <if test="ips != null and ips.size()>0">
+                and dest_ip in
+                <foreach collection="ips" open="(" close=")" separator="," item="ip" index="index">
+                    #{ip}
+                </foreach>
+            </if>
+              group by dest_ip,dest_ip_name
+              UNION
+              SELECT src_ip as ip,src_name as "name"
+              FROM snmp_repeat
+              WHERE delete_flag = 0
+              and src_name is not null
+            <if test="ips != null and ips.size()>0">
+                and src_ip in
+                <foreach collection="ips" open="(" close=")" separator="," item="ip" index="index">
+                    #{ip}
+                </foreach>
+            </if>
+              group by src_ip,src_name
+              UNION
+              SELECT dest_ip as ip,dest_name as "name"
+              FROM snmp_repeat
+              WHERE delete_flag = 0
+              and dest_name is not null
+            <if test="ips != null and ips.size()>0">
+                and dest_ip in
+                <foreach collection="ips" open="(" close=")" separator="," item="ip" index="index">
+                    #{ip}
+                </foreach>
+            </if>
+              group by dest_ip,dest_name
+            ) cc
+--           group by ip
+    </select>
+
+    <!-- 获取链路信息 -->
+    <!--    <select id="getLinkById" resultType="com.wdkj.plugs.model.po.Link">-->
+    <!--  	SELECT SL.id,-->
+    <!--	SL.source_ip "sourceIp",-->
+    <!--	SL.dest_ip "destIp",-->
+    <!--	SL.last_manage_user_id "lastManageUserId",-->
+    <!--	SL.sys_client_and_linktype_id "sysClientAndLinktypeId",-->
+    <!--	SL.create_ts "createTs",-->
+    <!--	SL.last_report_ts "lastReportTs",-->
+    <!--	SL.last_update_ts "lastUpdateTs",-->
+    <!--	SL.route_path "routePath",-->
+    <!--	SL.org_id "orgId",-->
+    <!--	SL.trace_type "traceType",-->
+    <!--	SL.unblocked,-->
+    <!--    SL.untrust_nodes "untrustNodes"-->
+    <!--	FROM sys_link SL-->
+    <!--	WHERE SL.id = #{linkId}-->
+    <!--  </select>-->
+
+    <select id="getLinkById" resultType="com.wdkj.plugs.model.po.Link">
+        SELECT
+        SL.id,
+        SL.source_ip "sourceIp",
+        SL.dest_ip "destIp",
+        SL.show_source_ip "showSourceIp",
+        SL.show_dest_ip "showDestIp",
+        SL.create_time "createTs",
+        SL.report_time "lastReportTs",
+        SL.report_time "lastUpdateTs",
+        SL.route_path "routePath",
+        SL.route_path_layer "routePathLayer",
+        SL.org_id "orgId",
+        SL.trace_type "traceType",
+        SL.unblocked,
+        SL.reached as "reachead",
+        SL.biz_data_id "bizDataId",
+        SL.data_source "dataSource",
+        SL.untrust_nodes untrustNodes,
+        sdc.dest_type deviceType
+        FROM engine_route SL
+        left join sys_dial_config sdc on sdc.id = SL.biz_data_id
+        WHERE SL.id = #{linkId}
+    </select>
+
+    <!--判断是否中断-->
+    <select id="getBroken" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+      SELECT
+        ee.id,
+        ee.ip,
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.log_tracert_id "logTracertId"
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{linkId}
+        AND ee."type" = 1
+        AND ee."status" = 1
+        order by ee.id desc LIMIT 1
+  </select>
+
+
+    <!--判断是否中断-->
+    <select id="getEventByLinkId" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+      SELECT
+        ee.id,
+        ee.ip,
+        ee.type,
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.log_tracert_id "logTracertId"
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{linkId}
+        and data_source = 0
+        AND ee."type" in(1,2,3)
+        AND ee."status" = 1
+  </select>
+
+
+    <select id="getDegradationIp" resultType="string">
+        SELECT
+        ee.ip
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{linkId}
+        AND ee.type =  3
+        AND ee.status = 1
+        order by ee.id desc LIMIT 1
+    </select>
+
+    <select id="getLoseDeEventIp" resultType="string">
+        SELECT
+        ee.ip
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{linkId}
+        AND ee.type =  2
+        AND ee.status = 1
+        order by ee.id desc LIMIT 1
+    </select>
+
+
+    <select id="getLogEventRouteByEngineRouteId" resultType="com.wdkj.plugs.model.po.LogEventRoute">
+        SELECT
+        ler.id as id,
+        ler.trace_data as traceData
+        FROM log_event_route ler
+        left join engine_event ee on ler.id = ee.log_tracert_id
+        WHERE
+        ee.rel_id = #{engineRouteId}
+        AND ee.type in  (2,3)
+        AND ee.status = 1
+        order by ler.id desc LIMIT 1
+    </select>
+
+    <!--根据Zip获取列表-->
+    <select id="getSpecialDataListByZip" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select *
+        from special_data
+        where delete_flag = 0 and  special_z_ip = #{zip}
+    </select>
+    <select id="getSpecialDataListByAip" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select  *
+        from special_data
+        where delete_flag = 0 and special_A_ip = #{zip}
+    </select>
+
+
+    <select id="getSpecialDataList" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select id ,
+        special_z_ip as "specialZIp",
+        special_a_ip as "specialAIp",
+        operator
+        from special_data
+        where delete_flag = 0
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+    <select id="getLinkInfoByIds" parameterType="java.util.List" resultType="com.wdkj.plugs.model.po.LinkInfo">
+        SELECT
+        data_source as dataSource,
+        biz_data_id as bizDataId
+        FROM sys_link
+        <where>
+            <if test="linkIds != null and linkIds.size()>0">
+                id IN
+                <foreach collection="linkIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY last_report_ts DESC
+        LIMIT 1
+    </select>
+
+    <select id="getSnmpTask" resultType="com.wdkj.plugs.model.po.SnmpTask">
+        SELECT
+        t.rate as rate,
+        t.rate_unit as rateUnit
+        FROM snmp_repeat r
+        LEFT JOIN snmp_task t ON r.dev_id = t.dev_id
+        <where>
+            <if test="repeatId != null">
+                and r.id = #{repeatId}
+            </if>
+            <if test="rateType != null">
+                and t.rate_type = #{rateType}
+            </if>
+            and t.status = 0
+            and r.delete_flag = 0
+        </where>
+    </select>
+
+    <select id="getDeviceName" resultType="java.lang.String">
+        SELECT
+        manager.device_name
+        FROM
+        interface_manager manager
+        LEFT JOIN
+        sys_gether gether
+        ON
+        instr( manager.probe_id,gether.code )
+        WHERE
+        gether.ip = #{sourceIp}
+        AND manager.del_flag = 0
+        AND manager.status = '1'
+        AND gether.type = 1
+        AND manager.interface_ip = #{ip}
+        <if test="orgIds != null and orgIds.size()>0">
+            and manager.org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        limit 1;
+    </select>
+
+    <select id="getDeviceName2" resultType="map">
+        SELECT
+        device_name as "deviceName",
+        device_ip as "deviceIp"
+        from interface_manager
+        WHERE probe_id = #{getherCode}
+        AND del_flag = 0
+        AND device_ip = #{ip}
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        ORDER BY create_time DESC
+        LIMIT 1;
+    </select>
+
+
+    <select id="getDestName" resultType="java.lang.String">
+        select
+        dest_ip_name
+        from
+        sys_dial_config
+        where dest_ip = #{ip}
+        and is_paisheng = 0
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        ORDER BY create_time DESC
+        limit 1
+    </select>
+
+    <select id="getDevInfo" resultType="map">
+        select
+            dev.dev_name "devName",
+            inter.interface_ip "interfaceIp",
+            inter.interface_name "interfaceName"
+        from
+            snmp_interface_info inter
+        left join
+            snmp_dev_info dev on inter.dev_ip = dev.dev_ip and  dev.del_flag = 0
+        where
+            inter.interface_ip = #{nodeIp}
+        and
+            inter.dev_ip = #{devIp}
+        and
+            inter.org_id = #{orgId}
+        ORDER BY inter.id DESC
+        limit 1
+    </select>
+
+    <select id="getSpacialIp" resultType="java.lang.String">
+        select
+            special_ip
+        from
+            special_data
+        where
+            id = #{id}
+        and
+            delete_flag = 0
+    </select>
+
+
+    <select id="getDevName" resultType="java.lang.String">
+        select
+        dev_name
+        from
+        snmp_dev_info
+        where
+        dev_ip = #{ip}
+        and
+        del_flag = 0
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        limit 1
+    </select>
+
+    <!-- 获取路由故障事件信息 -->
+    <select id="getRouteEventLog" resultType="com.wdkj.plugs.model.po.LogEventRoute">
+        SELECT
+         id,
+         trace_data traceData
+        FROM log_event_route where id = #{logTracertId}
+
+         limit 1
+    </select>
+    <select id="getSysDialConfigGetherCode" resultType="java.lang.String">
+        select
+        gether_code
+        from
+        sys_dial_config
+        where is_paisheng = 0
+        and id = (
+        select
+        parent_Id
+        from
+        sys_dial_config
+        where
+        sys_link_id = #{linkId}
+        )
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        ORDER BY create_time DESC
+        limit 1
+    </select>
+
+    <select id="getInterfaceName" resultType="java.util.Map">
+        SELECT
+        interface_name as "interfaceName",
+        interface_ip as "interfaceIp"
+        from interface_manager
+        WHERE probe_id = #{getherCode}
+        AND del_flag = 0
+        AND interface_ip = #{ip}
+        <if test="orgIds != null and orgIds.size()>0">
+            and org_id IN
+            <foreach collection="orgIds" open="(" close=")" separator="," item="orgId" index="index">
+                #{orgId}
+            </foreach>
+        </if>
+        ORDER BY create_time DESC
+        LIMIT 1;
+
+    </select>
+
+    <select id="getEngineEventPOByrRouteId" resultType="com.wdkj.plugs.model.po.alarm.EngineEventPO">
+      SELECT
+        ee.ID,
+        ee.ip,
+        ee.extra_ip AS "extraFlag",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.log_tracert_id "logTracertId"
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{linkId}
+        AND TYPE = 1
+        order by id desc LIMIT 1
+  </select>
+
+    <select id="getDeviceByDevId" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        id,
+        voucher_id voucherId,
+        device_code deviceCode,
+        device_name deviceName,
+        device_ip deviceIp,
+        device_type deviceType,
+        factory,
+        device_model deviceModel,
+        org_id orgId
+        from device
+        where
+        del_flag = 0
+        and id =#{devId}
+
+    </select>
+
+
+    <select id="findDevicesByIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        id,
+        voucher_id voucherId,
+        device_code deviceCode,
+        device_name deviceName,
+        device_ip deviceIp,
+        device_type deviceType,
+        factory,
+        device_model deviceModel,
+        org_id orgId
+        from device
+        where
+        <if test="devIds != null and devIds.size() > 0">
+            id in
+            <foreach collection="devIds" item="devId" index="" open="(" separator="," close=")">
+                #{devId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getSnmpLinkCompletionDataById" resultType="com.wdkj.plugs.model.po.SnmpLinkCompletionData">
+        select
+        id,
+        task_id as "taskId",
+        create_ts as "createTs",
+        route_path as "routePath",
+        route_id as "routeId"
+        from snmp_link_completion_data
+        where route_id = #{routeId}
+        ORDER BY create_ts desc
+	    limit 1
+    </select>
+
+    <select id="findEngineRouteByLinkIds" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        SELECT
+        id as "id" ,
+        biz_data_id as "bizDataId",
+        data_source as "dataSource"
+        from engine_route
+        WHERE
+        <if test="routeIds != null and routeIds.size()>0">
+            id IN
+            <foreach collection="routeIds" open="(" close=")" separator="," item="routeId" index="index">
+                #{routeId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findEngineRouteBySpacialId" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        SELECT
+        id as "id" ,
+        biz_data_id as "bizDataId",
+        data_source as "dataSource"
+        from engine_route
+        WHERE biz_data_id = #{spacialId} and data_source = 5
+    </select>
+
+    <select id="getDialConfigMaxDialIntervalByIds" resultType="Integer">
+        SELECT
+        max(dial_interval) as dialInterval
+        FROM sys_dial_config
+        where id IN (
+        select dial_config_id FROM special_data
+        <where>
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        )
+    </select>
+
+    <select id="getDialConfigMaxDialIntervalByDialConfigIds" resultType="Integer">
+        SELECT
+        max(dial_interval) as dialInterval
+        FROM sys_dial_config
+        <where>
+            <if test="taskIds != null and taskIds.size()>0">
+                id IN
+                <foreach collection="taskIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <select id="getSpacialDialConfigIdBySpecialId" resultType="java.lang.Integer">
+        select dial_config_id FROM special_data where id = #{specialId}
+    </select>
+    <select id="findSpacialData" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select id,dial_config_id as "dialConfigId" ,snmp_repeat_id as "snmpRepeatId" FROM special_data where id = #{specialId}
+    </select>
+
+    <!-- snmp_task：rate_unit：2 分钟 ，3 小时 4 天 ， rate 具体的频率数据-->
+    <select id="getRepeatDialInterval" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate dialInterval,
+        st.rate_unit dialIntervalUnit
+        FROM snmp_repeat sr
+        LEFT JOIN snmp_dev_info sdi ON sr.dev_id = sdi.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        <where>
+            st."status" = 0
+            AND st.rate_type = #{rateType}
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and sr.id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getRepeatDialIntervalToRping" resultType="Integer">
+        SELECT	rt.dial_interval  dialInterval
+          FROM	rping_task rt
+          JOIN  snmp_repeat sr ON rt.task_id = sr.rping_id
+         WHERE  sr.delete_flag = 0
+        <if test="bizDataIds != null and bizDataIds.size()>0">
+            and sr.id IN
+            <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <!-- snmp_task：rate_unit：2 分钟 ，3 小时 4 天 ， rate 具体的频率数据-->
+    <select id="getFlowDialIntervalByDevId" resultType="com.wdkj.plugs.model.po.alarm.SpecialRepeatDialInterval">
+        SELECT
+        st.rate dialInterval,
+        st.rate_unit dialIntervalUnit
+        FROM device sr
+        LEFT JOIN snmp_dev_info sdi ON sr.id = sdi.dev_id
+        left join snmp_task st on sdi.id = st.dev_id
+        <where>
+            st."status" = 0
+            AND st.rate_type = #{rateType}
+            <if test="bizDataIds != null and bizDataIds.size()>0">
+                and sr.id IN
+                <foreach collection="bizDataIds" open="(" close=")" separator="," item="item" index="index">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <resultMap id="BaseEngineLinkRouteResult" type="com.wdkj.plugs.model.po.route.EngineLinkRoutePo">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="route_id" jdbcType="INTEGER" property="routeId"/>
+        <result column="dev_id" jdbcType="INTEGER" property="devId"/>
+        <result column="layer_flag" jdbcType="INTEGER" property="layerFlag"/>
+        <result column="normal_flag" jdbcType="INTEGER" property="normalFlag"/>
+        <result column="create_time" jdbcType="INTEGER" property="createTime"/>
+    </resultMap>
+
+    <resultMap id="BaseEngineLinkResult" type="com.wdkj.plugs.model.po.route.EngineLinkPo">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="current_node_ip" jdbcType="VARCHAR" property="currentNodeIp"/>
+        <result column="next_node_ip" jdbcType="VARCHAR" property="nextNodeIp"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="probe_id" jdbcType="INTEGER" property="probeId"/>
+    </resultMap>
+
+
+    <!-- layer_flag: 0 是三层节点 ，1 是二层节点 -->
+    <select id="queryEngineLinkRouteDataByLinkId" resultMap="BaseEngineLinkRouteResult">
+        SELECT *
+        FROM engine_link_route
+        where route_id = #{routeId}
+        and layer_flag = 1
+        and dev_id > 0
+    </select>
+
+    <select id="queryEngineLinkDataByLinkId" resultMap="BaseEngineLinkResult">
+        SELECT *
+        FROM engine_link
+        <where>
+            <if test="linkIdAll != null and linkIdAll.size()>0">
+                and link_id IN
+                <foreach collection="linkIdAll" open="(" close=")" separator="," item="linkId">
+                    #{linkId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <select id="queryEngineLinkRouteResultDataByRouteId"
+            resultType="com.wdkj.plugs.model.po.route.EngineLinkRouteResultPo">
+
+        SELECT
+        link.current_node_ip as "currIp" ,
+        link.next_node_ip as "ip" ,
+        rl.dev_id as "devId",
+        rl.link_id as "linkId",
+        rl.route_id as "routeId"
+        FROM engine_link_route rl
+        LEFT JOIN engine_link link on link.id =rl.link_id
+        where rl.route_id = #{routeId}
+        and rl.layer_flag = 1
+        and rl.dev_id > 0
+    </select>
+
+
+    <select id="finAllDeviceByOrgIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        d.id,
+        d.device_ip deviceIp,
+        d.device_type deviceType,
+        d.device_model deviceModel,
+        d.device_name sysname
+        from
+        device d
+        where d.del_flag = 0
+        and d.device_ip is not null
+        and d.device_type is not null
+        <if test="orgIds != null and orgIds.size() > 0">
+            and d.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="ips != null and ips.size() > 0">
+            and d.device_ip in
+            <foreach collection="ips" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order BY d.create_time desc
+    </select>
+    <select id="finAllDeviceByDevIds" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT
+        p.id,
+        p.if_ip deviceIp,
+        d.device_type deviceType
+        from snmp_dev_port p
+        left join device d on d.id = p.dev_id
+        where p.v4_device_id > 0
+        and p.if_ip is not null
+        and d.device_type is not null
+        <if test="devIds != null and devIds.size() > 0">
+            and p.dev_id in
+            <foreach collection="devIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="ips != null and ips.size() > 0">
+            and p.if_ip in
+            <foreach collection="ips" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        order by p.if_idx asc
+    </select>
+
+
+    <select id="getLinkByTaskDestIp" resultType="com.wdkj.plugs.model.po.Link">
+        SELECT
+        SL.id,
+        SL.source_ip "sourceIp",
+        SL.dest_ip "destIp",
+        SL.show_source_ip "showSourceIp",
+        SL.show_dest_ip "showDestIp",
+        SL.create_time "createTs",
+        SL.report_time "lastReportTs",
+        SL.report_time "lastUpdateTs",
+        SL.route_path "routePath",
+        SL.route_path_layer "routePathLayer",
+        SL.org_id "orgId",
+        SL.trace_type "traceType",
+        SL.unblocked,
+        SL.reached as "reachead",
+        SL.biz_data_id "bizDataId",
+        SL.data_source "dataSource",
+        SL.untrust_nodes untrustNodes,
+        sdc.dest_type deviceType
+        FROM engine_route SL
+        left join sys_dial_config sdc on sdc.id = SL.biz_data_id
+        WHERE SL.data_source = 0 and SL.status = 1 and sdc.config_type = #{configType} and sdc.dest_ip = #{destIp} and sdc.source_ip = #{sourceIp}
+        limit 1
+    </select>
+
+    <select id="getGetherBySourceIp" resultType="com.wdkj.plugs.model.po.SysGether">
+        SELECT
+        *
+        FROM sys_gether
+        where ip = #{sourceIp}
+        limit 1
+    </select>
+
+    <select id="getTaskByDestIp" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT
+        *
+        FROM sys_dial_config sdc
+        <where>
+            sdc.parent_Id = 0 and sdc.is_paisheng != 1
+            and sdc.config_type = #{configType}
+            <if test="sourceIp != null">
+                AND sdc.source_ip = #{sourceIp}
+            </if>
+            <if test="destIp != null">
+                AND sdc.dest_ip = #{destIp}
+            </if>
+
+        </where>
+        limit 1
+    </select>
+
+
+    <select id="getPathDedicatedLineMatchRules" resultType="java.lang.String">
+        SELECT "value" from sys_data_table WHERE key = 'pathDedicatedLineMatchRules' and status = 1 order by id desc limit 1
+    </select>
+
+
+
+
+    <select id="getDegradationEvent" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+        SELECT
+        ee.ip,
+         ee.pre_furthest_ip as "preFurthestIp"
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{linkId}
+        AND ee.type =  3
+        AND ee.status = 1
+        order by ee.id desc LIMIT 1
+    </select>
+
+    <select id="getLoseDeEvent" resultType="com.wdkj.plugs.model.po.LogBrokenEvent">
+        SELECT
+        ee.ip,
+         ee.pre_furthest_ip as "preFurthestIp"
+        FROM engine_event ee
+        WHERE
+        ee.rel_id = #{linkId}
+        AND ee.type =  2
+        AND ee.status = 1
+        order by ee.id desc LIMIT 1
+    </select>
+
+
+</mapper>

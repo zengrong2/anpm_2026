@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.wdkj.plugs.pathrun.dao.mysql.SpecialMatchFlowMapper">
+    <select id="queryRate" resultType="com.wdkj.plugs.model.vo.RateVo">
+
+        SELECT rate_unit rateUnit,rate FROM snmp_task WHERE rate_type = #{rateType} and dev_id = (SELECT id FROM snmp_dev_info where dev_id = #{devId}) ;
+    </select>
+
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SpecialMatchFlow">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="special_id" jdbcType="INTEGER" property="specialId"/>
+        <result column="dev_ip" jdbcType="VARCHAR" property="devIp"/>
+        <result column="dev_id" jdbcType="INTEGER" property="devId"/>
+        <result column="interface_ip" jdbcType="VARCHAR" property="interfaceIp"/>
+        <result column="interface_id" jdbcType="INTEGER" property="interfaceId"/>
+        <result column="matching_type" jdbcType="INTEGER" property="matchingType"/>
+        <result column="inter_org_id" jdbcType="INTEGER" property="interOrgId"/>
+    </resultMap>
+
+    <sql id="BASE_FIELD_SQL">
+        id,special_id,dev_ip,interface_ip,matching_type,inter_org_id,dev_id,interface_id
+    </sql>
+
+    <select id="querySpecialMatchFlow" resultMap="BaseResultMap">
+        select
+        <include refid="BASE_FIELD_SQL"/>
+        from special_match_flow
+        where special_id = #{specialId}
+        limit 1
+    </select>
+
+
+    <resultMap id="BaseSpecialResultMap" type="com.wdkj.plugs.model.po.SpecialData">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="special_num" jdbcType="VARCHAR" property="specialNum"/>
+        <result column="special_A_ip" jdbcType="VARCHAR" property="specialAIp"/>
+        <result column="special_Z_ip" jdbcType="VARCHAR" property="specialZIp"/>
+        <result column="special_ip" jdbcType="VARCHAR" property="specialIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="operator" jdbcType="INTEGER" property="operator"/>
+        <result column="equipment_relat" jdbcType="CHAR" property="equipmentRelat"/>
+        <result column="special_type" jdbcType="INTEGER" property="specialType"/>
+        <result column="reserve_special_num" jdbcType="VARCHAR" property="reserveSpecialNum"/>
+        <result column="display_id" jdbcType="VARCHAR" property="displayId"/>
+        <result column="dial_config_id" jdbcType="INTEGER" property="dialConfigId"/>
+        <result column="snmp_repeat_code" jdbcType="VARCHAR" property="snmpRepeatCode"/>
+        <result column="snmp_repeat_id" jdbcType="INTEGER" property="snmpRepeatId"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="delete_flag" jdbcType="INTEGER" property="deleteFlag"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="event_status_snmp" jdbcType="TINYINT" property="eventStatusSnmp"/>
+        <result column="event_status_probe" jdbcType="TINYINT" property="eventStatusProbe"/>
+        <result column="dev_A_ip" jdbcType="VARCHAR" property="devAIp"/>
+        <result column="dev_Z_ip" jdbcType="VARCHAR" property="devZIp"/>
+        <result column="upstream_bandwidth" jdbcType="VARCHAR" property="upstreamBandwidth"/>
+        <result column="downstream_bandwidth" jdbcType="VARCHAR" property="downstreamBandwidth"/>
+        <result column="remarks" jdbcType="VARCHAR" property="remarks"/>
+        <result column="special_num2" jdbcType="VARCHAR" property="specialNum2"/>
+        <result column="a_province" jdbcType="VARCHAR" property="provinceA"/>
+        <result column="a_city" jdbcType="VARCHAR" property="cityA"/>
+        <result column="a_area" jdbcType="VARCHAR" property="areaA"/>
+        <result column="a_long_lat_value" jdbcType="VARCHAR" property="aLongLatValue"/>
+        <result column="z_province" jdbcType="VARCHAR" property="provinceZ"/>
+        <result column="z_city" jdbcType="VARCHAR" property="cityZ"/>
+        <result column="z_area" jdbcType="VARCHAR" property="areaZ"/>
+        <result column="z_long_lat_value" jdbcType="VARCHAR" property="zLongLatValue"/>
+        <result column="org_name" jdbcType="VARCHAR" property="orgName"/>
+        <result column="state" jdbcType="INTEGER" property="state"/>
+        <result column="runState" jdbcType="INTEGER" property="runState"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="show_special_a_ip" jdbcType="VARCHAR" property="showSpecialAIp"/>
+        <result column="show_special_z_ip" jdbcType="VARCHAR" property="showSpecialZIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="show_dev_a_ip" jdbcType="VARCHAR" property="showDevAIp"/>
+        <result column="show_dev_z_ip" jdbcType="VARCHAR" property="showDevZIp"/>
+        <result column="qos" jdbcType="VARCHAR" property="qos"/>
+        <result column="circuit_type" jdbcType="VARCHAR" property="circuitType"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+    id, name, org_id, special_num, special_A_ip, special_Z_ip, operator, equipment_relat,
+    special_type, reserve_special_num, display_id, delete_flag, create_time, update_time,
+    event_status_snmp, event_status_probe, dev_A_ip, dev_Z_ip, upstream_bandwidth, downstream_bandwidth,
+    snmp_repeat_code,snmp_repeat_id,remarks, special_num2,special_ip,
+    show_special_a_ip,show_special_z_ip,show_special_ip,show_dev_a_ip,show_dev_z_ip,dial_config_id
+  </sql>
+    <select id="querySpecialDataById" parameterType="java.lang.Integer" resultMap="BaseSpecialResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from special_data
+        where delete_flag = 0 and id = #{id}
+    </select>
+    <select id="querySpecialCodeTable" resultType="java.lang.String">
+        select value  from sys_code_table where status = 1 and key = #{code} limit 1
+    </select>
+
+</mapper>

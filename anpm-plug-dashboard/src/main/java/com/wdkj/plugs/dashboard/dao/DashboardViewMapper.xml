@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.dashboard.dao.IDashboardViewDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.DashboardView">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="code" jdbcType="VARCHAR" property="code"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="row_num" jdbcType="INTEGER" property="rowNum"/>
+        <result column="col_num" jdbcType="INTEGER" property="colNum"/>
+        <result column="proportion" jdbcType="INTEGER" property="proportion"/>
+        <result column="sort_num" jdbcType="INTEGER" property="sortNum"/>
+        <result column="remarks" jdbcType="VARCHAR" property="remarks"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="type" jdbcType="INTEGER" property="type"/>
+        <result column="fn_key" jdbcType="VARCHAR" property="fnKey"/>
+        <result column="template_id" jdbcType="INTEGER" property="templateId"/>
+        <result column="url" jdbcType="VARCHAR" property="url"/>
+        <result column="proportion_screen_scale" jdbcType="VARCHAR" property="proportionScreenScale"/>
+    </resultMap>
+
+    <select id="list" resultMap="BaseResultMap">
+        select
+        *
+        from dashboard_view
+        where 1=1
+        <if test="userId == null">
+            <choose>
+                <when test="query.type==1">
+                    and org_id in
+                    <foreach collection="query.orgIds" item="item" index="" open="(" separator="," close=")">
+                        #{item}
+                    </foreach>
+                    and status = 0
+                </when>
+                <otherwise>
+                    and (org_id in
+                    <foreach collection="query.orgIds" item="item" index="" open="(" separator="," close=")">
+                        #{item}
+                    </foreach>
+                    OR status = 1)
+                </otherwise>
+            </choose>
+        </if>
+        <if test="userId != null">
+            and status = 0
+        </if>
+        order by
+        case when name = '默认视图' then 1 else 0 end,
+        sort_num asc
+    </select>
+
+    <select id="getListByName" resultMap="BaseResultMap">
+        select
+        *
+        from dashboard_view
+        where 1=1
+        <if test="id != null">
+            and id != #{id}
+        </if>
+        <if test="name != null">
+            and name = #{name}
+        </if>
+        and org_id = #{orgId}
+    </select>
+
+    <select id="getMaxSortNum" resultType="java.lang.Integer">
+    SELECT sort_num FROM dashboard_view ORDER BY sort_num DESC LIMIT 0,1
+  </select>
+
+    <select id="getAscBean" resultMap="BaseResultMap">
+        SELECT * FROM dashboard_view WHERE sort_num &lt; #{sortNum}
+        and status = 0
+        <if test="orgIds != null">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ORDER BY sort_num DESC LIMIT 0,1
+    </select>
+
+    <select id="getDescBean" resultMap="BaseResultMap">
+        SELECT * FROM dashboard_view
+        WHERE sort_num &gt; #{sortNum}
+        and status = 0
+        <if test="orgIds != null">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ORDER BY sort_num asc LIMIT 0,1
+    </select>
+
+    <sql id="Base_Column_List">
+    id, code, name, status, org_id, row_num, col_num, proportion, sort_num, remarks, 
+    create_time,type,template_id,url,proportion_screen_scale
+  </sql>
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from dashboard_view
+        where id = #{id,jdbcType=INTEGER}
+    </select>
+
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+    delete from dashboard_view
+    where id = #{id,jdbcType=INTEGER}
+  </delete>
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.DashboardView" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+    insert into dashboard_view (code, name,
+      status, org_id, row_num, 
+      col_num, proportion, sort_num, 
+      remarks, create_time,type,template_id,url,proportion_screen_scale)
+    values (#{code,jdbcType=VARCHAR}, #{name,jdbcType=VARCHAR},
+      #{status,jdbcType=INTEGER}, #{orgId,jdbcType=INTEGER}, #{rowNum,jdbcType=INTEGER}, 
+      #{colNum,jdbcType=INTEGER}, #{proportion,jdbcType=INTEGER}, #{sortNum,jdbcType=INTEGER}, 
+      #{remarks,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP},#{type,jdbcType=INTEGER},
+      #{templateId,jdbcType=INTEGER}, #{url,jdbcType=VARCHAR} ,#{proportionScreenScale,jdbcType=VARCHAR} )
+  </insert>
+    <insert id="insertSelective" parameterType="com.wdkj.plugs.model.po.DashboardView">
+        insert into dashboard_view
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                id,
+            </if>
+            <if test="code != null">
+                code,
+            </if>
+            <if test="name != null">
+                name,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="rowNum != null">
+                row_num,
+            </if>
+            <if test="colNum != null">
+                col_num,
+            </if>
+            <if test="proportion != null">
+                proportion,
+            </if>
+            <if test="sortNum != null">
+                sort_num,
+            </if>
+            <if test="remarks != null">
+                remarks,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="templateId != null">
+                template_id,
+            </if>
+            <if test="url != null">
+                url,
+            </if>
+            <if test="proportionScreenScale != null">
+                proportion_screen_scale,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                #{id,jdbcType=INTEGER},
+            </if>
+            <if test="code != null">
+                #{code,jdbcType=VARCHAR},
+            </if>
+            <if test="name != null">
+                #{name,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="rowNum != null">
+                #{rowNum,jdbcType=INTEGER},
+            </if>
+            <if test="colNum != null">
+                #{colNum,jdbcType=INTEGER},
+            </if>
+            <if test="proportion != null">
+                #{proportion,jdbcType=INTEGER},
+            </if>
+            <if test="sortNum != null">
+                #{sortNum,jdbcType=INTEGER},
+            </if>
+            <if test="remarks != null">
+                #{remarks,jdbcType=VARCHAR},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="templateId != null">
+                #{templateId,jdbcType=INTEGER},
+            </if>
+            <if test="url != null">
+                #{url,jdbcType=VARCHAR},
+            </if>
+            <if test="proportionScreenScale != null">
+                #{proportionScreenScale,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </insert>
+    <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.DashboardView">
+        update dashboard_view
+        <set>
+            <if test="name != null">
+                name = #{name,jdbcType=VARCHAR},
+            </if>
+            <if test="rowNum != null">
+                row_num = #{rowNum,jdbcType=INTEGER},
+            </if>
+            <if test="colNum != null">
+                col_num = #{colNum,jdbcType=INTEGER},
+            </if>
+            <if test="proportion != null">
+                proportion = #{proportion,jdbcType=INTEGER},
+            </if>
+            <if test="proportion == null">
+                proportion = null,
+            </if>
+            <if test="proportionScreenScale != null and proportionScreenScale != ''">
+                proportion_screen_scale = #{proportionScreenScale,jdbcType=VARCHAR},
+            </if>
+            <if test="proportionScreenScale == null or proportionScreenScale == ''">
+                proportion_screen_scale = '',
+            </if>
+            <if test="url != null">
+                url = #{url,jdbcType=VARCHAR},
+            </if>
+            remarks = #{remarks,jdbcType=VARCHAR},
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.DashboardView">
+    update dashboard_view
+    set code = #{code,jdbcType=VARCHAR},
+      name = #{name,jdbcType=VARCHAR},
+      status = #{status,jdbcType=INTEGER},
+      org_id = #{orgId,jdbcType=INTEGER},
+      row_num = #{rowNum,jdbcType=INTEGER},
+      col_num = #{colNum,jdbcType=INTEGER},
+      proportion = #{proportion,jdbcType=INTEGER},
+      sort_num = #{sortNum,jdbcType=INTEGER},
+      remarks = #{remarks,jdbcType=VARCHAR},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      template_id = #{templateId,jdbcType=INTEGER},
+      proportion_screen_scale = #{proportionScreenScale,jdbcType=VARCHAR},
+      url = #{url,jdbcType=TIMESTAMP}
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+
+    <update id="updateSortNumById">
+        update dashboard_view
+        <set>
+            <if test="sortNum != null">
+                sort_num = #{sortNum},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteByIds">
+    delete from dashboard_view WHERE id in (${ids})
+  </delete>
+
+    <delete id="deleteCommentByViewId">
+    delete from dashboard_component WHERE view_id = #{id}
+  </delete>
+
+
+    <select id="findTemplateList" resultMap="BaseResultMap">
+        select
+        *
+        from dashboard_view
+        where status = 2
+    </select>
+
+
+    <select id="findBySelective" resultMap="BaseResultMap">
+        select
+        *
+        from dashboard_view
+        <where>
+            <if test="query.type != null">
+                and type = #{query.type}
+            </if>
+            <if test="query.ids != null">
+                and id in
+                <foreach collection="query.ids" item="id" index="" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="queryRefreshState" resultType="com.wdkj.plugs.model.po.SysParamPO">
+        select id,value,name,key from sys_param
+        where key= #{key}
+    </select>
+
+    <insert id="saveDashboardRefreshState">
+         insert into sys_param (value, name, key)
+    values (#{param.value,jdbcType=VARCHAR}, #{param.name,jdbcType=VARCHAR},#{param.key,jdbcType=VARCHAR} )
+    </insert>
+
+</mapper>

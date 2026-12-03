@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.messageconfig.dao.mysql.IMessageConfigDao">
+
+    <insert id="addMessageConfig" parameterType="com.wdkj.plugs.model.po.MessageConfig" useGeneratedKeys="true"
+            keyProperty="id" keyColumn="id">
+        INSERT INTO "message_config" ("org_id", "push_to_user", "push_type", "remark", "status", "creator_id",
+                                      "create_time","repeat_remind","remind_type","single_remind_time","many_remind_time","repeat_push_type","silence_cyc",
+                                      "start_date","end_date","is_week","week")
+        VALUES (#{orgId}, #{pushToUser}, #{pushType}, #{remark}, #{status}, #{creatorId}, #{createTime},#{repeatRemind},#{remindType},#{singleRemindTime},#{manyRemindTime},#{repeatPushType},#{silenceCyc},
+                #{startDate}, #{endDate}, #{isWeek}, #{week})
+    </insert>
+    <insert id="addMessageCondition" parameterType="list">
+        INSERT INTO
+        "message_config_condition"
+        ( "config_id", "method", "type", "compare","group_ids", "alarm_type",
+        "maintain_level", "snmp_task_ids", "probe_task_ids","snmp_dev_info_ids","rping_task_ids")
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.configId},#{item.method},#{item.type},#{item.compare},#{item.groupIds},#{item.alarmType},
+            #{item.maintainLevel},#{item.snmpTaskIds},#{item.probeTaskIds},#{item.snmpDevInfoIds},#{item.rpingTaskIds}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteMessageConfig" parameterType="string">
+        DELETE
+        FROM message_config
+        WHERE instr(#{ids}, id)
+    </delete>
+
+    <delete id="deleteMessageCondition" parameterType="string">
+        DELETE
+        FROM message_config_condition
+        WHERE instr(#{ids}, config_id)
+    </delete>
+
+    <update id="updateState">
+        update message_config
+        set "status"=#{status},"create_time" = #{date}
+        where instr(#{ids}, id)
+    </update>
+    <select id="getUserList" resultType="com.wdkj.plugs.model.vo.VMessageUser">
+        SELECT
+        su.id,
+        su.user_name userName,
+        su."name",
+        su.tel,
+        case when so.org_type=2 then CONCAT(so.org_name,'(department)')
+        else so.org_name end orgName,
+        case when instr((select (string_agg(push_to_user,',')) from message_config),su.id)
+        then 1 else 0 end state
+        FROM
+        sys_user su LEFT JOIN sys_org so on su.org_id=so.id
+        <where>
+            su.user_name !='netdem_super'
+            <if test="orgIds != null and orgIds.size() > 0">
+                and su.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and su.creator_id = #{creatorId}
+            </if>
+            <if test="orgId!=null">
+                and su.org_id = #{orgId}
+            </if>
+            <if test="keywords!=null and keywords!=''">
+                and (su.user_name like #{keywords} or su."name" like #{keywords} or su.tel like #{keywords})
+            </if>
+        </where>
+        ORDER BY state
+    </select>
+    <select id="getMsgConfigList" resultType="com.wdkj.plugs.model.po.MessageConfig">
+        select
+        t.id,
+        t.push_to_user "pushToUser",
+        t.push_type "pushType",
+        t.remark,
+        t."status",
+        t.userName "userName",
+        t.silence_cyc "silenceCyc",
+        t.start_date "startDate",
+        t.end_date "endDate",
+        t.is_week "isWeek",
+        t.create_time,
+        t.week
+
+        from (
+        SELECT
+        mc.id,mc.org_id,mc.push_to_user,mc.push_type,mc.remark,mc.status,mc.silence_cyc,mc.start_date,mc.end_date,mc.is_week,mc.week,create_time,
+        (select string_agg(CONCAT(user_name::text,'【',
+        case when so.org_type=2 then CONCAT(so.org_name,'(department)')
+        else so.org_name end,'】'),',')
+        from sys_user su LEFT JOIN sys_org so on su.org_id=so.id WHERE su.id = any(string_to_array(mc.push_to_user,
+        ','))) userName
+        FROM
+        message_config mc
+        LEFT JOIN message_config_condition mcc ON mc.id = mcc.config_id
+        GROUP BY mc.id,mc.org_id,mc.push_to_user,mc.push_type,mc.remark,mc.status,mc.silence_cyc,mc.start_date,mc.end_date,mc.is_week,mc.week
+        )t
+        <where>
+            <if test="userIdList!=null and userIdList.size() > 0">
+                AND
+                (
+                <foreach collection="userIdList" item="userId" index="index">
+                    #{userId} = any(string_to_array(push_to_user, ','))
+                    <if test="userIdList.size()-1 > index">
+                        or
+                    </if>
+                </foreach>
+                )
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND t.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                AND t.creator_id = #{creatorId}
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="getMsgConfigById" resultType="com.wdkj.plugs.model.po.MessageConfig">
+        SELECT id,
+               push_to_user pushToUser,
+               push_type    pushType,
+               remark,
+               "status",
+               repeat_remind repeatRemind,
+               single_remind_time singleRemindTime,
+               many_remind_time manyRemindTime,
+               repeat_push_type repeatPushType,
+               remind_type remindType,
+               silence_cyc silenceCyc,
+               start_date "startDate",
+               end_date "endDate",
+               is_week "isWeek",
+               week
+        FROM message_config
+        where id = #{id}
+    </select>
+    <select id="getConByConfigId" resultType="com.wdkj.plugs.model.po.MessageConfigCondition">
+        SELECT id,
+               config_id      configId,
+               method,
+               type,
+               compare,
+               group_ids      groupIds,
+               alarm_type     alarmType,
+               maintain_level maintainLevel,
+               snmp_task_ids  snmpTaskIds,
+               probe_task_ids probeTaskIds,
+               snmp_dev_info_ids snmpDevInfoIds,
+               rping_task_ids rpingTaskIds
+        FROM message_config_condition
+        WHERE config_id = #{id}
+    </select>
+    <select id="getGroupList" resultType="com.wdkj.plugs.model.vo.VConResult">
+        SELECT id,
+               "name"
+        FROM group_info
+        where delete_flag = 0
+    </select>
+    <select id="getDialConList" resultType="com.wdkj.plugs.model.vo.VConResult">
+        SELECT id,
+               task_num "name"
+        FROM sys_dial_config
+        WHERE parent_Id = 0
+          AND is_paisheng = 0
+    </select>
+    <select id="getRpingTaskList" resultType="com.wdkj.plugs.model.vo.VRingVo">
+        SELECT
+            rt.task_id as taskId,
+            rt.show_local_ip showLocalIp,
+            rt.show_peer_ip  showPeerIp,
+            snmp.sysname sysName,
+            d.device_name deviceName
+        FROM rping_task rt
+        LEFT JOIN device d ON rt.dev_id = d.id
+        LEFT JOIN snmp_dev_base_info snmp ON d.ID = snmp.dev_id
+        WHERE rt.task_state != 0
+       AND d.del_flag = 0
+    </select>
+    <select id="getSnmpDevList" resultType="com.wdkj.plugs.model.vo.VConResult">
+       SELECT
+        sd.id,
+
+        case
+                   when (dev.device_name is null or dbi.sysname is null )
+                    then dev.show_device_ip
+                   else CONCAT(dev.show_device_ip, '(', dev.device_name, ')')
+                   end name
+        FROM
+        snmp_dev_info sd
+        LEFT JOIN device dev on dev.id=sd.dev_id
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = dev.id
+        where
+        sd.del_flag=0 and dev.del_flag = 0
+    </select>
+
+
+    <select id="getSysGetherList" resultType="com.wdkj.plugs.model.vo.VConResult">
+        select
+        sc.id,
+        sc.name
+        from sys_gether sc
+        where 1=1
+
+        order by sc.create_time desc
+    </select>
+
+    <select id="getUserNameList" resultType="com.wdkj.plugs.model.vo.VConResult">
+        select t.id                                   id,
+               CONCAT(t.user_name, '【', orgName, '】') "name"
+        from (
+                 SELECT su.id,
+                        su.user_name,
+                        case
+                            when so.org_type = 2 then CONCAT(so.org_name, '(department)')
+                            else so.org_name end orgName
+                 FROM sys_user su
+                          LEFT JOIN sys_org so ON su.org_id = so.id
+             ) t
+    </select>
+
+    <delete id="deleteCon">
+        delete
+        from message_config_condition
+        WHERE config_id = #{id}
+    </delete>
+    <update id="update" parameterType="com.wdkj.plugs.model.po.MessageConfig">
+        UPDATE "message_config"
+        SET "push_to_user" = #{pushToUser},
+            "push_type"    = #{pushType},
+            "remark"       = #{remark},
+            "repeat_remind"       = #{repeatRemind},
+            "remind_type"       = #{remindType},
+            "single_remind_time"       = #{singleRemindTime},
+            "many_remind_time"       = #{manyRemindTime},
+            "repeat_push_type"       = #{repeatPushType},
+            "silence_cyc" = #{silenceCyc},
+            "start_date" = #{startDate},
+            "end_date" = #{endDate},
+            "is_week" = #{isWeek},
+            "create_time" = #{createTime},
+            "week" = #{week}
+        WHERE "id" = #{id}
+    </update>
+    <select id="getGroupPulldown" resultType="com.wdkj.plugs.model.vo.VMessageGroup">
+        SELECT
+        id,
+        "name",
+        fn_key as "fnKey"
+        FROM
+        group_info
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                AND creator_id = #{creatorId}
+            </if>
+            <if test="keywords!=null and keywords!=''">
+                AND "name" LIKE #{keywords}
+            </if>
+            AND delete_flag = 0
+        </where>
+    </select>
+    <select id="getDialPulldown" resultType="com.wdkj.plugs.model.vo.VMessageDialConfig">
+        SELECT
+        sd.id,
+        sd.show_source_ip sourceIp,
+        sd.show_dest_ip destIp,
+        sd.config_type configType,
+        sd.task_num taskNum,
+        sd.task_type taskType,
+        sd.route_path routePath,
+        sd.org_id orgId,
+        case when so.org_type=2 then CONCAT(so.org_name,'(department)')
+        else so.org_name end orgName
+        FROM
+        sys_dial_config sd
+        LEFT JOIN sys_org so ON sd.org_id = so.id
+        WHERE
+        sd.parent_Id = 0
+        AND sd.is_paisheng = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sd.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            AND sd.creator_id = #{creatorId}
+        </if>
+        <if test="configType!=null">
+            AND sd.config_type=#{configType}
+        </if>
+        <if test="taskType!=null">
+            AND sd.task_type=#{taskType}
+        </if>
+        <if test="keywords!=null and keywords!=''">
+            AND (sd.task_num like #{keywords} or sd.show_source_ip like #{keywords} or sd.show_dest_ip like #{keywords})
+        </if>
+    </select>
+    <select id="getSnmpPulldown" resultType="com.wdkj.plugs.model.vo.VMessageSnmpDev">
+        SELECT
+        sd.id,
+        dev.show_device_ip devIp,
+        dev.device_name devName,
+        sd.org_id orgId,
+        case when so.org_type=2 then CONCAT(so.org_name,'(department)')
+        else so.org_name end orgName,
+        gi."name" groupName,
+        dbi.sysname
+        FROM
+        snmp_dev_info sd
+        LEFT JOIN group_info gi on sd.group_id=gi.id
+        LEFT JOIN device dev on dev.id=sd.dev_id
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = dev.id
+        LEFT JOIN sys_org so on sd.org_id=so.id
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND sd.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                AND sd.creator_id = #{creatorId}
+            </if>
+            <if test="orgId != null">
+                AND sd.org_id = #{orgId}
+            </if>
+            <if test="keywords!=null and keywords!=''">
+                AND (gi."name" like #{keywords} or dev.device_name like #{keywords} or dev.show_device_ip like #{keywords})
+            </if>
+            and sd.del_flag=0
+        </where>
+    </select>
+    <select id="getByIds" resultType="com.wdkj.plugs.model.po.MessageConfig">
+        SELECT id,
+               org_id       orgId,
+               push_type    pushType,
+               push_to_user pushToUser
+        FROM message_config
+        WHERE instr(#{ids}, id)
+    </select>
+    <select id="findByPushUser" resultType="com.wdkj.plugs.model.po.MessageConfig">
+        SELECT
+        id
+        FROM
+        message_config sc
+        WHERE #{userId} = any(string_to_array(sc.push_to_user, ','))
+        <if test="id != null">
+            AND sc.id != #{id}
+        </if>
+    </select>
+
+    <select id="saveMessageConfigPushTime" parameterType="com.wdkj.plugs.model.po.DialTaskTime">
+        INSERT INTO "message_config_push_time"("message_config_id", "start_time", "end_time")
+        VALUES (#{dialConfigId}, #{startTime}, #{endTime})
+    </select>
+
+
+    <delete id="deleteMessageConfigPushTime">
+        DELETE
+        FROM message_config_push_time
+        WHERE message_config_id = #{messageConfigId}
+    </delete>
+
+    <delete id="batchDeleteMessageConfigPushTime">
+        DELETE
+        FROM message_config_push_time
+        WHERE message_config_id IN
+        <if test="messageConfigIds != null and messageConfigIds.size() > 0">
+            <foreach collection="messageConfigIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <select id="getDateTimes" resultType="com.wdkj.plugs.model.po.route.DialTaskTimePo">
+        SELECT
+        message_config_id as "taskId",
+        string_agg(CONCAT( start_time, '-', end_time ),',') as "time"
+        FROM
+        message_config_push_time
+        <where>
+            <if test="taskIds != null and taskIds.size() > 0">
+                and message_config_id in
+                <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                    #{taskId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY
+        message_config_id
+
+    </select>
+
+    <select id="getDateTimesById" resultType="com.wdkj.plugs.model.po.route.DialTaskTimePo">
+        SELECT
+        message_config_id as "taskId",
+        string_agg(CONCAT( start_time, '-', end_time ),',') as "time"
+        FROM
+        message_config_push_time
+        where
+            message_config_id = #{taskId}
+        GROUP BY
+        message_config_id
+    </select>
+</mapper>

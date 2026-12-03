@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>com.wdkj.plugs</groupId>
+		<artifactId>project-parent</artifactId>
+		<version>5.0.0</version>
+		<relativePath>../project-parent/pom.xml</relativePath>
+	</parent>
+	<groupId>com.wdkj.plugs.trend</groupId>
+	<artifactId>anpm-plug-trend</artifactId>
+	<!-- <version>3.0.0</version> -->
+	<name>anpm-plug-trend</name>
+	<description>Demo project for Spring Boot</description>
+	<properties>
+		<java.version>21</java.version>
+	</properties>
+	<dependencies>
+	  <dependency>
+			<groupId>com.wdkj.plugs.core</groupId>
+			<artifactId>anpm-plug-core</artifactId>
+			<version>5.0.0</version>
+		</dependency>
+
+	  <dependency>
+			<groupId>com.wdkj.plugs.common</groupId>
+			<artifactId>anpm-plug-common</artifactId>
+			<version>5.0.0</version>
+		</dependency>
+
+
+			  <dependency>
+			<groupId>com.wdkj.plugs.model</groupId>
+			<artifactId>anpm-plug-model</artifactId>
+			<version>5.0.0</version>
+		</dependency>
+
+<!-- 		<dependency> -->
+<!-- 			<groupId>org.springframework.boot</groupId> -->
+<!-- 			<artifactId>spring-boot-devtools</artifactId> -->
+<!-- 		</dependency> -->
+	</dependencies>
+
+
+
+
+	<build>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering>
+			</resource>
+			<resource>
+				<directory>src/main/java</directory>
+				<includes>
+					<include>**/*.xml</include>
+				</includes>
+				<filtering>true</filtering>
+			</resource>
+		</resources>
+		
+		<plugins>
+			<!-- 禁用 Spring Boot 可执行 JAR 打包（子模块无需可执行） -->
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<skip>true</skip> <!-- 跳过 repackage，不生成可执行 JAR -->
+				</configuration>
+			</plugin>
+			
+			<!-- 仅打包自身代码，不包含依赖 -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<configuration>
+					<outputDirectory>${project.build.directory}</outputDirectory>
+					<archive>
+						<manifest>
+							<addClasspath>false</addClasspath> <!-- 不添加依赖到 MANIFEST -->
+							<!-- 移除 mainClass，子模块不作为独立应用运行 -->
+						</manifest>
+					</archive>
+					<!-- 保留必要的排除项，仅打包业务代码 -->
+					<excludes>
+						<exclude>**/*.properties</exclude>
+						<exclude>**/static/**</exclude>
+						<exclude>**/templates/**</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+ <!-- maven资源文件复制插件 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.1.0</version>
+            </plugin>
+		</plugins>
+	</build>
+
+</project>

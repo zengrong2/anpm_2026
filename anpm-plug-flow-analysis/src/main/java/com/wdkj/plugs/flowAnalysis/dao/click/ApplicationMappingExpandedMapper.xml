@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.flowAnalysis.dao.click.ApplicationMappingExpandedClickDao">
+
+    <!--查询映射应用-->
+    <select id="findApplicationMappingExpandedVo"  resultType="com.wdkj.plugs.model.vo.ApplicationMappingExpandedVo">
+        SELECT
+         parent_id as id,
+        `name`,
+        `ip`,
+        `ip_prefix` as ipPrefix,
+        `last_ip_min` as lastIpMin,
+        `last_ip_max`as lastIpMax,
+        `port`,
+        `org_id` as orgId,
+        `parent_id` as parentId
+    FROM
+        application_mapping_expanded
+
+    </select>
+
+
+    <select id="getApplicationMappingExpandedById"  resultType="com.wdkj.plugs.model.vo.ApplicationMappingExpandedVo">
+        SELECT
+         `id`,
+        `name`,
+        `ip`,
+        `ip_prefix` as ipPrefix,
+        `last_ip_min` as lastIpMin,
+        `last_ip_max`as lastIpMax,
+        `port`,
+        `org_id` as orgId,
+        `parent_id` as parentId
+    FROM
+        application_mapping_expanded
+    where parent_id = #{appId}
+         limit 1
+    </select>
+
+    <select id="findApplicationMappingExpandedByIds"  resultType="com.wdkj.plugs.model.vo.ApplicationMappingExpandedVo">
+        SELECT
+        `id`,
+        `name`,
+        `ip`,
+        `ip_prefix` as ipPrefix,
+        `last_ip_min` as lastIpMin,
+        `last_ip_max`as lastIpMax,
+        `port`,
+        `org_id` as orgId
+    FROM
+        application_mapping_expanded
+    where
+        id in
+        <foreach collection="appIds" item="appId" index="index" open="(" close=")" separator=",">
+            #{appId}
+        </foreach>
+    </select>
+
+
+    <select id="findApplicationMappingByKeyWords"  resultType="String">
+        SELECT
+        `id`
+        FROM
+        application_mapping
+        where
+        name like CONCAT('%',#{keyWords, jdbcType=VARCHAR}, '%')
+    </select>
+</mapper>

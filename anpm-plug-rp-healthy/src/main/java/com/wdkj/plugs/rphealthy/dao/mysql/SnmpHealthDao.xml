@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.rphealthy.dao.mysql.ISnmpHealthDao">
+
+    <select id="getDeleteRepeat" resultType="com.wdkj.plugs.model.vo.VSnmpHealthData">
+        SELECT
+            dev_ip "devIp",
+            src_ip "srcIp",
+            dest_ip "destIp"
+        FROM
+            snmp_repeat
+        WHERE
+            delete_flag
+    </select>
+    <select id="getDevIdsByGroupId" resultType="Map">
+        SELECT
+            sdi.dev_id "devId",
+            dev.group_ids "groupIds"
+        FROM
+            snmp_dev_info sdi
+            LEFT JOIN device dev ON dev.id = sdi.dev_id
+
+    </select>
+
+    <select id="getSnmpEvent" resultType="com.wdkj.plugs.model.po.StatLinkDayInfo">
+        SELECT
+            sum(sd.broken_time) as brokenTime,
+            COUNT(DISTINCT IF(event_type=1,event_id,null)) brokenCount,
+            COUNT(DISTINCT IF(event_type=2,event_id,null)) degradationCount,
+            COUNT(DISTINCT IF(event_type=3,event_id,null)) loseDeCount,
+            sum(sd.total_degradation_time) as totalDegradationTime,
+            sd.sys_link_id as linkId
+        FROM stat_link_day sd
+                 LEFT JOIN sys_link sl on sd.sys_link_id=sl.id
+                 LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+                 LEFT JOIN linkday_2_event le on sd.id = le.stat_link_day_id
+        where
+            sd.data_source = 1
+          and sd.day >= #{intStartTime}
+          and sd.day &lt;= #{intEndTime}
+          and rep.delete_flag = 0
+        GROUP BY sd.sys_link_id
+    </select>
+
+    <!--查询所有任务数-->
+    <select id="getSnmpIdAndLink" resultType="com.wdkj.plugs.model.vo.VSnmpHealthData">
+        SELECT
+        sdc.id as id,
+        sdc.repeat_name as "relayName",
+        sdc.org_id "clientId",
+        sdc.dev_ip as "devIp",
+        sdc.src_ip as "srcIp",
+        sdc.dest_ip as "destIp",
+        sdc.dest_name as "destName",
+        sdc.dev_name as "devName",
+        sdc.dev_port as "devPort",
+        sdc.dev_factory as "devFactory",
+        sdc.src_name as "srcName",
+        sdc.peer_ip as "peerIp",
+        sdc.peer_name as "peerName",
+        sdc.peer_port as "peerPort",
+        sdc.peer_factory as "peerFactory",
+        sdc.show_dev_ip as "showDevIp",
+        sdc.show_src_ip as "showSrcIp",
+        sdc.show_peer_ip as "showPeerIp",
+        sdc.show_dest_ip as "showDestIp"
+        FROM snmp_repeat sdc
+        <if test="healthQuery.groupId != null">
+            LEFT JOIN device dev ON dev.id = sdc.dev_id
+        </if>
+        WHERE sdc.delete_flag = 0 and sdc.hide_flag = 0
+        <if test="healthQuery.groupId != null">
+            and #{healthQuery.groupId} = any(string_to_array(dev.group_ids, ','))
+        </if>
+        <if test="healthQuery.orgs != null and healthQuery.orgs.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="healthQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="healthQuery.userId != null">
+            AND sdc.creator_id = #{healthQuery.userId}
+        </if>
+        <if test="healthQuery.orgIds != null and healthQuery.orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="healthQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="healthQuery.devIds != null and healthQuery.devIds.size() > 0">
+            AND sdc.dev_id IN
+            <foreach collection="healthQuery.devIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="healthQuery.queryKey !=null and healthQuery.queryKey != ''">
+            and (
+            sdc.repeat_name like concat('%', #{healthQuery.queryKey}, '%')
+            or sdc.show_dev_ip like concat('%', #{healthQuery.queryKey}, '%')
+            or sdc.show_dest_ip like concat('%', #{healthQuery.queryKey}, '%')
+            or sdc.show_src_ip like concat('%', #{healthQuery.queryKey}, '%')
+            )
+        </if>
+    </select>
+
+
+    <!--查询所有任务数-->
+    <select id="getSnmpIdAndLink2" resultType="java.util.Map">
+        SELECT
+        sdc.id as id,
+        sdc.repeat_name as "relayName",
+        sdc.org_id "clientId",
+        sdc.dev_ip as "devIp",
+        sdc.src_ip as "srcIp",
+        sdc.dest_ip as "destIp",
+        sdc.dest_name as "destName",
+        sdc.dev_name as "devName",
+        sdc.dev_port as "devPort",
+        sdc.dev_factory as "devFactory",
+        sdc.src_name as "srcName",
+        sdc.peer_ip as "peerIp",
+        sdc.peer_name as "peerName",
+        sdc.peer_port as "peerPort",
+        sdc.peer_factory as "peerFactory",
+        sdc.show_dev_ip as "showDevIp",
+        sdc.show_src_ip as "showSrcIp",
+        sdc.show_peer_ip as "showPeerIp",
+        sdc.show_dest_ip as "showDestIp"
+        FROM snmp_repeat sdc
+        <if test="healthQuery.groupId != null">
+            LEFT JOIN device dev ON dev.id = sdc.dev_id
+        </if>
+        WHERE sdc.delete_flag = 0 and sdc.hide_flag = 0
+        <if test="healthQuery.groupId != null">
+            and #{healthQuery.groupId} = any(string_to_array(dev.group_ids, ','))
+        </if>
+        <if test="healthQuery.orgs != null and healthQuery.orgs.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="healthQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="healthQuery.userId != null">
+            AND sdc.creator_id = #{healthQuery.userId}
+        </if>
+        <if test="healthQuery.orgIds != null and healthQuery.orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="healthQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="healthQuery.devIds != null and healthQuery.devIds.size() > 0">
+            AND sdc.dev_id IN
+            <foreach collection="healthQuery.devIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+        <if test="healthQuery.queryKey !=null and healthQuery.queryKey != ''">
+            and (
+            sdc.repeat_name like concat('%', #{healthQuery.queryKey}, '%')
+            or sdc.show_dev_ip like concat('%', #{healthQuery.queryKey}, '%')
+            or sdc.show_dest_ip like concat('%', #{healthQuery.queryKey}, '%')
+            or sdc.show_src_ip like concat('%', #{healthQuery.queryKey}, '%')
+            )
+        </if>
+    </select>
+
+
+    <select id="findAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId
+        from
+        engine_event ee
+        WHERE
+        ee.data_source =1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+
+    </select>
+
+    <select id="findNewAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId,
+        ee.rel_id linkId
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id IN
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findHistoryAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId,
+        ee.rel_id linkId
+        from
+        engine_event_history ee
+        WHERE
+        ee.data_source = 1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id IN
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findSysOrgByOrgIds" resultType="com.wdkj.plugs.model.vo.OrgVo">
+        SELECT
+        sc.id,
+        CASE
+        sc.org_type
+        WHEN 2 THEN
+        CONCAT ( sc.org_name, '(department)' )
+        ELSE sc.org_name
+        END name
+        FROM
+        sys_org sc
+        <where>
+            sc.is_delete = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sc.id in
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="queryEngineRoutes"  resultType="com.wdkj.plugs.model.po.EngineRoute">
+        select
+        link.id  AS "id",
+        link.biz_data_id AS "bizDataId"
+        from
+        engine_route link
+        where
+        link.data_source = 1
+        <if test="bizDataIds != null and bizDataIds.size() &gt; 0">
+            and link.biz_data_id in
+            <foreach close=")" collection="bizDataIds" index="" item="bizDataId" open="(" separator=",">
+                #{bizDataId}
+            </foreach>
+        </if>
+    </select>
+
+
+
+    <select id="getRunTimeDataList" resultType="com.wdkj.plugs.model.po.RunTimeDataPo">
+        select
+        data_id dataId ,
+        pack_loss_duration packLossDuration,
+        broken_duration brokenDuration ,
+        delay_duration delayDuration ,
+        alarm_pack_loss_duration alarmPackLossDuration ,
+        alarm_broken_duration alarmBrokenDuration ,
+        alarm_delay_duration alarmDelayDuration ,
+        degradation_duration degradationDuration,
+        alarm_degradation_duration alarmDegradationDuration
+        from run_time_data r
+        where r.type = #{type}
+        <![CDATA[ and r.end_time > #{startTime} ]]>
+        <![CDATA[ and r.end_time <= #{endTime} ]]>
+        <if test="taskIds != null and taskIds.size() >0">
+            and r.data_id in
+            <foreach collection="taskIds" item="taskId" index="index" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findEventExtractDialQualityData" resultType="com.wdkj.plugs.model.po.ExtractDialQualityData">
+        select
+        edqd.task_id as "taskId",edqd.break_event_ids as "breakIdsStr",edqd.deg_event_ids as "degIdsStr", edqd.lose_event_ids as "loseIdsStr"
+        from
+        extract_snmp_quality_data edqd
+        where
+        1=1
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and edqd.create_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND edqd.create_time <= #{endTime} ]]>
+        </if>
+    </select>
+</mapper>

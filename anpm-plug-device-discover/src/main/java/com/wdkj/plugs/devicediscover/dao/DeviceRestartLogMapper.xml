@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.devicediscover.dao.DeviceRestartLogMapper">
+
+    <!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.wdkj.plugs.model.po.device.DeviceRestartLog" id="Base_Map">
+        <result property="id" column="id"/>
+        <result property="devId" column="dev_id"/>
+        <result property="restartTs" column="restart_ts"/>
+        <result property="lastGetherTs" column="last_gether_ts"/>
+        <result property="lastGetherValue" column="last_gether_value"/>
+        <result property="currentGetherTs" column="current_gether_ts"/>
+        <result property="currentGetherValue" column="current_gether_value"/>
+    </resultMap>
+
+    <sql id="baseData">
+        id, dev_id, restart_ts,last_gether_ts, last_gether_value, current_gether_ts, current_gether_value
+    </sql>
+
+
+    <select id="page" resultMap="Base_Map">
+        select
+        <include refid="baseData"/>
+        from snmp_dev_restart_log
+        <where>
+            last_gether_ts > 0
+            <if test="query.deviceId != null">
+                and dev_id = #{query.deviceId}
+            </if>
+        </where>
+        order by restart_ts desc
+    </select>
+</mapper>

@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.flowAnalysis.dao.click.IApplicationMappingMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.sflow.ApplicationMapping">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="port" property="port"/>
+        <result column="ip" property="ip"/>
+        <result column="org_id" property="orgId"/>
+        <result column="create_ts" property="createTs"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, name, port ,ip , org_id,create_ts
+    </sql>
+
+
+    <!-- where 查询结果 书写 -->
+    <!-- like 的写法 msg.name like CONCAT('%', #{messageTemplate.keyword, jdbcType=VARCHAR}, '%') -->
+    <sql id="Example_Where_Clause">
+        <where>
+            <if test="record.name != null and  record.name != '' ">
+                and name = #{record.name}
+            </if>
+            <if test="record.orgId != null ">
+                and org_id = #{record.orgId}
+            </if>
+            <if test="record.port != null ">
+                and port = #{record.port}
+            </if>
+            <if test="record.ip != null  and  record.ip !=''">
+                and ip = #{record.ip}
+            </if>
+
+            <if test="record.idNotEq != null ">
+                and id != #{record.idNotEq}
+            </if>
+
+            <if test="record.searchKey != null and  record.searchKey !='' ">
+                and (
+                toString(port) like CONCAT('%',#{record.searchKey, jdbcType=VARCHAR}, '%') or
+                name like CONCAT('%',#{record.searchKey, jdbcType=VARCHAR}, '%') or
+                ip like CONCAT('%',#{record.searchKey, jdbcType=VARCHAR}, '%')
+                )
+            </if>
+
+            <if test="record.orgIds != null and record.orgIds.size() > 0">
+                and org_id in
+                <foreach collection="record.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+
+            <if test="record.ids != null and record.ids.size() > 0">
+                and id in
+                <foreach collection="record.ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </sql>
+
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.String" resultMap="BaseResultMap">
+
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from application_mapping
+        where id = #{id}
+    </select>
+
+    <delete id="deleteByPrimaryKey">
+        <!--@mbg.generated-->
+        ALTER TABLE application_mapping
+        DELETE WHERE id in
+        <foreach collection="ids" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+    <delete id="deleteBySelective">
+        <!--@mbg.generated-->
+        ALTER TABLE application_mapping
+        DELETE
+        <include refid="Example_Where_Clause"/>
+    </delete>
+
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.sflow.ApplicationMapping">
+        <!--@mbg.generated-->
+        insert into application_mapping (
+        id,name,port,ip,org_id,create_ts)
+        values (
+        #{record.dbId} , #{record.name} ,
+        #{record.port}, #{record.ip},
+        #{record.orgId}, #{record.createTs}
+        )
+
+    </insert>
+
+    <insert id="batchInsert">
+        insert into application_mapping
+        (id,name,port,ip,org_id,create_ts)
+        values
+        <foreach item="record" index="index" collection="list" separator=",">
+            (
+            #{record.dbId} , #{record.name} ,
+            #{record.port},#{record.ip},
+             #{record.orgId}, #{record.createTs}
+            )
+        </foreach>
+    </insert>
+
+
+    <update id="updateByPrimaryKeyBySelective"
+            parameterType="com.wdkj.plugs.model.po.sflow.ApplicationMapping">
+        <!--@mbg.generated-->
+        update application_mapping
+        <set>
+            <if test="record.dbId != null ">
+                id = #{record.dbId} ,
+            </if>
+            <if test="record.name != null ">
+                name = #{record.name},
+            </if>
+            <if test="record.port != null ">
+                port = #{record.port},
+            </if>
+            <if test="record.ip != null ">
+                ip = #{record.ip},
+            </if>
+            <if test="record.orgId != null ">
+                org_id = #{record.orgId},
+            </if>
+        </set>
+        where id = #{record.id}
+    </update>
+
+    <update id="updateByPrimaryKey"
+            parameterType="com.wdkj.plugs.model.po.sflow.ApplicationMapping">
+        <!--@mbg.generated-->
+        update application_mapping
+        set
+        id = #{record.dbId} ,
+        name = #{record.name},
+        port = #{record.port},
+        ip = #{record.ip},
+        org_id = #{record.orgId}
+        where id = #{record.id}
+    </update>
+
+    <select id="countBySelective"
+            parameterType="com.wdkj.plugs.model.bo.sflow.ApplicationMappingExpandedQuery"
+            resultType="java.lang.Integer">
+        select count(*) from application_mapping
+        <include refid="Example_Where_Clause"/>
+    </select>
+
+    <select id="selectBySelective"
+            parameterType="com.wdkj.plugs.model.bo.sflow.ApplicationMappingExpandedQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from application_mapping
+        <include refid="Example_Where_Clause"/>
+        order BY create_ts desc
+    </select>
+
+
+    <select id="selectAllBySelective"
+            parameterType="com.wdkj.plugs.model.bo.sflow.ApplicationMappingExpandedQuery"
+            resultMap="BaseResultMap">
+        <!--@mbg.generated-->
+        select
+        <include refid="Base_Column_List"/>
+        from application_mapping
+        <include refid="Example_Where_Clause"/>
+        order BY create_ts desc
+    </select>
+
+</mapper>

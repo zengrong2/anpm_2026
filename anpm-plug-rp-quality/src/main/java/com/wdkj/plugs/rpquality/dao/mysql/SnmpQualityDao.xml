@@ -1,0 +1,2599 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.rpquality.dao.mysql.ISnmpQualityDao">
+
+    <!-- 1.筛选链路 -->
+    <select id="getLinkInfos" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="com.wdkj.plugs.model.po.LinkInfo">
+        SELECT
+        t1.id linkId,
+        t2.src_ip sourceIp,
+        INET_NTOA(t1.dest_ip) destIp,
+        t2.repeat_name sourceName,
+        t2.dest_name as destName,
+        t2.org_id as orgId,
+        (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) as clientName,
+        sd.operator as "operator",
+        t2.dev_ip as devIp,
+        dev.dev_name as devName,
+        destDev.dev_name as destDevName,
+        t2.peer_ip as destDevIp,
+        dev.dev_factory as devFactory,
+        destDev.dev_factory as destDevFactory,
+        t2.dev_port as devPort,
+        t2.peer_port as destDevPort,
+        t2.src_name as srcName
+        FROM
+        sys_link t1
+        inner JOIN snmp_repeat t2 ON INET_NTOA(t1.source_ip) = t2.src_ip and t1.dev_ip = INET_ATON( t2.dev_ip )
+        LEFT JOIN special_data sd ON ((t2.src_ip = sd.special_A_ip and t2.dest_ip = sd.special_Z_ip) or (t2.src_ip =
+        sd.special_Z_ip and t2.dest_ip = sd.special_A_ip))
+        left join snmp_dev_info dev on dev.dev_ip = t2.dev_ip
+        left join snmp_dev_info destDev on destDev.dev_ip = t2.peer_ip
+        left join sys_org org on org.id = t2.org_id
+        WHERE
+        1=1
+        and t2.delete_flag=0
+        <if test="orgIds != null and orgIds.size() >0">
+            and t2.org_id in
+            <foreach collection="orgIds" item="orgid" index="index" open="(" close=")" separator=",">
+                #{orgid}
+            </foreach>
+        </if>
+        <if test="orgId > 0">
+            and t2.org_id=#{orgId}
+        </if>
+        <if test="operator != null">
+            <choose>
+                <when test="operator == 7">
+                    AND sd.operator is null
+                </when>
+                <otherwise>
+                    AND sd.operator = #{operator}
+                </otherwise>
+            </choose>
+        </if>
+        <if test="userId != null and userId >0">
+            and t2.creator_id=#{userId}
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and t1.create_ts <= #{endTime} ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and t1.last_report_ts >= #{startTime} ]]>
+        </if>
+        <if test="keyword!=null and keyword!=''">
+            AND ( t2.dev_ip LIKE CONCAT('%',#{keyword},'%') OR t2.src_ip LIKE CONCAT('%',#{keyword},'%') OR t2.dest_ip
+            LIKE CONCAT('%',#{keyword},'%') OR t2.repeat_name LIKE CONCAT('%',#{keyword},'%')
+            OR t2.dest_name LIKE CONCAT('%',#{keyword},'%'))
+        </if>
+    </select>
+
+    <!-- 2.获取中断数据 -->
+    <select id="getBrokenList" resultType="com.wdkj.plugs.model.vo.VSnmpBrokenTOPN">
+        SELECT
+        link_id linkId,count(1) interruptCount,sum(last_active_ts-start_ts) interruptTimeCountNum,
+        INET_NTOA(link.dev_ip) as devIp
+        FROM
+        log_broken_event t
+        LEFT JOIN sys_link link ON t.link_id = link.id
+        WHERE
+        1=1
+        <if test="linkIds!=null and linkIds!=''">
+            and link_id IN ( ${linkIds} )
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        GROUP BY link_id
+        ORDER BY interruptTimeCountNum desc
+    </select>
+
+    <!-- 3.获取劣化的数据 -->
+    <select id="getDegraList" resultType="com.wdkj.plugs.model.vo.VSnmpDegradationTOPN">
+        SELECT
+        link_id linkId,count(1) inferCount,sum(last_active_ts-start_ts) inferTimeCountNum,
+        INET_NTOA(link.dev_ip) as devIp
+        FROM
+        log_degradation_event t
+        LEFT JOIN sys_link link ON t.link_id = link.id
+        WHERE
+        1=1
+        <if test="linkIds!=null and linkIds!=''">
+            and link_id IN ( ${linkIds} )
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        GROUP BY link_id
+        ORDER BY inferTimeCountNum desc
+    </select>
+
+    <select id="getLossList" resultType="com.wdkj.plugs.model.vo.VSnmpDegradationTOPN">
+        SELECT
+        link_id linkId,count(1) inferCount,sum(last_active_ts-start_ts) inferTimeCountNum ,
+        INET_NTOA(link.dev_ip) as devIp
+        FROM
+        log_lose_de_event t
+        LEFT JOIN sys_link link ON t.link_id = link.id
+        WHERE
+        1=1
+        <if test="linkIds!=null and linkIds!=''">
+            and link_id IN ( ${linkIds} )
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        GROUP BY link_id
+        ORDER BY inferTimeCountNum desc
+    </select>
+
+    <!-- 3.2 查询时延劣化和丢包劣化累计时长 -->
+    <select id="getCommTime" resultType="java.util.HashMap">
+        SELECT
+        sys_link_id linkId,
+        sum( total_degradation_time ) inferTimeCount
+        FROM
+        stat_link_day
+        WHERE
+        1=1
+        <if test="linkIds!=null and linkIds!=''">
+            and sys_link_id IN (${linkIds})
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and UNIX_TIMESTAMP(day) >= #{startTime}   ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and UNIX_TIMESTAMP(day) <= #{endTime}   ]]>
+        </if>
+        GROUP BY sys_link_id
+        ORDER BY inferTimeCount desc
+    </select>
+
+    <!-- 3.查询按照事件发生时间排序的LinkId -->
+    <select id="getLastEventTime" resultType="java.util.HashMap">
+        SELECT
+        link_id linkId,
+        max(maxtime) lastEventTime
+        FROM (
+        SELECT link_id, max( start_ts ) maxtime FROM log_broken_event
+        where
+        1=1
+        <if test="linkIds!=null and linkIds!=''">
+            and link_id IN ( ${linkIds} )
+        </if>
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        GROUP BY link_id
+        UNION ALL
+        SELECT link_id, max( start_ts ) maxtime FROM log_degradation_event
+        where link_id in(${linkIds})
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        GROUP BY link_id
+        UNION ALL
+        SELECT link_id, max( start_ts ) maxtime FROM log_lose_de_event
+        where link_id in(${linkIds})
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        GROUP BY link_id ) t
+        group by linkId
+        order by lastEventTime desc
+        limit #{start},#{limit}
+    </select>
+
+    <!-- 4.查询链路统计的数据 ***-->
+    <select id="getLinkCountData" resultType="com.wdkj.plugs.model.vo.VSnmpQualityInfo">
+        select
+        linkId,
+        interruptCount,
+        interruptTimeCountNum,
+        delayCount,
+        delayTimeCountNum,
+        packetLossCount,
+        packetLossTimeCountNum,
+        (delayCount + packetLossCount) inferCount,
+        inferTimeCountNum ,
+        recoverStatus as recoverStatusCount,
+        runTime
+        FROM
+        (
+        SELECT
+        t.link_id linkId,
+        ifnull(t1.count,0) interruptCount,
+        ifnull(t1.timecount,0) interruptTimeCountNum,
+        ifnull(t2.count,0) delayCount,
+        ifnull(t2.timecount,0) delayTimeCountNum,
+        ifnull(t3.count,0) packetLossCount,
+        ifnull(t3.timecount,0) packetLossTimeCountNum,
+        ifnull(t4.inferTimeCount, 0) inferTimeCountNum,
+        IFNULL(t1.recoverStatus,0) + IFNULL(t2.recoverStatus,0) + IFNULL(t3.recoverStatus,0) as recoverStatus,
+        (SELECT SUM(run_time) FROM stat_link_hour_run_time WHERE link_id = t.link_id
+        and <![CDATA[ CONCAT(day,if(hour<10,CONCAT(0,hour),hour)) >=  DATE_FORMAT(#{startDay},'%Y%m%d%H') ]]>
+        and <![CDATA[ CONCAT(day,if(hour<10,CONCAT(0,hour),hour)) <=  DATE_FORMAT(#{endDay},'%Y%m%d%H')]]>
+        ) as runTime
+        FROM
+        ( SELECT id link_id FROM sys_link where id in (${linkIds}) ) t
+        LEFT JOIN
+        (select link_id,count(1) count,sum(IF(last_active_ts>#{endTime},#{endTime},last_active_ts) - IF(
+        <![CDATA[ start_ts<#{startTime}]]>,#{startTime},start_ts) ) timecount,
+        SUM(CASE "status" when 0 then 1 when 1 then 0 END) as recoverStatus
+        from log_broken_event t where link_id IN ( ${linkIds} )
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        GROUP BY link_id) t1
+        ON t.link_id = t1.link_id
+        LEFT JOIN
+        (select link_id,count(1) count,sum(IF(last_active_ts>#{endTime},#{endTime},last_active_ts) - IF(
+        <![CDATA[ start_ts<#{startTime}]]>,#{startTime},start_ts)) timecount,
+        SUM(CASE "status" when 0 then 1 when 1 then 0 END) as recoverStatus
+        from log_degradation_event t where link_id IN ( ${linkIds} )
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        GROUP BY link_id) t2
+        ON t.link_id = t2.link_id
+        LEFT JOIN
+        (select link_id,count(1) count,sum(IF(last_active_ts>#{endTime},#{endTime},last_active_ts) - IF(
+        <![CDATA[ start_ts<#{startTime}]]>,#{startTime},start_ts)) timecount,
+        SUM(CASE "status" when 0 then 1 when 1 then 0 END) as recoverStatus
+        from log_lose_de_event t where link_id IN ( ${linkIds})
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}]]>
+        </if>
+        GROUP BY link_id) t3
+        ON t.link_id = t3.link_id
+        left join
+        (select sys_link_id link_id,sum(total_degradation_time) inferTimeCount from stat_link_day
+        where sys_link_id in (${linkIds})
+        <if test="startDay!=null and startDay!=''">
+            <![CDATA[ and UNIX_TIMESTAMP(day) >=  UNIX_TIMESTAMP(#{startDay})    ]]>
+        </if>
+        <if test="endDay!=null and endDay!=''">
+            <![CDATA[ and UNIX_TIMESTAMP(day) < UNIX_TIMESTAMP(#{endDay})  ]]>
+        </if>
+        group by link_id) t4
+        ON t.link_id = t4.link_id
+        ) ts
+    </select>
+
+
+    <!-- 5.查询事件列表 -->
+    <!--<select id="getEventInfos" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        select
+        ee.rel_id "linkId",
+        ee.id as "eventId",
+        ee.start_time "startTime",
+        ee.last_active_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_event ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id
+        WHERE
+        link.data_source =1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="taskId != null">
+            AND   ee.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <choose>
+            <when test="query.fieldName != null and query.fieldName != ''
+		                 and query.orderBy != null and query.orderBy != ''">
+                ORDER BY ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                order by "startTime" desc
+            </otherwise>
+        </choose>
+    </select>-->
+
+
+    <select id="getEventInfos" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        select
+        "linkId",
+        "eventId",
+        "startTime",
+        "endTime",
+        "takeTime",
+        "recoveryType",
+        state,
+        type ,
+        causeType
+        from(
+        (
+        select
+        ee.rel_id "linkId",
+        ee.id as "eventId",
+        ee.start_time "startTime",
+        ee.last_active_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee.recovery_type AS "recoveryType",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_event ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id
+        WHERE
+        link.data_source =1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="taskId != null">
+            AND ee.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <if test="query.eventType != null">
+            AND ee.type = #{query.eventType}
+        </if>
+        )
+        union all(
+        select
+        ee.rel_id "linkId",
+        ee.id as "eventId",
+        ee.start_time "startTime",
+        ee.last_active_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee.recovery_type AS "recoveryType",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_event_history_repeat ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id
+        WHERE
+        link.data_source =1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="taskId != null">
+            AND ee.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <if test="query.eventType != null">
+            AND ee.type = #{query.eventType}
+        </if>
+        )
+        )
+        <choose>
+            <when test="query.fieldName != null and query.fieldName != ''
+		                 and query.orderBy != null and query.orderBy != ''">
+                ORDER BY ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                order by "startTime" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getEngineEventInfos" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        select
+        "linkId",
+        "eventId",
+        "startTime",
+        "endTime",
+        "takeTime",
+        "takeTimeSecond",
+        "recoveryType",
+        state,
+        type ,
+        causeType
+        from(
+        select
+        ee.rel_id "linkId",
+        ee.id as "eventId",
+        ee.start_time "startTime",
+        ee.last_active_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee.duration_time AS "takeTimeSecond",
+        ee.recovery_type AS "recoveryType",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_event ee
+        /*LEFT JOIN engine_route link ON ee.rel_id = link.id*/
+        /*LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id*/
+        WHERE
+        ee.data_source =1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="taskId != null">
+            AND ee.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <if test="query.eventType != null">
+            AND ee.type = #{query.eventType}
+        </if>
+        )
+        <choose>
+            <when test="query.fieldName != null and query.fieldName != ''
+		                 and query.orderBy != null and query.orderBy != ''">
+                ORDER BY ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                order by "startTime" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getEngineEventHistoryInfos" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        select
+        "linkId",
+        "eventId",
+        "startTime",
+        "endTime",
+        "takeTime",
+        "takeTimeSecond",
+        "recoveryType",
+        state,
+        type ,
+        causeType
+        from(
+        select
+        ee.rel_id "linkId",
+        ee.id as "eventId",
+        ee.start_time "startTime",
+        ee.last_active_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee.duration_time AS "takeTimeSecond",
+        ee.recovery_type AS "recoveryType",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_event_history_repeat ee
+        /*LEFT JOIN engine_route link ON ee.rel_id = link.id*/
+        /* LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id*/
+        WHERE
+        ee.data_source =1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="taskId != null">
+            AND ee.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <if test="query.eventType != null">
+            AND ee.type = #{query.eventType}
+        </if>
+        )
+        <choose>
+            <when test="query.fieldName != null and query.fieldName != ''
+		                 and query.orderBy != null and query.orderBy != ''">
+                ORDER BY ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                order by "startTime" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <!-- 5.1查询事件列表总数 -->
+    <select id="getEventInfoTotal" resultType="Integer">
+        SELECT
+        count(1)
+        FROM (
+        SELECT link_id,id, start_ts,last_active_ts,status,1 type FROM log_broken_event
+        where link_id =#{linkId}
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        <if test="userId !=null">
+            <![CDATA[ and creator_id = #{userId}   ]]>
+        </if>
+        UNION ALL
+        SELECT link_id,id, start_ts,last_active_ts,status,2 type FROM log_degradation_event
+        where link_id =#{linkId}
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        <if test="userId !=null">
+            <![CDATA[ and creator_id = #{userId}   ]]>
+        </if>
+        UNION ALL
+        SELECT link_id,id,start_ts,last_active_ts,status,3 type FROM log_lose_de_event
+        where link_id =#{linkId}
+        <if test="startTime!=null and startTime!=''">
+            <![CDATA[ and last_active_ts >= #{startTime}  ]]>
+        </if>
+        <if test="endTime!=null and endTime!=''">
+            <![CDATA[ and start_ts <= #{endTime}   ]]>
+        </if>
+        <if test="userId !=null">
+            <![CDATA[ and creator_id = #{userId}   ]]>
+        </if>
+        ) t
+    </select>
+
+    <!-- 6. 查询链路事件详情 -->
+    <select id="selectLinkDetails" resultType="com.wdkj.plugs.model.vo.VSnmpLinkDetail">
+        SELECT
+        t2.id linkId,
+        INET_NTOA(t1.src_ip) sourceIp,
+        INET_NTOA(t1.dest_ip) destIp,
+        max(t1.delay) maxDelay,
+        AVG(s2.delay) avgDelay,
+        max(t1.loss_rate) maxPackageLossRate,
+        avg(t1.loss_rate) avgPackageLossRate
+        FROM
+        snmp t1
+        INNER JOIN sys_link t2 ON t1.src_ip = t2.source_ip AND t1.dest_ip = t2.dest_ip
+        INNER JOIN snmp s2 ON s2.src_ip = t2.source_ip AND s2.dest_ip = t2.dest_ip
+        WHERE
+        t2.id = ${linkId}
+        and t1.delay &gt;= 0
+        and s2.delay > 0
+        <if test="startEnvetTime!=null and startEnvetTime!=''">
+            and t1.create_time&gt;=#{startEnvetTime}
+            and s2.create_time&gt;=#{startEnvetTime}
+        </if>
+        <if test="endEnvetTime!=null and endEnvetTime!=''">
+            and t1.create_time&lt;=#{endEnvetTime}
+            and s2.create_time&lt;=#{endEnvetTime}
+        </if>
+    </select>
+
+    <!--获取终端top5链路数据-->
+    <select id="getBrokenTopInfo" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="com.wdkj.plugs.model.vo.VSnmpBrokenTOPN">
+        SELECT
+        INET_NTOA(link.dev_ip) as devIp,
+        INET_NTOA(link.source_ip) as sourceIp,
+        INET_NTOA(link.dest_ip) as destIp,
+        ifnull(le.count,0) as interruptCount,
+        SUM(broken_time) as interruptTimeCountNum,
+        link.id as linkId
+        FROM sys_link link
+        LEFT JOIN stat_link_day sd ON sd.sys_link_id = link.id
+        LEFT JOIN snmp_repeat rep ON link.biz_data_id = rep.id
+        LEFT JOIN
+        (select COUNT(DISTINCT IF(event_type=1 ,event_id,null)) count,stat_link_day_id
+        from linkday_2_event GROUP BY stat_link_day_id ) le on sd.id = le.stat_link_day_id
+        <where>
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() >0">
+                and link.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="orgid" index="index" open="(" close=")"
+                         separator=",">
+                    #{orgid}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId > 0">
+                and link.org_id=#{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ and link.last_report_ts >= #{snmpQualityQuery.startTime} ]]>
+                <![CDATA[ and sd.day >= to_char(to_timestamp(#{snmpQualityQuery.startTime}),'YYYYMMDD') ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ and link.create_ts <= #{snmpQualityQuery.endTime} ]]>
+                <![CDATA[ and sd.day <= to_char(to_timestamp(#{endTime}),'YYYYMMDD') ]]>
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and link.creator_id = #{snmpQualityQuery.userId}
+            </if>
+            and link.data_source = 1
+            and rep.delete_flag=0
+        </where>
+        GROUP BY link.id
+        HAVING interruptTimeCountNum > 0
+        ORDER BY interruptTimeCountNum DESC
+        LIMIT 5
+    </select>
+
+    <!--获取劣化top5链路数据-->
+    <select id="getDegradationTopInfo" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="com.wdkj.plugs.model.vo.VSnmpDegradationTOPN">
+        SELECT
+        INET_NTOA(link.dev_ip) as devIp,
+        INET_NTOA(link.source_ip) as sourceIp,
+        INET_NTOA(link.dest_ip) as destIp,
+        ifnull(le.count,0) as inferCount,
+        SUM(total_degradation_time) as inferTimeCountNum,
+        link.id as linkId
+        FROM sys_link link
+        LEFT JOIN stat_link_day sd ON sd.sys_link_id = link.id
+        LEFT JOIN snmp_repeat rep ON link.biz_data_id = rep.id
+        LEFT JOIN
+        (select COUNT(DISTINCT IF(event_type=2 or event_type=3,event_id,null)) count,stat_link_day_id
+        from linkday_2_event GROUP BY stat_link_day_id ) le on sd.id = le.stat_link_day_id
+        <where>
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() >0">
+                and link.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="orgid" index="index" open="(" close=")"
+                         separator=",">
+                    #{orgid}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId > 0">
+                and link.org_id=#{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ and link.last_report_ts >= #{snmpQualityQuery.startTime} ]]>
+                <![CDATA[ and sd.day >= to_char(to_timestamp(#{snmpQualityQuery.startTime}),'YYYYMMDD') ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ and link.create_ts <= #{snmpQualityQuery.endTime} ]]>
+                <![CDATA[ and sd.day <= to_char(to_timestamp(#{snmpQualityQuery.endTime}),'YYYYMMDD') ]]>
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and link.creator_id = #{snmpQualityQuery.userId}
+            </if>
+            and link.data_source = 1
+            and rep.delete_flag=0
+        </where>
+        GROUP BY link.id
+        HAVING inferTimeCountNum > 0
+        ORDER BY inferTimeCountNum DESC
+        LIMIT 5
+    </select>
+
+    <select id="getSnmpLinkInfo" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+        sr.repeat_name as repeatName,
+        sr.src_ip as srcIp,
+        sr.dest_ip as destIp,
+        sr.dest_name as destName,
+        sr.dev_ip as devIp
+        FROM snmp_repeat sr
+        <where>
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() >0">
+                and sr.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="orgid" index="index" open="(" close=")"
+                         separator=",">
+                    #{orgid}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null">
+                and sr.org_id = #{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.orgId > 0">
+                and sr.org_id=#{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and sr.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            and sr.delete_flag = 0
+            <if test="snmpQualityQuery.devIps != null and snmpQualityQuery.devIps.size() >0">
+                and sr.dev_ip in
+                <foreach collection="snmpQualityQuery.devIps" item="devIp" index="index" open="(" close=")"
+                         separator=",">
+                    #{devIp}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.sourceIps != null and snmpQualityQuery.sourceIps.size() >0">
+                and sr.src_ip in
+                <foreach collection="snmpQualityQuery.sourceIps" item="srcIp" index="index" open="(" close=")"
+                         separator=",">
+                    #{srcIp}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and sr.creator_id = #{snmpQualityQuery.userId}
+            </if>
+        </where>
+    </select>
+
+
+    <!--获取中继总数-->
+    <select id="getSnmpTotalNum" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="java.lang.Integer">
+        SELECT
+        count( sl.id ) linkNum
+        FROM
+        sys_link sl LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+        <where>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ AND sl.last_report_ts > #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ AND sl.create_ts <= #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            AND sl.data_source=1
+            and rep.delete_flag=0
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and sl.creator_id = #{snmpQualityQuery.userId}
+            </if>
+            <if test="snmpQualityQuery.orgId != null">
+                and sl.org_id = #{snmpQualityQuery.orgId}
+            </if>
+        </where>
+    </select>
+
+
+    <!--获取中继总数-->
+    <select id="getSnmpBrokenNum" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="java.lang.Integer">
+        SELECT
+        count( distinct (sl.id) ) brokenNum
+        FROM
+        sys_link sl
+        INNER JOIN log_broken_event e ON sl.id = e.link_id
+        <if test="snmpQualityQuery.type==2">
+            INNER JOIN report_2_broken_event rbe on e.id=rbe.event_id
+        </if>
+        LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+        <where>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ AND sl.last_report_ts > #{snmpQualityQuery.startTime} ]]>
+                <![CDATA[ and e.last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ AND sl.create_ts <= #{snmpQualityQuery.endTime} ]]>
+                <![CDATA[ and e.start_ts <= #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            AND sl.data_source=1
+            and rep.delete_flag=0
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null">
+                and sl.org_id = #{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and sl.creator_id = #{snmpQualityQuery.userId}
+            </if>
+        </where>
+    </select>
+
+
+    <!--获取中继总数-->
+    <select id="getSnmpDegradationNum" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT(id))
+        FROM
+        (
+        SELECT
+        sl.id as id
+        FROM
+        sys_link sl
+        INNER JOIN log_degradation_event e ON sl.id = e.link_id
+        <if test="snmpQualityQuery.type==2">
+            INNER JOIN report_2_degradation_event rbe on e.id=rbe.event_id
+        </if>
+        LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+        <where>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ AND sl.last_report_ts > #{snmpQualityQuery.startTime} ]]>
+                <![CDATA[ and e.last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ AND sl.create_ts <= #{snmpQualityQuery.endTime} ]]>
+                <![CDATA[ and e.start_ts <= #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            AND sl.data_source=1
+            and rep.delete_flag=0
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null">
+                and sl.org_id = #{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and sl.creator_id = #{snmpQualityQuery.userId}
+            </if>
+        </where>
+
+        union
+
+        SELECT
+        sl.id as id
+        FROM
+        sys_link sl
+        INNER JOIN log_lose_de_event e ON sl.id = e.link_id
+        <if test="snmpQualityQuery.type==2">
+            INNER JOIN report_2_lose_degradation_event rbe on e.id=rbe.event_id
+        </if>
+        LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+        <where>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ AND sl.last_report_ts > #{snmpQualityQuery.startTime} ]]>
+                <![CDATA[ and e.last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ AND sl.create_ts <= #{snmpQualityQuery.endTime} ]]>
+                <![CDATA[ and e.start_ts <= #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            AND sl.data_source=1
+            and rep.delete_flag=0
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null">
+                and sl.org_id = #{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and sl.creator_id = #{snmpQualityQuery.userId}
+            </if>
+        </where>
+        ) temp
+    </select>
+
+
+    <!--获取中继总数-->
+    <select id="getSnmpErrorNum" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT(id))
+        FROM
+        (
+        SELECT
+        sl.id as id
+        FROM
+        sys_link sl
+        LEFT JOIN log_degradation_event e ON sl.id = e.link_id
+        <if test="snmpQualityQuery.type==2">
+            INNER JOIN report_2_degradation_event rbe on e.id=rbe.event_id
+        </if>
+        LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+        <where>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ AND sl.last_report_ts > #{snmpQualityQuery.startTime} ]]>
+                <![CDATA[ and e.last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ AND sl.create_ts <= #{snmpQualityQuery.endTime} ]]>
+                <![CDATA[ and e.start_ts <= #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            AND sl.data_source=1
+            and rep.delete_flag=0
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null">
+                and sl.org_id = #{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and sl.creator_id = #{snmpQualityQuery.userId}
+            </if>
+        </where>
+
+        union
+
+        SELECT
+        sl.id as id
+        FROM
+        sys_link sl
+        LEFT JOIN log_lose_de_event e ON sl.id = e.link_id
+        <if test="snmpQualityQuery.type==2">
+            INNER JOIN report_2_lose_degradation_event rbe on e.id=rbe.event_id
+        </if>
+        LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+        <where>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ AND sl.last_report_ts > #{snmpQualityQuery.startTime} ]]>
+                <![CDATA[ and e.last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ AND sl.create_ts <= #{snmpQualityQuery.endTime} ]]>
+                <![CDATA[ and e.start_ts <= #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            AND sl.data_source=1
+            and rep.delete_flag=0
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null">
+                and sl.org_id = #{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and sl.creator_id = #{snmpQualityQuery.userId}
+            </if>
+        </where>
+
+        union
+
+        SELECT
+        sl.id as id
+        FROM
+        sys_link sl
+        INNER JOIN log_broken_event e ON sl.id = e.link_id
+        <if test="snmpQualityQuery.type==2">
+            INNER JOIN report_2_broken_event rbe on e.id=rbe.event_id
+        </if>
+        LEFT JOIN snmp_repeat rep ON sl.biz_data_id = rep.id
+        <where>
+            <if test="snmpQualityQuery.startTime!=null and snmpQualityQuery.startTime!=''">
+                <![CDATA[ AND sl.last_report_ts > #{snmpQualityQuery.startTime} ]]>
+                <![CDATA[ and e.last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime!=null and snmpQualityQuery.endTime!=''">
+                <![CDATA[ AND sl.create_ts <= #{snmpQualityQuery.endTime} ]]>
+                <![CDATA[ and e.start_ts <= #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            AND sl.data_source=1
+            and rep.delete_flag=0
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null">
+                and sl.org_id = #{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.userId != null">
+                and sl.creator_id = #{snmpQualityQuery.userId}
+            </if>
+        </where>
+        ) temp
+    </select>
+
+
+    <!--质差列表-->
+    <select id="getSnmpStatisticList" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="com.wdkj.plugs.model.vo.VSnmpQualityInfo">
+        SELECT
+        link.id as linkId,
+        rep.repeat_name as sourceName,
+        link.org_id as orgId,
+        rep.src_ip as sourceIp,
+        rep.dest_ip as destIp,
+        rep.dest_name as destName,
+        FROM_UNIXTIME(orderEvent.latestTime, '%Y-%m-%d %H:%i:%s') as recentTime,
+        stat.brokenDuration as interruptTimeCountNum,
+        stat.degradationDuration as inferTimeCountNum,
+        stat.brokenCount ,
+        stat.totalDegrCount ,
+        ROUND(stat.brokenDuration/stat.brokenCount) avgBrokenLongTime,
+        ROUND(stat.degradationDuration/stat.totalDegrCount) avgDegrLongTime,
+        rep.dev_ip as devIp,
+        rep.peer_ip as destDevIp,
+        dev.dev_name as devName,
+        rep.dev_port as devPort,
+        rep.peer_port as destDevPort,
+        rep.dev_factory as devFactory,
+        rep.peer_factory as destDevFactory,
+        (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) as orgName,
+        orderEvent.status as recoverStatus,
+        rep.src_name as srcName,
+        run.runTime as runTime,
+        <![CDATA[ CAST(IF((run.runTime-stat.brokenDuration)<0,0,(run.runTime-stat.brokenDuration)*100/run.runTime) AS DECIMAL(5,2)) ]]>
+        as usableRate,
+        <![CDATA[ CAST(IF((run.runTime-stat.brokenDuration-stat.degradationDuration)<0,0,(run.runTime-stat.brokenDuration-stat.degradationDuration)*100/run.runTime) AS DECIMAL(5,2)) ]]>
+        as goodRate
+
+        FROM sys_link link
+        LEFT JOIN snmp_repeat rep ON link.biz_data_id = rep.id
+        LEFT JOIN
+        (
+        SELECT
+        SUM( broken_time ) AS brokenDuration,
+        SUM( total_degradation_time ) AS degradationDuration,
+        IFNULL(le.brokenCount,0) brokenCount,
+        IFNULL(le.totalDegrCount,0) totalDegrCount,
+        sys_link_id AS linkId
+        FROM stat_link_day sd
+        LEFT JOIN
+        (select COUNT(DISTINCT IF(event_type=2 or event_type=3,event_id,null)) totalDegrCount,
+        COUNT(DISTINCT IF(event_type=1,event_id,null)) brokenCount,stat_link_day_id
+        from linkday_2_event GROUP BY stat_link_day_id ) le on sd.id = le.stat_link_day_id
+        <where>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND sd.day >= FROM_UNIXTIME(#{snmpQualityQuery.startTime},'%Y%m%d') ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND sd.day <= FROM_UNIXTIME(#{snmpQualityQuery.endTime},'%Y%m%d') ]]>
+            </if>
+        </where>
+        GROUP BY sys_link_id
+        ) stat ON stat.linkId = link.id
+        LEFT JOIN
+        ( SELECT SUM(run_time) as runTime, link_id as linkId FROM stat_link_hour_run_time sr
+        <where>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND sr.day >= FROM_UNIXTIME(#{snmpQualityQuery.startTime},'%Y%m%d') ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND sr.day <= FROM_UNIXTIME(#{snmpQualityQuery.endTime},'%Y%m%d') ]]>
+            </if>
+        </where>
+        GROUP BY link_id
+        ) run ON run.linkId = link.id
+        LEFT JOIN snmp_dev_info dev ON dev.id = rep.dev_id
+        LEFT JOIN sys_org org ON link.org_id = org.id
+        INNER JOIN
+        (
+        SELECT linkId,latestTime,status,latestEventType
+        FROM
+        (
+        SELECT
+        link_id as linkId,
+        MAX(start_ts) AS latestTime,
+        MIN(status) as status,
+        1 as latestEventType
+        FROM log_broken_event
+        <where>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND start_ts < #{snmpQualityQuery.endTime} ]]>
+            </if>
+        </where>
+        GROUP BY link_id
+        UNION ALL
+        SELECT
+        link_id as linkId,
+        MAX(start_ts) AS latestTime,
+        MIN(status) as status,
+        2 as latestEventType
+        FROM log_degradation_event
+        <where>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND start_ts < #{snmpQualityQuery.endTime} ]]>
+            </if>
+        </where>
+        GROUP BY link_id
+        UNION ALL
+        SELECT
+        link_id as linkId,
+        MAX(start_ts) AS latestTime,
+        MIN(status) as status,
+        3 as latestEventType
+        FROM log_lose_de_event
+        <where>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND start_ts < #{snmpQualityQuery.endTime} ]]>
+            </if>
+        </where>
+        GROUP BY link_id
+        ) event
+        WHERE event.latestTime =
+        (
+        SELECT MAX(latestTime)
+        FROM
+        (
+        SELECT
+        link_id as linkId,
+        MAX(start_ts) AS latestTime,
+        status as status,
+        1 as latestEventType
+        FROM log_broken_event
+        <where>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND start_ts < #{snmpQualityQuery.endTime} ]]>
+            </if>
+        </where>
+        GROUP BY link_id
+        UNION ALL
+        SELECT
+        link_id as linkId,
+        MAX(start_ts) AS latestTime,
+        status as status,
+        2 as latestEventType
+        FROM log_degradation_event
+        <where>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND start_ts < #{snmpQualityQuery.endTime} ]]>
+            </if>
+        </where>
+        GROUP BY link_id
+        UNION ALL
+        SELECT
+        link_id as linkId,
+        MAX(start_ts) AS latestTime,
+        status as status,
+        3 as latestEventType
+        FROM log_lose_de_event
+        <where>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND last_active_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND start_ts < #{snmpQualityQuery.endTime} ]]>
+            </if>
+        </where>
+        GROUP BY link_id
+        ) orderTable where orderTable.linkId = event.linkId
+        )
+        GROUP BY event.linkId
+        )orderEvent ON orderEvent.linkId = link.id
+        <where>
+            rep.delete_flag=0
+            <if test="snmpQualityQuery.groupId != null">
+                and rep.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND link.last_report_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND link.create_ts < #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() >0">
+                and link.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="orgid" index="index" open="(" close=")"
+                         separator=",">
+                    #{orgid}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null and snmpQualityQuery.orgId > 0">
+                and link.org_id=#{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.userId != null and snmpQualityQuery.userId >0">
+                and link.creator_id=#{snmpQualityQuery.userId}
+            </if>
+            <if test="snmpQualityQuery.status != null">
+                and orderEvent.status=#{snmpQualityQuery.status}
+            </if>
+            <if test="snmpQualityQuery.keyword!=null and snmpQualityQuery.keyword!=''">
+                AND ( rep.dev_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')
+                OR rep.src_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')
+                OR rep.dest_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')
+                OR rep.repeat_name LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')
+                OR rep.dest_name LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%'))
+            </if>
+        </where>
+        <if test="snmpQualityQuery.orderStr != null and snmpQualityQuery.orderStr != ''">
+            ORDER BY ${snmpQualityQuery.orderStr}
+        </if>
+    </select>
+
+    <select id="getFaultSnmpStatisticList" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="com.wdkj.plugs.model.vo.VSnmpQualityInfo">
+        select stat.* from(
+        SELECT
+        sl.id as linkId,
+        sr.repeat_name as sourceName,
+        sl.org_id as orgId,
+        sr.src_ip as sourceIp,
+        sr.dest_ip as destIp,
+        sr.dest_name as destName,
+        FROM_UNIXTIME(case when t1.latestTime is null then t2.latestTime
+        when t2.latestTime is null then t1.latestTime
+        else IF(t1.latestTime>t2.latestTime,t1.latestTime,t2.latestTime) end,'%Y-%m-%d %H:%i:%s')
+        as recentTime,
+        IFNULL(t1.inferCount,0) totalDegrCount,
+        IFNULL(t1.inferTimeCountNum,0) inferTimeCountNum,
+        IFNULL(ROUND(t1.inferTimeCountNum/t1.inferCount,2),0) avgDegrLongTime,
+        IFNULL(t2.interruptCount,0) brokenCount,
+        IFNULL(t2.interruptTimeCountNum,0) interruptTimeCountNum,
+        IFNULL(ROUND(t2.interruptTimeCountNum/t2.interruptCount,2),0) avgBrokenLongTime,
+        sr.dev_ip as devIp,
+        sr.peer_ip as destDevIp,
+        sd.dev_name as devName,
+        sr.dev_port as devPort,
+        sr.peer_port as destDevPort,
+        sr.dev_factory as devFactory,
+        sr.peer_factory as destDevFactory,
+        (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) as orgName,
+        case when t1.status is null then t2.status
+        when t2.status is null then t1.status
+        else IF(t1."status">t2."status",t2."status",t1."status") end recoverStatus,
+        sr.src_name as srcName,
+        t3.runTime as runTime,
+        CAST(IF((t3.runTime-IFNULL(t2.interruptTimeCountNum,0)) &lt;
+        0,0,(t3.runTime-IFNULL(t2.interruptTimeCountNum,0))*100/t3.runTime) AS DECIMAL(5,2)) as usableRate,
+        CAST(IF((t3.runTime-IFNULL(t2.interruptTimeCountNum,0)-IFNULL(t1.inferTimeCountNum,0))&lt;0,0,(t3.runTime-IFNULL(t2.interruptTimeCountNum,0)-IFNULL(t1.inferTimeCountNum,0))*100/t3.runTime)
+        AS DECIMAL(5,2)) as goodRate
+        FROM
+        sys_link sl
+        INNER JOIN snmp_repeat sr ON sl.biz_data_id = sr.id and sr.delete_flag=0
+        LEFT JOIN snmp_dev_info sd ON sr.dev_id = sd.id
+        LEFT JOIN sys_org org on sl.org_id=org.id
+        LEFT JOIN
+        (
+        select
+        CHAR_LENGTH(t.reportIds)-CHAR_LENGTH(REPLACE(t.reportIds,',','')) + 1 as inferCount,
+        sum(st.total_degradation_time) as inferTimeCountNum,
+        st.sys_link_id linkId,
+        max(t.latestTime) latestTime,
+        min(t."status") "status"
+        from
+        stat_link_day st INNER JOIN
+        (
+        select biz_data_id,id,GROUP_CONCAT(DISTINCT report_id) reportIds,
+        max(latestTime) latestTime,
+        min("status") "status"
+        from
+        (SELECT
+        sl.biz_data_id,
+        sl.id,
+        rbe.report_id,
+        max(lbe.start_ts) latestTime,
+        min(lbe."status") "status"
+        FROM
+        log_degradation_event lbe
+        INNER JOIN report_2_degradation_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN sys_link sl on lbe.link_id=sl.id
+        WHERE
+        sl.data_source =1
+        AND lbe.last_active_ts >= #{snmpQualityQuery.startTime}
+        AND lbe.start_ts &lt;= #{snmpQualityQuery.endTime}
+        GROUP BY sl.id
+        UNION ALL
+        SELECT
+        sl.biz_data_id,
+        sl.id,
+        rbe.report_id,
+        max(lbe.start_ts) latestTime,
+        min(lbe."status") "status"
+        FROM
+        log_lose_de_event lbe
+        INNER JOIN report_2_lose_degradation_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN sys_link sl on lbe.link_id=sl.id
+        WHERE
+        sl.data_source =1
+        AND lbe.last_active_ts >= #{snmpQualityQuery.startTime}
+        AND lbe.start_ts &lt;= #{snmpQualityQuery.endTime}
+        GROUP BY sl.id
+        ) tb GROUP BY tb.id
+        )t on st.sys_link_id = t.id
+        where
+        st."day" >= FROM_UNIXTIME( #{snmpQualityQuery.startTime}, '%Y%m%d' )
+        AND st."day" &lt;= FROM_UNIXTIME( #{snmpQualityQuery.endTime}, '%Y%m%d' )
+        GROUP BY st.sys_link_id
+        HAVING inferTimeCountNum > 0
+        )t1 on sl.id = t1.linkId
+        LEFT JOIN
+        (
+        select
+        CHAR_LENGTH(t.reportIds)-CHAR_LENGTH(REPLACE(t.reportIds,',','')) + 1 as interruptCount,
+        sum(st.broken_time) as interruptTimeCountNum,
+        st.sys_link_id linkId,
+        max(t.latestTime) latestTime,
+        min(t."status") "status"
+        from
+        stat_link_day st INNER JOIN
+        (
+        SELECT
+        sl.biz_data_id,
+        sl.id,
+        GROUP_CONCAT(DISTINCT rbe.report_id) reportIds,
+        max(lbe.start_ts) latestTime,
+        min(lbe."status") "status"
+        FROM
+        log_broken_event lbe
+        INNER JOIN report_2_broken_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN sys_link sl on lbe.link_id=sl.id
+        WHERE
+        sl.data_source =1
+        AND lbe.last_active_ts >= #{snmpQualityQuery.startTime}
+        AND lbe.start_ts &lt;= #{snmpQualityQuery.endTime}
+        GROUP BY sl.id
+        )t on st.sys_link_id = t.id
+        where
+        st."day" >= FROM_UNIXTIME( #{snmpQualityQuery.startTime}, '%Y%m%d' )
+        AND st."day" &lt;= FROM_UNIXTIME( #{snmpQualityQuery.endTime}, '%Y%m%d' )
+        GROUP BY st.sys_link_id
+        HAVING interruptTimeCountNum > 0
+        )t2 on sl.id = t2.linkId
+        LEFT JOIN(
+        SELECT
+        SUM( run_time ) AS runTime,
+        link_id AS linkId
+        FROM
+        sys_link sl INNER JOIN
+        stat_link_hour_run_time sr on sl.id=sr.link_id and sl.data_source=1
+        WHERE
+        sr."day" >= FROM_UNIXTIME( #{snmpQualityQuery.startTime}, '%Y%m%d' )
+        AND sr."day" &lt;= FROM_UNIXTIME( #{snmpQualityQuery.endTime}, '%Y%m%d' )
+        GROUP BY
+        link_id
+        )t3 on sl.id=t3.linkId
+        <where>
+            <if test="snmpQualityQuery.groupId != null">
+                and sr.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+            </if>
+            <if test="snmpQualityQuery.startTime != null and snmpQualityQuery.startTime != ''">
+                <![CDATA[  AND sl.last_report_ts >= #{snmpQualityQuery.startTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.endTime != null and snmpQualityQuery.endTime != ''">
+                <![CDATA[  AND sl.create_ts < #{snmpQualityQuery.endTime} ]]>
+            </if>
+            <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() >0">
+                and sl.org_id in
+                <foreach collection="snmpQualityQuery.orgIds" item="orgid" index="index" open="(" close=")"
+                         separator=",">
+                    #{orgid}
+                </foreach>
+            </if>
+            <if test="snmpQualityQuery.orgId != null and snmpQualityQuery.orgId > 0">
+                and sl.org_id=#{snmpQualityQuery.orgId}
+            </if>
+            <if test="snmpQualityQuery.userId != null and snmpQualityQuery.userId >0">
+                and sl.creator_id=#{snmpQualityQuery.userId}
+            </if>
+            <if test="snmpQualityQuery.keyword!=null and snmpQualityQuery.keyword!=''">
+                AND ( sr.dev_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')
+                OR sr.src_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')
+                OR sr.dest_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')
+                OR sr.repeat_name LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')
+                OR sr.dest_name LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%'))
+            </if>
+        </where>
+        )stat
+        <where>
+            stat.recentTime is not null
+            <if test="snmpQualityQuery.status != null">
+                and stat.recoverStatus=#{snmpQualityQuery.status}
+            </if>
+        </where>
+        <if test="snmpQualityQuery.orderStr != null and snmpQualityQuery.orderStr != ''">
+            ORDER BY ${snmpQualityQuery.orderStr}
+        </if>
+    </select>
+
+
+    <select id="getFaultBrokenTop" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="com.wdkj.plugs.model.vo.VSnmpBrokenTOPN">
+        select
+        CHAR_LENGTH(t.reportIds)-CHAR_LENGTH(REPLACE(t.reportIds,',','')) + 1 as interruptCount,
+        sum(st.broken_time) as interruptTimeCountNum,
+        st.sys_link_id linkId,
+        t.dev_ip devIp,
+        t.source_ip sourceIp,
+        t.dest_ip destIp
+        from
+        stat_link_day st INNER JOIN
+        (
+        SELECT
+        sl.id,
+        GROUP_CONCAT(DISTINCT rbe.report_id) reportIds,
+        INET_NTOA( sl.dev_ip ) AS dev_ip,
+        INET_NTOA( sl.source_ip ) AS source_ip,
+        INET_NTOA( sl.dest_ip ) AS dest_ip,
+        sl.org_id,
+        sr.dev_id
+        FROM
+        log_broken_event lbe
+        INNER JOIN report_2_broken_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN sys_link sl on lbe.link_id=sl.id
+        LEFT JOIN snmp_repeat sr on sl.biz_data_id=sr.id
+        WHERE
+        sl.data_source =1
+        AND lbe.last_active_ts >= #{snmpQualityQuery.startTime}
+        AND lbe.start_ts &lt;= #{snmpQualityQuery.endTime}
+        AND sr.delete_flag = 0
+        GROUP BY sl.id
+        )t on st.sys_link_id = t.id
+        where
+        st."day" >= FROM_UNIXTIME( #{snmpQualityQuery.startTime}, '%Y%m%d' )
+        AND st."day" &lt;= FROM_UNIXTIME( #{snmpQualityQuery.endTime}, '%Y%m%d' )
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() >0">
+            and t.org_id in
+            <foreach collection="snmpQualityQuery.orgIds" item="orgid" index="index" open="(" close=")" separator=",">
+                #{orgid}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgId > 0">
+            and t.org_id=#{snmpQualityQuery.orgId}
+        </if>
+        <if test="snmpQualityQuery.groupId != null">
+            and t.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+        </if>
+        GROUP BY st.sys_link_id
+        HAVING interruptTimeCountNum > 0
+        LIMIT 5
+    </select>
+
+    <select id="getFaultDegradationTop" parameterType="com.wdkj.plugs.model.bo.SnmpQualityQuery"
+            resultType="com.wdkj.plugs.model.vo.VSnmpDegradationTOPN">
+        select
+        CHAR_LENGTH(t.reportIds)-CHAR_LENGTH(REPLACE(t.reportIds,',','')) + 1 as inferCount,
+        sum(st.total_degradation_time) as inferTimeCountNum,
+        st.sys_link_id linkId,
+        t.dev_ip devIp,
+        t.source_ip sourceIp,
+        t.dest_ip destIp
+        from
+        stat_link_day st INNER JOIN
+        (
+        select
+        id,
+        GROUP_CONCAT(DISTINCT report_id) reportIds,
+        dev_ip,
+        source_ip,
+        dest_ip
+        from
+        (SELECT
+        sl.id,
+        rbe.report_id,
+        INET_NTOA( sl.dev_ip ) AS dev_ip,
+        INET_NTOA( sl.source_ip ) AS source_ip,
+        INET_NTOA( sl.dest_ip ) AS dest_ip,
+        sl.org_id,
+        sr.dev_id
+        FROM
+        log_degradation_event lbe
+        INNER JOIN report_2_degradation_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN sys_link sl on lbe.link_id=sl.id
+        LEFT JOIN snmp_repeat sr on sl.biz_data_id=sr.id
+        WHERE
+        sl.data_source =1
+        AND lbe.last_active_ts >= #{snmpQualityQuery.startTime}
+        AND lbe.start_ts &lt;= #{snmpQualityQuery.endTime}
+        GROUP BY sl.id
+        UNION ALL
+        SELECT
+        sl.id,
+        rbe.report_id,
+        INET_NTOA( sl.dev_ip ) AS dev_ip,
+        INET_NTOA( sl.source_ip ) AS source_ip,
+        INET_NTOA( sl.dest_ip ) AS dest_ip,
+        sl.org_id,
+        sr.dev_id
+        FROM
+        log_lose_de_event lbe
+        INNER JOIN report_2_lose_degradation_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN sys_link sl on lbe.link_id=sl.id
+        LEFT JOIN snmp_repeat sr on sl.biz_data_id=sr.id
+        WHERE
+        sl.data_source =1
+        AND lbe.last_active_ts >= #{snmpQualityQuery.startTime}
+        AND lbe.start_ts &lt;= #{snmpQualityQuery.endTime}
+        GROUP BY sl.id
+        ) tb GROUP BY tb.id
+        )t on st.sys_link_id = t.id
+        where
+        st."day" >= FROM_UNIXTIME( #{snmpQualityQuery.startTime}, '%Y%m%d' )
+        AND st."day" &lt;= FROM_UNIXTIME( #{snmpQualityQuery.endTime}, '%Y%m%d' )
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() >0">
+            and t.org_id in
+            <foreach collection="snmpQualityQuery.orgIds" item="orgid" index="index" open="(" close=")" separator=",">
+                #{orgid}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgId > 0">
+            and t.org_id=#{snmpQualityQuery.orgId}
+        </if>
+        <if test="snmpQualityQuery.groupId != null">
+            and t.dev_id in (select task_id from snmp_task_r_group WHERE group_id=#{snmpQualityQuery.groupId})
+        </if>
+        GROUP BY st.sys_link_id
+        HAVING inferTimeCountNum > 0
+        ORDER BY inferTimeCountNum desc limit 5
+    </select>
+
+
+    <select id="getFaultEventInfos" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        SELECT
+        linkId,
+        eventId,
+        startTime,
+        endTime,
+        state,
+        type,
+        eventReason
+        FROM (
+        SELECT
+        sl.id linkId,
+        lbe.id eventId,
+        TRUNCATE(UNIX_TIMESTAMP(tr.fault_starttime),0) startTime,
+        TRUNCATE(UNIX_TIMESTAMP(IF(tr.cba_recovery_time='' or tr.cba_recovery_time is NULL,
+        NOW(),tr.cba_recovery_time)),0) endTime,
+        IF(tr.cba_recovery_time='' or tr.cba_recovery_time is NULL,0,1) state,
+        1 type,
+        lbe.event_cause_type eventReason
+        FROM
+        sys_link sl
+        INNER JOIN log_broken_event lbe ON sl.id = lbe.link_id
+        INNER JOIN report_2_broken_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN tencent_report tr ON rbe.report_id = tr.id
+        WHERE sl.id = #{linkId}
+        AND to_timestamp(tr.fault_starttime) &lt; to_timestamp(#{endTime})
+        AND IF(cba_recovery_time is null or cba_recovery_time = '',(NOW()),to_timestamp(tr.cba_recovery_time)) >=
+        #{startTime}
+        <if test="userId !=null">
+            <![CDATA[ and sl.creator_id = #{userId}   ]]>
+        </if>
+        UNION ALL
+        SELECT
+        sl.id linkId,
+        lbe.id eventId,
+        TRUNCATE(UNIX_TIMESTAMP(tr.fault_starttime),0) startTime,
+        TRUNCATE(UNIX_TIMESTAMP(IF(tr.cba_recovery_time='' or tr.cba_recovery_time is NULL,
+        NOW(),tr.cba_recovery_time)),0) endTime,
+        IF(tr.cba_recovery_time='' or tr.cba_recovery_time is NULL,0,1) state,
+        2 type,
+        lbe.event_cause_type eventReason
+        FROM
+        sys_link sl
+        INNER JOIN log_degradation_event lbe ON sl.id = lbe.link_id
+        INNER JOIN report_2_degradation_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN tencent_report tr ON rbe.report_id = tr.id
+        WHERE sl.id = #{linkId}
+        AND (tr.fault_starttime) &lt; to_timestamp((#{endTime}))
+        AND IF(cba_recovery_time is null or cba_recovery_time = '',(NOW()),to_timestamp(tr.cba_recovery_time)) >=
+        #{startTime}
+        <if test="userId !=null">
+            <![CDATA[ and sl.creator_id = #{userId}   ]]>
+        </if>
+        UNION ALL
+        SELECT
+        sl.id linkId,
+        lbe.id eventId,
+        TRUNCATE(UNIX_TIMESTAMP(tr.fault_starttime),0) startTime,
+        TRUNCATE(UNIX_TIMESTAMP(IF(tr.cba_recovery_time='' or tr.cba_recovery_time is NULL,
+        NOW(),tr.cba_recovery_time)),0) endTime,
+        IF(tr.cba_recovery_time='' or tr.cba_recovery_time is NULL,0,1) state,
+        3 type,
+        lbe.event_cause_type eventReason
+        FROM
+        sys_link sl
+        INNER JOIN log_lose_de_event lbe ON sl.id = lbe.link_id
+        INNER JOIN report_2_lose_degradation_event rbe ON lbe.id = rbe.event_id
+        INNER JOIN tencent_report tr ON rbe.report_id = tr.id
+        WHERE sl.id = #{linkId}
+        AND (tr.fault_starttime) &lt; to_timestamp((#{endTime}))
+        AND IF(cba_recovery_time is null or cba_recovery_time = '',(NOW()),to_timestamp(tr.cba_recovery_time)) >=
+        #{startTime}
+        <if test="userId !=null">
+            <![CDATA[ and sl.creator_id = #{userId}   ]]>
+        </if>
+        )t
+
+    </select>
+
+    <!--查询所有中继数-->
+    <select id="getSnmpNumber" resultType="java.lang.Integer">
+        SELECT
+        distinct(sr.id) id
+        FROM snmp_repeat sr
+        LEFT JOIN snmp_task_r_group ptrg on ptrg.task_id = sr.dev_id
+        WHERE sr.delete_flag = 0 and sr.hide_flag=0
+        <if test="snmpQualityQuery.orgs != null and snmpQualityQuery.orgs.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.userId != null">
+            AND sr.creator_id = #{snmpQualityQuery.userId}
+        </if>
+        <if test="snmpQualityQuery.groupId != null">
+            AND ptrg.group_id = #{snmpQualityQuery.groupId}
+        </if>
+    </select>
+    <!--查询当前中继数-->
+    <select id="getSnmpNumberByDate" resultType="java.lang.Integer">
+        SELECT
+        distinct(sr.id)
+        FROM engine_route link
+        LEFT JOIN snmp_repeat sr ON link.biz_data_id = sr.id
+        LEFT JOIN snmp_task_r_group ptrg on ptrg.task_id = sr.dev_id
+        WHERE sr.delete_flag = 0 AND sr.hide_flag=0 AND link.data_source = 1
+        <![CDATA[ AND to_timestamp(link.create_time) <= (#{snmpQualityQuery.endTime}) ]]>
+        <![CDATA[ AND to_timestamp(link.report_time) >= (#{snmpQualityQuery.startTime}) ]]>
+        <if test="snmpQualityQuery.orgs != null and snmpQualityQuery.orgs.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.userId != null">
+            AND sr.creator_id = #{snmpQualityQuery.userId}
+        </if>
+        <if test="snmpQualityQuery.groupId != null">
+            AND ptrg.group_id = #{snmpQualityQuery.groupId}
+        </if>
+    </select>
+    <!--查询所有中继数-->
+    <select id="getSnmpAndLink" resultType="map">
+        <!--SELECT
+        sr.id as id,
+        sr.repeat_name as "repeatName",
+        link.id as "linkId",
+        sr.org_id "orgId",
+        sr.dev_ip as "devIp",
+        sr.src_ip as "sourceIp",
+        sr.dest_ip as "destIp",
+        sr.dest_name as "destName",
+        org.org_name as "orgName"
+        FROM snmp_repeat sr
+        LEFT JOIN sys_link link ON link.biz_data_id = sr.id
+        LEFT JOIN snmp_task_r_group ptrg on ptrg.task_id = sr.dev_id
+        LEFT JOIN sys_org org on org.id = sr.org_id
+        WHERE sr.delete_flag = 0 AND link.data_source = 1 and sr.hide_flag=0
+        <![CDATA[ AND (link.create_ts) <= (#{snmpQualityQuery.endTimeLong}) ]]>
+        <![CDATA[ AND (link.last_report_ts) >= (#{snmpQualityQuery.startTimeLong}) ]]>
+        <if test="snmpQualityQuery.orgs != null and snmpQualityQuery.orgs.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.userId != null">
+            AND sr.creator_id = #{snmpQualityQuery.userId}
+        </if>
+        <if test="snmpQualityQuery.groupId != null">
+            AND ptrg.group_id = #{snmpQualityQuery.groupId}
+        </if>-->
+
+        SELECT
+        sr.id as id,
+        sr.repeat_name as "repeatName",
+        link.id as "linkId",
+        sr.org_id "orgId",
+        sr.dev_ip as "devIp",
+        sr.src_ip as "sourceIp",
+        sr.dest_ip as "destIp",
+        sr.dest_name as "destName",
+        org.org_name as "orgName"
+        FROM snmp_repeat sr
+        LEFT JOIN engine_route link ON link.biz_data_id = sr.id
+        LEFT JOIN snmp_task_r_group ptrg on ptrg.task_id = sr.dev_id
+        LEFT JOIN sys_org org on org.id = sr.org_id
+        WHERE sr.delete_flag = 0
+        AND link.data_source = 1
+        and sr.hide_flag=0
+        <![CDATA[ AND (link.create_time) <= (#{snmpQualityQuery.endTimeLong}) ]]>
+        <![CDATA[ AND (link.report_time) >= (#{snmpQualityQuery.startTimeLong}) ]]>
+        <if test="snmpQualityQuery.orgs != null and snmpQualityQuery.orgs.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.userId != null">
+            AND sr.creator_id = #{snmpQualityQuery.userId}
+        </if>
+        <if test="snmpQualityQuery.groupId != null">
+            AND ptrg.group_id = #{snmpQualityQuery.groupId}
+        </if>
+
+    </select>
+    <select id="getSnmpAndLink2" resultType="map">
+        SELECT
+        sr.id as id,
+        sr.org_id as "orgId",
+        sr.repeat_name as "repeatName",
+        sr.dev_ip as "devIp",
+        sr.src_ip as "sourceIp",
+        sr.dest_ip as "destIp",
+        sr.dest_name as "destName",
+        sr.peer_ip "peerIp",
+        sr.dev_name "devName",
+        sr.peer_name "peerName",
+        sr.dev_factory "devFactory",
+        sr.peer_factory "peerFactory",
+        sr.dev_port "devPort",
+        sr.peer_port "peerPort",
+        sr.src_name "srcName",
+        sr.show_dev_ip as "showDevIp",
+        sr.show_src_ip as "showSourceIp",
+        sr.show_dest_ip as "showDestIp",
+        sr.show_peer_ip "showPeerIp",
+        link.id as "linkId",
+        sr.org_id "orgId"
+        FROM snmp_repeat sr
+        LEFT JOIN v_repeat_engine_route_active_time link ON link.biz_data_id = sr.id
+        <if test="snmpQualityQuery.groupIdStr != null and snmpQualityQuery.groupIdStr != ''">
+            LEFT JOIN device dev ON dev.id = sr.dev_id
+        </if>
+        WHERE sr.delete_flag = 0
+        and sr.hide_flag=0
+        and link.data_source=1
+        <![CDATA[ AND link.create_time <= #{snmpQualityQuery.endTime} ]]>
+        <![CDATA[ AND link.report_time >= #{snmpQualityQuery.startTime} ]]>
+        <if test="snmpQualityQuery.orgs != null and snmpQualityQuery.orgs.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.userId != null">
+            AND sr.creator_id = #{snmpQualityQuery.userId}
+        </if>
+        <if test="snmpQualityQuery.groupIdStr != null and snmpQualityQuery.groupIdStr != ''">
+            AND #{snmpQualityQuery.groupIdStr} = any (string_to_array(dev.group_ids,','))
+        </if>
+
+    </select>
+
+    <select id="getSnmpAndLink2Temp" resultType="map">
+
+        WITH
+        query1 AS (
+        SELECT
+        sr.id AS id,
+        sr.org_id AS "orgId",
+        sr.repeat_name AS "repeatName",
+        sr.dev_ip AS "devIp",
+        sr.src_ip AS "sourceIp",
+        sr.dest_ip AS "destIp",
+        sr.dest_name AS "destName",
+        sr.peer_ip AS "peerIp",
+        sr.dev_name AS "devName",
+        sr.peer_name AS "peerName",
+        sr.dev_factory AS "devFactory",
+        sr.peer_factory AS "peerFactory",
+        sr.dev_port AS "devPort",
+        sr.peer_port AS "peerPort",
+        sr.src_name AS "srcName",
+        sr.show_dev_ip AS "showDevIp",
+        sr.show_src_ip AS "showSourceIp",
+        sr.show_dest_ip AS "showDestIp",
+        sr.show_peer_ip AS "showPeerIp",
+        link.id AS "linkId"
+        FROM snmp_repeat sr
+        INNER JOIN engine_route link ON link.biz_data_id = sr.id
+        <if test="snmpQualityQuery.groupIdStr != null and snmpQualityQuery.groupIdStr != ''">
+            LEFT JOIN device dev ON dev.id = sr.dev_id
+        </if>
+        WHERE sr.delete_flag = 0
+        AND sr.hide_flag = 0
+        AND link.data_source = 1
+        <![CDATA[ AND link.create_time <= #{snmpQualityQuery.queryEndTimeLong}]]>
+        <![CDATA[ AND link.report_time >= #{snmpQualityQuery.queryStartTimeLong}]]>
+        <if test="snmpQualityQuery.orgs != null and snmpQualityQuery.orgs.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.userId != null">
+            AND sr.creator_id = #{snmpQualityQuery.userId}
+        </if>
+        <if test="snmpQualityQuery.groupIdStr != null and snmpQualityQuery.groupIdStr != ''">
+            AND #{snmpQualityQuery.groupIdStr} = ANY (string_to_array(dev.group_ids, ','))
+        </if>
+        ),
+        query2 AS (
+        SELECT
+        sr.id AS id,
+        sr.org_id AS "orgId",
+        sr.repeat_name AS "repeatName",
+        sr.dev_ip AS "devIp",
+        sr.src_ip AS "sourceIp",
+        sr.dest_ip AS "destIp",
+        sr.dest_name AS "destName",
+        sr.peer_ip AS "peerIp",
+        sr.dev_name AS "devName",
+        sr.peer_name AS "peerName",
+        sr.dev_factory AS "devFactory",
+        sr.peer_factory AS "peerFactory",
+        sr.dev_port AS "devPort",
+        sr.peer_port AS "peerPort",
+        sr.src_name AS "srcName",
+        sr.show_dev_ip AS "showDevIp",
+        sr.show_src_ip AS "showSourceIp",
+        sr.show_dest_ip AS "showDestIp",
+        sr.show_peer_ip AS "showPeerIp",
+        link.path_ativ AS "linkId"
+        FROM snmp_repeat sr
+        INNER JOIN repeat_task_run_status link ON link.task_id = sr.id
+        <if test="snmpQualityQuery.groupIdStr != null and snmpQualityQuery.groupIdStr != ''">
+            LEFT JOIN device dev ON dev.id = sr.dev_id
+        </if>
+        WHERE sr.delete_flag = 0
+        AND sr.hide_flag = 0
+        <![CDATA[ AND link.update_time <= #{snmpQualityQuery.endTime}]]>
+        <![CDATA[ AND link.update_time >= #{snmpQualityQuery.startTime}]]>
+        <if test="snmpQualityQuery.orgs != null and snmpQualityQuery.orgs.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.orgIds != null and snmpQualityQuery.orgIds.size() > 0">
+            AND sr.org_id IN
+            <foreach collection="snmpQualityQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="snmpQualityQuery.userId != null">
+            AND sr.creator_id = #{snmpQualityQuery.userId}
+        </if>
+        <if test="snmpQualityQuery.groupIdStr != null and snmpQualityQuery.groupIdStr != ''">
+            AND #{snmpQualityQuery.groupIdStr} = ANY (string_to_array(dev.group_ids, ','))
+        </if>
+        )
+        SELECT
+        id,
+        MAX("orgId") AS "orgId",
+        MAX("repeatName") AS "repeatName",
+        MAX("devIp") AS "devIp",
+        MAX("sourceIp") AS "sourceIp",
+        MAX("destIp") AS "destIp",
+        MAX("destName") AS "destName",
+        MAX("peerIp") AS "peerIp",
+        MAX("devName") AS "devName",
+        MAX("peerName") AS "peerName",
+        MAX("devFactory") AS "devFactory",
+        MAX("peerFactory") AS "peerFactory",
+        MAX("devPort") AS "devPort",
+        MAX("peerPort") AS "peerPort",
+        MAX("srcName") AS "srcName",
+        MAX("showDevIp") AS "showDevIp",
+        MAX("showSourceIp") AS "showSourceIp",
+        MAX("showDestIp") AS "showDestIp",
+        MAX("showPeerIp") AS "showPeerIp",
+        MAX("linkId") AS "linkId"
+        FROM (
+        SELECT * FROM query1
+        UNION ALL
+        SELECT * FROM query2
+        ) combined
+        GROUP BY id
+    </select>
+
+    <!--    <if test="snmpQualityQuery.keyword!=null and snmpQualityQuery.keyword!=''">-->
+    <!--        AND ( sr.dev_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')-->
+    <!--        OR sr.src_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')-->
+    <!--        OR sr.dest_ip LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')-->
+    <!--        OR sr.repeat_name LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%')-->
+    <!--        OR sr.dest_name LIKE CONCAT('%',#{snmpQualityQuery.keyword},'%'))-->
+    <!--    </if>-->
+    <!--<select id="getEventInfosFault" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        select
+        ee.rel_id "linkId",
+        ead.id as "eventId",
+        ead.alarm_start_time "startTime",
+        ead.recovery_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_alarm_derive ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        link.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="taskId != null">
+            AND  ead.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <choose>
+            <when test="query.fieldName != null and query.fieldName != ''
+		                 and query.orderBy != null and query.orderBy != ''">
+                ORDER BY ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                order by "startTime" desc
+            </otherwise>
+        </choose>
+    </select>-->
+
+
+    <select id="getEventInfosFault" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        select
+        "linkId",
+        "eventId",
+        "startTime",
+        "endTime",
+        "takeTime",
+        "recoveryType",
+        state,
+        type ,
+        causeType
+        from(
+        (
+        select
+        ee.rel_id "linkId",
+        ead.id as "eventId",
+        ead.alarm_start_time "startTime",
+        ead.recovery_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee.recovery_type AS "recoveryType",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_alarm_derive ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        link.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="taskId != null">
+            AND ead.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <if test="query.eventType != null">
+            AND ead.alarm_type = #{query.eventType}
+        </if>
+        )
+        union all(
+        select
+        ee.rel_id "linkId",
+        ead.id as "eventId",
+        ead.alarm_start_time "startTime",
+        ead.recovery_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee.recovery_type AS "recoveryType",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_alarm_derive_history_repeat ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event_history_repeat ee on ee.id = ead.event_id
+        WHERE
+        link.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="taskId != null">
+            AND ead.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <if test="query.eventType != null">
+            AND ead.alarm_type = #{query.eventType}
+        </if>
+        )
+        )
+        <choose>
+            <when test="query.fieldName != null and query.fieldName != ''
+		                 and query.orderBy != null and query.orderBy != ''">
+                ORDER BY ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                order by "startTime" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getEventInfosByEngineAlarm" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        select
+        "linkId",
+        "eventId",
+        "startTime",
+        "endTime",
+        "takeTime",
+        "takeTimeSecond",
+        "recoveryType",
+        state,
+        type ,
+        causeType
+        from(
+        select
+        ee.rel_id "linkId",
+        ead.id as "eventId",
+        ead.alarm_start_time "startTime",
+        ead.recovery_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee.duration_time AS "takeTimeSecond",
+        ee.recovery_type AS "recoveryType",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_alarm_derive ead
+        /*LEFT JOIN engine_route link ON ead.rel_id = link.id*/
+        /*LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id*/
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="taskId != null">
+            AND ead.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <if test="query.eventType != null">
+            AND ead.alarm_type = #{query.eventType}
+        </if>
+        )
+        <choose>
+            <when test="query.fieldName != null and query.fieldName != ''
+		                 and query.orderBy != null and query.orderBy != ''">
+                ORDER BY ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                order by "startTime" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getEventInfosByEngineAlarmHistory" resultType="com.wdkj.plugs.model.vo.VSnmpEventInfo">
+        select
+        "linkId",
+        "eventId",
+        "startTime",
+        "endTime",
+        "takeTime",
+        "takeTimeSecond",
+        "recoveryType",
+        state,
+        type ,
+        causeType
+        from(
+        select
+        ee.rel_id "linkId",
+        ead.id as "eventId",
+        ead.alarm_start_time "startTime",
+        ead.recovery_time "endTime",
+        ee.duration_time AS "takeTime",
+        ee.duration_time AS "takeTimeSecond",
+        ee.recovery_type AS "recoveryType",
+        ee."status" state,
+        ee.type ,
+        ee.cause_type causeType
+        from
+        engine_alarm_derive_history_repeat ead
+        /*LEFT JOIN engine_route link ON ead.rel_id = link.id*/
+        /* LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id*/
+        left join engine_event_history_repeat ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="taskId != null">
+            AND ead.biz_data_id = #{ taskId }
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[AND to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test=" endTime != null and endTime != ''">
+            <![CDATA[AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+        <if test="query.eventType != null">
+            AND ead.alarm_type = #{query.eventType}
+        </if>
+        )
+        <choose>
+            <when test="query.fieldName != null and query.fieldName != ''
+		                 and query.orderBy != null and query.orderBy != ''">
+                ORDER BY ${query.fieldName} ${query.orderBy}
+            </when>
+            <otherwise>
+                order by "startTime" desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="findAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId,
+        ee.rel_id linkId
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+    </select>
+
+    <select id="findNewAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId,
+        ee.rel_id linkId
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() >0">
+            and ee.biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="index" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findHistoryAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId,
+        ee.rel_id linkId
+        from
+        engine_event_history_repeat ee
+        WHERE
+        ee.data_source = 1
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() >0">
+            and ee.biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="index" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findEngineEventData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as eventId,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.biz_data_id bizDataId,
+        ee.duration_time "durationOfTime"
+        from
+        engine_event ee
+        WHERE
+        ee.data_source =1
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() >0">
+            and ee.biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="index" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findHistoryEngineEventData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as eventId,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.biz_data_id bizDataId,
+        ee.duration_time "durationOfTime"
+        from
+        engine_event_history_repeat ee
+        WHERE
+        ee.data_source =1
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() >0">
+            and ee.biz_data_id in
+            <foreach collection="taskIds" item="taskId" index="index" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findEngineAlarmDeriveData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id eventId,
+        ead.biz_data_id bizDataId
+        from
+        engine_alarm_derive ead
+        WHERE
+        ead.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds.size() >0">
+            and ead.event_id in
+            <foreach collection="eventIds" item="eventId" index="index" open="(" close=")" separator=",">
+                #{eventId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findHistoryEngineAlarmDeriveData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id eventId,
+        ead.biz_data_id bizDataId
+        from
+        engine_alarm_derive_history_repeat ead
+        WHERE
+        ead.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds.size() >0">
+            and ead.event_id in
+            <foreach collection="eventIds" item="eventId" index="index" open="(" close=")" separator=",">
+                #{eventId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findEngineAlarmDeriveDataByEventStr" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id eventId,
+        ead.biz_data_id bizDataId
+        from
+        engine_alarm_derive ead
+        WHERE
+        ead.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds != ''">
+            and ead.event_id = any (string_to_array(#{eventIds},','))
+        </if>
+    </select>
+
+    <select id="findHistoryEngineAlarmDeriveDataByEventStr" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id "eventId",
+        ead.biz_data_id "bizDataId"
+        from
+        engine_alarm_derive_history_repeat ead
+        WHERE
+        ead.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds != ''">
+            and ead.event_id = any (string_to_array(#{eventIds},','))
+        </if>
+    </select>
+
+
+    <select id="findAllAlarmEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ead.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ead.biz_data_id bizDataId,
+        ead.rel_id linkId
+        from
+        engine_alarm_derive ead
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source =1
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+
+    </select>
+    <select id="getRunTimeDataList" resultType="com.wdkj.plugs.model.po.RunTimeDataPo">
+        select
+        data_id dataId ,
+        pack_loss_duration packLossDuration,
+        broken_duration brokenDuration ,
+        delay_duration delayDuration ,
+        alarm_pack_loss_duration alarmPackLossDuration ,
+        alarm_broken_duration alarmBrokenDuration ,
+        alarm_delay_duration alarmDelayDuration ,
+        degradation_duration degradationDuration,
+        alarm_degradation_duration alarmDegradationDuration
+        from run_time_data r
+        where r.type = #{type}
+        <![CDATA[ and r.end_time > #{startTime} ]]>
+        <![CDATA[ and r.end_time <= #{endTime} ]]>
+        <if test="taskIds != null and taskIds.size() >0">
+            and r.data_id in
+            <foreach collection="taskIds" item="taskId" index="index" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findSysOrgByOrgIds" resultType="com.wdkj.plugs.model.vo.OrgVo">
+        SELECT
+        sc.id,
+        CASE
+        sc.org_type
+        WHEN 2 THEN
+        CONCAT ( sc.org_name, '(department)' )
+        ELSE sc.org_name
+        END name
+        FROM
+        sys_org sc
+        <where>
+            sc.is_delete = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sc.id in
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="queryEngineRoutes" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        select
+        link.id AS "id",
+        link.biz_data_id AS "bizDataId"
+        from
+        engine_route link
+        where
+        link.data_source = 1
+        <if test="bizDataIds != null and bizDataIds.size() &gt; 0">
+            and link.biz_data_id in
+            <foreach close=")" collection="bizDataIds" index="" item="bizDataId" open="(" separator=",">
+                #{bizDataId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findEventExtractDialQualityData" resultType="com.wdkj.plugs.model.po.ExtractDialQualityData">
+        select
+        edqd.task_id as "taskId",edqd.break_event_ids as "breakIdsStr",edqd.deg_event_ids as "degIdsStr", edqd.lose_event_ids as "loseIdsStr"
+        from
+        extract_snmp_quality_data edqd
+        where
+        1=1
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and edqd.create_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND edqd.create_time <= #{endTime} ]]>
+        </if>
+    </select>
+
+    <select id="findAlarmExtractDialQualityData" resultType="com.wdkj.plugs.model.po.ExtractDialQualityData">
+        select
+        edqd.task_id as "taskId",edqd.break_alarm_ids as "breakIdsStr",edqd.deg_alarm_ids as "degIdsStr", edqd.lose_alarm_ids as "loseIdsStr"
+        from
+        extract_snmp_quality_data edqd
+        where
+        1=1
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and edqd.create_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND edqd.create_time <= #{endTime} ]]>
+        </if>
+    </select>
+</mapper>

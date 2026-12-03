@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.messageservemail.dao.ChatMsgDao">
+
+    <sql id="baseData">
+        id,name,org_id orgId,agent_id agentId,corp_id corpId,corp_secret corpSecret,create_time createTime, creator_id creatorId,del_flag delFlag,test_phone as testPhone
+    </sql>
+
+    <select id="list" resultType="com.wdkj.plugs.model.po.ServeChat">
+        select
+        a.id,
+        a.name,
+        a.org_id orgId,
+        s.org_name orgName,
+        a.agent_id agentId,
+        a.corp_id corpId,
+        a.corp_secret corpSecret,
+        a.create_time createTime,
+        a.test_phone as testPhone
+        FROM
+        message_serve_chat a
+        LEFT JOIN sys_org s on s.id = a.org_id
+        <where>
+            a.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null and creatorId != ''">
+                and a.creator_id = #{creatorId}
+            </if>
+            <if test="keyWords != null and keyWords != ''">
+                and (
+                a.name LIKE CONCAT('%',#{keyWords},'%')
+                or CONCAT(a.agent_id) like CONCAT('%',#{keyWords},'%')
+                )
+            </if>
+        </where>
+        order BY a.create_time desc
+    </select>
+
+    <insert id="addServeChatMsg">
+        insert into message_serve_chat
+        (
+            name,
+            org_id,
+            agent_id,
+            corp_id,
+            corp_secret,
+            create_time,
+            creator_id,
+            del_flag,
+            test_phone)
+        values
+        (
+            #{name},
+            #{orgId},
+            #{agentId},
+            #{corpId},
+            #{corpSecret},
+            now(),
+            #{creatorId},
+            0,
+            #{testPhone})
+    </insert>
+
+    <update id="update">
+        UPDATE message_serve_chat
+        SET
+            <if test="name != null ">
+                "name" = #{name},
+            </if>
+            <if test="agentId != null ">
+                "agent_id" = #{agentId},
+            </if>
+            <if test="corpId != null ">
+                "corp_id" = #{corpId},
+            </if>
+            <if test="corpSecret != null ">
+                "corp_secret" = #{corpSecret},
+            </if>
+            <if test="testPhone != null">
+                "test_phone" = #{testPhone}
+            </if>
+        WHERE
+        "id" = #{id}
+    </update>
+
+    <delete id="delete">
+        UPDATE message_serve_chat
+        SET "del_flag" = 1
+        WHERE
+        "id" in
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getServeChatMsgByOrOrgId" resultType="com.wdkj.plugs.model.po.ServeChat">
+        select
+        <include refid="baseData"/>
+        from
+        message_serve_chat
+        where
+        del_flag = 0
+        and org_id = #{orgId}
+    </select>
+
+    <select id="getServeChatMsgById" resultType="com.wdkj.plugs.model.po.ServeChat">
+        select
+        <include refid="baseData"/>
+        from message_serve_chat
+        where del_flag = 0 and id = #{id}
+    </select>
+
+</mapper>

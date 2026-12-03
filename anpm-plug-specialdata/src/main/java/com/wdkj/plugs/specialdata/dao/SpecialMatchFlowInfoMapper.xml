@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.specialdata.dao.SpecialMatchFlowInfoMapper">
+
+    <insert id="saveMatchFlow">
+        INSERT INTO special_match_flow
+        ("special_id", "matching_type", "dev_ip", "interface_ip", "inter_org_id","dev_id","interface_id","create_time")
+        values
+        <foreach collection="lists" item="item" separator=",">
+            (
+            #{item.specialId},
+            #{item.matchingType},
+            #{item.devIp},
+            #{item.interfaceIp},
+            #{item.interOrgId},
+            #{item.devId},
+            #{item.interfaceId},
+            #{item.createTime}
+            )
+        </foreach>
+    </insert>
+    <update id="updateMatchFlow">
+
+        update special_match_flow
+        <set>
+            <if test="entity.matchingType != null">
+                matching_type = #{entity.matchingType,jdbcType=INTEGER},
+            </if>
+            <if test="entity.devId != null">
+                dev_id = #{entity.devId,jdbcType=INTEGER},
+            </if>
+            <if test="entity.devIp != null">
+                dev_ip = #{entity.devIp,jdbcType=VARCHAR},
+            </if>
+            <if test="entity.interfaceIp != null">
+                interface_ip = #{entity.interfaceIp,jdbcType=VARCHAR},
+            </if>
+            <if test="entity.interfaceId != null">
+                interface_id = #{entity.interfaceId,jdbcType=INTEGER},
+            </if>
+            <if test="entity.interOrgId != null">
+                inter_org_id = #{entity.interOrgId,jdbcType=INTEGER},
+            </if>
+        </set>
+        where special_id = #{entity.specialId,jdbcType=INTEGER}
+    </update>
+
+
+    <select id="querySpecialMatchFlow" resultType="com.wdkj.plugs.model.po.SpecialMatchFlow">
+        select
+        id,
+        special_id as "specialId",
+        dev_ip as "devIp",
+        interface_ip as  "interfaceIp",
+        matching_type as "matchingType",
+        inter_org_id as "interOrgId",
+        dev_id as "devId",
+        interface_id as "interfaceId"
+        from special_match_flow
+        where special_id = #{specialId}
+        limit 1
+    </select>
+
+
+    <select id="getInterfaceInfo" resultType="com.wdkj.plugs.model.po.SnmpInterfaceInfo">
+	    SELECT post.id,
+               dev.device_ip  "devIp",
+               dev.id  "devId",
+               post.if_ip "interfaceIp",
+			   post.id "interfaceId",
+               org_id     "orgId"
+        FROM snmp_dev_port post
+	    LEFT JOIN device dev  on post.dev_id = dev.id
+		WHERE dev.del_flag = 0
+    </select>
+
+    <sql id="BASE_WHERE_SQL">
+        <where>
+            <if test="entity.id != null ">
+                and "id" = #{entity.id}
+            </if>
+            <if test="entity.specialId != null ">
+                and "special_id" = #{entity.specialId}
+            </if>
+            <if test="entity.matchingType != null ">
+                and "matching_type" = #{entity.matchingType}
+            </if>
+            <if test="entity.devIp != null ">
+                and "dev_ip" = #{entity.devIp}
+            </if>
+            <if test="entity.interfaceIp != null ">
+                and "interface_ip" = #{entity.interfaceIp}
+            </if>
+            <if test="entity.interOrgId != null ">
+                and "inter_org_id" = #{entity.interOrgId}
+            </if>
+            <if test="entity.devId != null ">
+                and "dev_id" = #{entity.devId}
+            </if>
+            <if test="entity.interfaceId != null ">
+                and "interface_id" = #{entity.interfaceId}
+            </if>
+        </where>
+    </sql>
+
+
+    <sql id="baseData">
+    id, voucher_id voucherId,device_code deviceCode,device_name deviceName,device_ip deviceIp,device_type deviceType,factory,device_model deviceModel,org_id orgId,
+    group_ids groupIds,gether_code getherCode,maintain_level maintainLevel,port_num portNum,status,del_flag delFlag,creator_id creatorId,create_time createTime
+    </sql>
+
+    <select id="queryDeviceInfo" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        <include refid="baseData"/>
+        from device
+        where del_flag = 0
+        and id = #{deviceId}
+    </select>
+
+
+    <select id="queryDevicePorts" resultType="com.wdkj.plugs.model.po.device.DevPort">
+        SELECT
+        sdp.id ,
+        sdp.if_Name as "ifName",
+        sdp.dev_id as "devId",
+        sdp.if_ip as "ifIp"
+        from
+        snmp_dev_port sdp
+        where sdp.id = #{id}
+    </select>
+
+    <select id="batchQuerySpecialMatchFlow" resultType="com.wdkj.plugs.model.po.SpecialMatchFlow">
+        select
+        id,
+        special_id as "specialId",
+        dev_ip as "devIp",
+        interface_ip as "interfaceIp",
+        matching_type as "matchingType",
+        inter_org_id as "interOrgId",
+        dev_id as "devId",
+        interface_id as "interfaceId"
+        from special_match_flow
+        <where>
+            <if test="specialIds != null and specialIds.size() &gt; 0">
+                and special_id in
+                <foreach close=")" collection="specialIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+</mapper>

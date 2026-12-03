@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.qualityreportstrategy.dao.mysql.QualityReportStrategyDao">
+
+    <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.QualityReportStrategyQuery"
+            resultType="com.wdkj.plugs.model.po.QualityReportStrategy">
+        SELECT
+        q.id,
+        q."name",
+        q.type,
+        q."status",
+        q.remark,
+        q.report_provider reportProvider,
+        q.statistics_type "statisticsType",
+        to_char(q.start_time, 'YYYY-MM-DD HH24:MI:SS') startTime,
+        to_char(q.end_time, 'YYYY-MM-DD HH24:MI:SS') endTime,
+        o.org_name orgName,
+        q.org_id orgId
+        from quality_report_strategy q
+        left join sys_org o on o.id = q.org_id
+        <where>
+            <if test="qualityReportStrategyQuery.startTime != null and qualityReportStrategyQuery.startTime != ''">
+                <![CDATA[ AND #{qualityReportStrategyQuery.startTime} <= q.create_time ]]>
+            </if>
+            <if test="qualityReportStrategyQuery.endTime != null and qualityReportStrategyQuery.endTime != ''">
+                <![CDATA[ AND #{qualityReportStrategyQuery.endTime} >= q.create_time ]]>
+            </if>
+            <if test="qualityReportStrategyQuery.type != null and qualityReportStrategyQuery.type != ''">
+                AND q.type = #{qualityReportStrategyQuery.type}
+            </if>
+            <if test="qualityReportStrategyQuery.keyWord != null and qualityReportStrategyQuery.keyWord != ''">
+                AND (
+                q."name" like CONCAT('%',#{qualityReportStrategyQuery.keyWord},'%') or
+                o.org_name like CONCAT('%',#{qualityReportStrategyQuery.keyWord},'%')
+                )
+            </if>
+            <if test="qualityReportStrategyQuery.orgIds != null and qualityReportStrategyQuery.orgIds.size()> 0">
+                AND q.org_id in
+                <foreach close=")" collection="qualityReportStrategyQuery.orgIds" index="" item="item" open="("
+                         separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="qualityReportStrategyQuery.orgIdList != null and qualityReportStrategyQuery.orgIdList.size()> 0">
+                AND q.org_id in
+                <foreach close=")" collection="qualityReportStrategyQuery.orgIdList" index="" item="item" open="("
+                         separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="qualityReportStrategyQuery.userId != null">
+                AND q.creator_id = #{qualityReportStrategyQuery.userId}
+            </if>
+        </where>
+        ORDER BY q.create_time desc
+    </select>
+
+    <!-- 根据id查询数据是否存在 -->
+    <select id="queryCountById" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        select count(*)
+        from quality_report_strategy
+        where id = #{id}
+    </select>
+
+    <!-- 根据orgId和报告类型查询数据是否存在 -->
+    <select id="queryCountByOrgId" parameterType="java.lang.Integer" resultType="java.lang.Integer">
+        select count(*)
+        from quality_report_strategy
+        where org_id = #{orgId}
+          and type = #{type}
+    </select>
+    <!-- 根据id查询数据 -->
+    <select id="queryDataById" resultType="java.util.Map">
+        select q.id,
+               q."name",
+               q.type,
+               q."status",
+               q.remark,
+               q.start_time "startTime",
+               q.end_time   "endTime"
+        from quality_report_strategy q
+        where q.id = #{id}
+    </select>
+
+    <select id="repeatCheck" resultType="java.lang.Integer">
+        select
+        count(1)
+        from
+        quality_report_strategy
+        where
+        org_id = #{orgId}
+        and
+        "name" = #{name}
+        <if test="id != null and id != ''">
+            and
+            id != #{id}
+        </if>
+    </select>
+
+    <select id="checkExist" resultType="java.lang.Integer">
+        select
+        count(1)
+        from
+        quality_report_strategy
+        where
+        id = #{id}
+        <if test="orgId != null">
+            and
+            org_id = #{orgId}
+        </if>
+    </select>
+
+    <select id="checkStrategyByType" resultType="java.lang.Integer">
+        select
+        count(1)
+        from
+        quality_report_strategy
+        where
+        org_id = #{orgId}
+        and
+        "type" = #{type}
+        <if test="id != null">
+            and
+            id != #{id}
+        </if>
+    </select>
+
+    <select id="getOrg" resultType="com.wdkj.plugs.core.model.po.Org">
+        select org_name   orgName,
+               tree_level treeLevel,
+               parent_id  parentId
+        from sys_org
+        where id = #{orgId}
+    </select>
+    <select id="getLevelOneFirst" resultType="com.wdkj.plugs.core.model.po.Org">
+        select id, org_name orgName
+        from sys_org
+        where tree_level = 1
+          and is_delete = 0
+        order by id
+        limit 1
+    </select>
+    <!--查询报告id所属组织是否属于list中-->
+    <select id="checkExistByOrgs" resultType="java.lang.Integer">
+        select
+        count(1)
+        from
+        quality_report_strategy
+        where
+        id = #{id}
+        AND org_id IN
+        <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.QualityReportStrategy" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into quality_report_strategy
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                "name",
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="type != null">
+                type,
+            </if>
+            <if test="status != null">
+                "status",
+            </if>
+            <if test="startTime != null">
+                start_time,
+            </if>
+            <if test="endTime != null">
+                end_time,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+            <if test="reportProvider != null">
+                report_provider,
+            </if>
+            <if test="remark != null">
+                remark,
+            </if>
+            <if test="reportStatus != null">
+                report_status,
+            </if>
+            <if test="statisticsType != null">
+                statistics_type,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="orgId != null">
+                #{orgId},
+            </if>
+            <if test="type != null">
+                #{type},
+            </if>
+            <if test="status != null">
+                #{status},
+            </if>
+            <if test="startTime != null">
+                #{startTime},
+            </if>
+            <if test="endTime != null">
+                #{endTime},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId},
+            </if>
+            <if test="reportProvider != null">
+                #{reportProvider},
+            </if>
+            <if test="remark != null">
+                #{remark},
+            </if>
+            <if test="reportStatus != null">
+                #{reportStatus},
+            </if>
+            <if test="statisticsType != null">
+                #{statisticsType},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 删除 -->
+    <delete id="deleteByPrimaryKey">
+        delete from quality_report_strategy
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <!-- 启动或暂停 -->
+    <update id="updateStatus">
+        update quality_report_strategy set status = #{status}
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </update>
+
+    <!-- 更新 -->
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.QualityReportStrategy">
+        update quality_report_strategy
+        <set>
+            <if test="name != null">
+                "name" = #{name},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId},
+            </if>
+            <if test="type != null">
+                type = #{type},
+            </if>
+            <if test="status != null">
+                "status" = #{status},
+            </if>
+            <if test="type == 4 and startTime != null and startTime != ''">
+                start_time = #{startTime},
+            </if>
+            <if test="type == 4 and endTime != null and endTime != ''">
+                end_time = #{endTime},
+            </if>
+            <if test="reportProvider != null">
+                report_provider = #{reportProvider},
+            </if>
+            <if test="remark != null">
+                remark = #{remark},
+            </if>
+            <if test="reportStatus != null">
+                report_status = #{reportStatus},
+            </if>
+            <if test="statisticsType != null">
+                statistics_type = #{statisticsType} ,
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+
+</mapper>

@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.pathhealthy.dao.mysql.IPathHealthyDao">
+    <select id="getRunTimeDataList" resultType="com.wdkj.plugs.model.po.RunTimeDataPo">
+        select
+        DISTINCT r.id,
+        data_id dataId ,
+        event_id_str eventIds,
+        alarm_id_str alarmIds,
+        pack_loss_duration packLossDuration,
+        broken_duration brokenDuration ,
+        delay_duration delayDuration ,
+        alarm_pack_loss_duration alarmPackLossDuration ,
+        alarm_broken_duration alarmBrokenDuration ,
+        alarm_delay_duration alarmDelayDuration ,
+        degradation_duration degradationDuration,
+        alarm_degradation_duration alarmDegradationDuration
+
+        from
+        run_time_data r
+        LEFT JOIN probe_task_r_group ptrg on ptrg.task_id = r.data_id
+        where r.type = #{type}
+        <![CDATA[ and r.end_time > #{startTime} ]]>
+        <![CDATA[ and r.end_time <= #{endTime} ]]>
+        <if test="groupId != null" >
+            AND ptrg.group_id = #{groupId}
+        </if>
+    </select>
+
+<select id="getRouteIdMap" resultType="com.wdkj.plugs.model.vo.VTaskRouteInfo">
+
+    SELECT biz_data_id taskId,string_agg (id, ',') as "routeIds"
+    from engine_route WHERE data_source = 0
+    AND biz_data_id IN
+    <foreach collection="idList" item="item" index="" open="(" separator="," close=")">
+        #{item}
+    </foreach>
+    group by biz_data_id
+</select>
+    <!--查询所有任务数-->
+    <select id="getTaskIdAndLink" resultType="com.wdkj.plugs.model.vo.VRouteInfo" >
+        SELECT
+        sdc.id "taskId",
+        sdc.org_id as "orgId",
+        sdc.task_num AS "displayId",
+        sdc.show_source_ip AS "sourceIp",
+        sdc.show_dest_ip AS "destIp",
+        sdc.dest_ip_name AS "destName",
+        sdc.config_type "configType"
+        FROM
+        sys_dial_config sdc
+        LEFT JOIN probe_task_r_group ptrg ON ptrg.task_id = sdc.id
+        WHERE sdc.parent_Id = 0  AND sdc.is_paisheng !=1
+        <if test="routeQuery.orgs != null and routeQuery.orgs.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="routeQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="routeQuery.creatorId != null">
+            AND sdc.creator_id = #{routeQuery.creatorId}
+        </if>
+        <if test="routeQuery.orgList != null and routeQuery.orgList.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="routeQuery.orgList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="routeQuery.searchKeys !=null and routeQuery.searchKeys != ''">
+            and (
+            sdc.task_num like concat('%', #{routeQuery.searchKeys}, '%')
+            or sdc.show_source_ip like concat('%', #{routeQuery.searchKeys}, '%')
+            or sdc.show_dest_ip like concat('%', #{routeQuery.searchKeys}, '%')
+            or sdc.dest_ip_name like concat('%', #{routeQuery.searchKeys}, '%')
+            )
+        </if>
+        <if test="routeQuery.groupId != null and routeQuery.groupId != ''">
+            AND ptrg.group_id = #{routeQuery.groupId}
+        </if>
+        <if test="routeQuery.taskList !=null  and routeQuery.taskList.size() > 0">
+            AND sdc.id IN
+            <foreach collection="routeQuery.taskList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY sdc.id
+
+
+    </select>
+
+    <!--<select id="selectGroups" resultType="">-->
+        <!--SELECT * FROM probe_task_r_group;-->
+    <!--</select>-->
+    <!--获取路径分析列表-->
+    <select id="getRouteList" parameterType="com.wdkj.plugs.model.bo.RouteQuery" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        SELECT
+            GROUP_CONCAT(DISTINCT sd.linkId) as linkIds,
+            SUBSTRING_INDEX(link.display_id,'-',1) as displayId,
+            INET_NTOA(link.source_ip) as sourceIp,
+            INET_NTOA(link.dest_ip) as destIp,
+            (case org.org_type when 2 then CONCAT(org.org_name,'(department)') else org.org_name end) as orgName,
+            CAST(MAX(sd.maxDelay) AS DECIMAL(5,2)) as maxDelay,
+            CAST(AVG(sd.avgDelay) AS DECIMAL(5,2)) as avgDelay,
+            SUM(sd.brokenTimes) as brokenTimes,
+            SUM(sd.degradationTimes) as degradationTimes,
+            SUM(sd.loseTimes) as loseTimes,
+            SUM(sd.brokenTimes) as brokenCount,
+            SUM(sd.degradationCount) as degradationCount,
+            <![CDATA[ CAST(IF(SUM(sd.degradationCount)<=0,0,(SUM(sd.degradationDuration) / SUM(sd.degradationCount))) AS DECIMAL(10,2))]]> as degradationavg,
+            <![CDATA[ CAST(IF(SUM(sd.brokenTimes)<=0,0,(SUM(sd.brokenDuration) / SUM(sd.brokenTimes))) AS DECIMAL(10,2))]]>  as brokenavg,
+            SUM(sd.brokenDuration) as brokenDuration,
+            SUM(sd.degradationDuration) as degradationDuration,
+            SUM(sd.brokenDurationReal) as brokenDurationReal,
+            SUM(sd.degradationDurationReal) as degradationDurationReal,
+            SUM(sr.runDuration) AS runDuration,
+            <![CDATA[ CAST(IF((SUM(sr.runDuration) - SUM(sd.brokenDuration))<0,0,((SUM(sr.runDuration) - SUM(sd.brokenDuration))*100)/SUM(sr.runDuration))  AS DECIMAL(5,2))]]> as useRate,
+            <![CDATA[ CAST(IF((SUM(sr.runDuration) - SUM(sd.brokenDuration) - SUM(sd.degradationDuration))<0,0,((SUM(sr.runDuration) - SUM(sd.brokenDuration) - SUM(sd.degradationDuration))*100)/SUM(sr.runDuration)) AS DECIMAL(5,2)) ]]> as goodRate
+        FROM
+        sys_link link
+        LEFT JOIN (
+        SELECT
+        c.id as id,
+        c.sys_link_id as sys_link_id,
+        g.group_id as group_id
+        FROM sys_dial_config c
+        left join probe_task_r_group g on c.id = g.task_id
+        ) dc ON dc.id = link.sys_dial_config_id
+        LEFT JOIN (
+                    SELECT
+                    (select COUNT(DISTINCT IF(le.event_type=1,le.event_id,null)) from linkday_2_event le WHERE le.stat_link_day_id=sd.id) brokenTimes,
+                    (select COUNT(DISTINCT IF(le.event_type=2,le.event_id,null)) from linkday_2_event le WHERE le.stat_link_day_id=sd.id) degradationTimes,
+                    (select COUNT(DISTINCT IF(le.event_type=3,le.event_id,null)) from linkday_2_event le WHERE le.stat_link_day_id=sd.id) loseTimes,
+                    (select COUNT(DISTINCT IF(le.event_type=2 or le.event_type=3,le.event_id,null)) from linkday_2_event le WHERE le.stat_link_day_id=sd.id) degradationCount,
+                    SUM(sd.broken_time) AS brokenDuration,
+                    SUM(sd.total_degradation_time) AS degradationDuration,
+                    SUM(sd.broken_time_real) as brokenDurationReal,
+                    SUM(sd.total_degradation_time_real) as degradationDurationReal,
+                    MAX(sd.ping_max) as maxDelay,
+                    AVG(sd.ping_avg) as avgDelay,
+                    sd.sys_link_id as linkId
+                    FROM stat_link_day sd
+          <where>
+            <if test="startDay !=null and startDay >0">
+                <![CDATA[ and sd.day >=#{startDay} ]]>
+            </if>
+            <if test="endDay !=null and endDay > 0">
+                <![CDATA[ and sd.day <=#{endDay} ]]>
+            </if>
+          </where>
+          GROUP BY sys_link_id
+        ) sd ON sd.linkId = link.id
+        LEFT JOIN (
+            SELECT
+              SUM( sr.run_time ) as runDuration,
+              sr.link_id as linkId
+            FROM stat_link_hour_run_time sr
+            <where>
+                <if test="startDay !=null and startDay >0">
+                    and <![CDATA[ sr.day >=#{startDay} ]]>
+                </if>
+                <if test="endDay !=null and endDay > 0">
+                    and <![CDATA[ sr.day <=#{endDay}]]>
+                </if>
+            </where>
+            GROUP BY link_id
+        ) sr ON link.id = sr.linkId
+        LEFT JOIN sys_org org ON org.id = link.org_id
+        <where>
+            link.data_source != 1
+            <if test="startTime !=null and startTime != ''">
+                <![CDATA[ and link.last_report_ts >= UNIX_TIMESTAMP(#{startTime}) ]]>
+            </if>
+            <if test="endTime !=null and endTime != ''">
+                <![CDATA[ and link.create_ts <= UNIX_TIMESTAMP(#{endTime}) ]]>
+            </if>
+            <if test="orgId != null">
+                and link.org_id = #{orgId}
+            </if>
+            <if test="orgIds != null and orgIds != ''">
+                and FIND_IN_SET(link.org_id,#{orgIds})
+            </if>
+            <if test="groupId != null and groupId != ''">
+                and dc.group_id = #{groupId}
+            </if>
+            <if test="sourceIp !=null and sourceIp!=''">
+                and link.source_ip = INET_ATON(#{sourceIp})
+            </if>
+            <if test="destIp !=null and destIp!=''">
+                and link.dest_ip = INET_ATON(#{destIp})
+            </if>
+            <if test="creatorId !=null">
+                and link.creator_id = #{creatorId}
+            </if>
+            <if test="searchKeys !=null and searchKeys != ''">
+                and (
+                link.display_id like concat('%', #{searchKeys}, '%')
+                or INET_NTOA(link.source_ip) like concat('%', #{searchKeys}, '%')
+                or INET_NTOA(link.dest_ip) like concat('%', #{searchKeys}, '%')
+                )
+            </if>
+        </where>
+        GROUP BY link.sys_dial_config_id
+        having 1=1
+        <if test="useRate !=null">
+            <![CDATA[ and (((SUM(sr.runDuration) - SUM(sd.brokenDuration))*100)/SUM(sr.runDuration)) <= #{useRate} ]]>
+        </if>
+        <if test="goodRate !=null">
+            <![CDATA[ and (((SUM(sr.runDuration) - SUM(sd.brokenDuration) -SUM(sd.degradationDuration))*100)/SUM(sr.runDuration)) <= #{goodRate} ]]>
+        </if>
+        ORDER BY brokenDuration ASC
+    </select>
+
+
+    <!--节点名称查询-->
+    <select id="getNodesName" resultType="com.wdkj.plugs.model.po.BizIpRPort">
+        SELECT ip     as ip,
+               port   as port,
+               "name" as "name",
+               alias  as alias
+        FROM biz_ip_r_port
+    </select>
+    <select id="getLinListByTaskId" resultType="java.lang.Integer">
+        select id
+        from sys_link
+        where biz_data_id = #{id}
+    </select>
+    <select id="getTaskIdAndLinkByTaskId" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        SELECT
+        sdc.id taskId,
+        sdc.task_num as displayId,
+        GROUP_CONCAT(link.id) linkIds,
+        sdc.source_ip as sourceIp,
+        sdc.dest_ip as destIp,
+        sdc.dest_ip_name as destName,
+        org.org_name as orgName
+        FROM sys_dial_config sdc
+        LEFT JOIN sys_link link ON link.biz_data_id = sdc.id
+        LEFT JOIN probe_task_r_group ptrg on ptrg.task_id = sdc.id
+        LEFT JOIN sys_org org ON sdc.org_id = org.id
+        WHERE sdc.parent_Id = 0 AND sdc.is_paisheng !=1
+        and link.data_source in (0,4)
+        <if test="routeQuery.orgs != null and routeQuery.orgs.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="routeQuery.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="routeQuery.creatorId != null">
+            AND sdc.creator_id = #{routeQuery.creatorId}
+        </if>
+        <if test="routeQuery.orgList != null and routeQuery.orgList.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="routeQuery.orgList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="routeQuery.groupId != null and routeQuery.groupId != ''">
+            AND ptrg.group_id = #{routeQuery.groupId}
+        </if>
+        <if test="routeQuery.searchKeys !=null and routeQuery.searchKeys != ''">
+            and (
+            link.display_id like concat('%', #{routeQuery.searchKeys}, '%')
+            or INET_NTOA(link.source_ip) like concat('%', #{routeQuery.searchKeys}, '%')
+            or INET_NTOA(link.dest_ip) like concat('%', #{routeQuery.searchKeys}, '%')
+            )
+        </if>
+        <if test="routeQuery.taskList !=null  and routeQuery.taskList.size() > 0">
+            AND sdc.id IN
+            <foreach collection="routeQuery.taskList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by sdc.id
+        limit ${routeQuery.current},${routeQuery.pageSize}
+    </select>
+    <select id="getLinkDataById" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        select link.id                                                                   as linkId,
+               link.display_id                                                           as displayId,
+               link.dest_ip                                                              as destIp,
+               link.org_id                                                               as orgId,
+               link.source_ip                                                            as sourceIp,
+               to_char(to_timestamp(link.last_update_ts), 'YYYY-MM-DD HH24:MI:SS')      as lastUpdateTs,
+               to_char(to_timestamp(link.last_report_ts), 'YYYY-MM-DD HH24:MI:SS')      as lastReportTs,
+               to_char(to_timestamp(link.last_update_ts), 'YYYY-MM-DD HH24:MI:SS') as updateTs,
+               dial.dest_port                                                            as destPort,
+               dial.source_port                                                          as sourcePort,
+               probe.name                                                                as getherName,
+               probe.code                                                                as getherCode
+        from sys_link link
+                 left join sys_dial_config dial on dial.id = link.sys_dial_config_id
+                 left join sys_gether probe on INET_ATON(probe.ip) = link.source_ip and probe.type = 1
+                 left join sys_gether snmp on INET_ATON(snmp.ip) = link.source_ip and snmp.type = 2
+        where FIND_IN_SET(link.id, #{linkIds})
+    </select>
+    <select id="getAllLinkList" resultType="com.wdkj.plugs.model.po.SysLisk">
+        select link.id,
+               link.dest_ip                                                              as destIp,
+               link.org_id                                                               as orgId,
+               link.source_ip                                                            as sourceIp,
+               to_char(to_timestamp(link.last_update_ts), 'YYYY-MM-DD HH24:MI:SS')      as lastUpdateTs,
+               to_char(to_timestamp(link.last_update_ts), 'YYYY-MM-DD HH24:MI:SS') as updateTs,
+               dial.dest_port                                                            as destPort,
+               dial.source_port                                                          as sourcePort,
+               probe.name                                                                as getherName,
+               probe.code                                                                as getherCode
+        from sys_link link
+                 left join sys_dial_config dial on dial.id = link.sys_dial_config_id
+                 left join sys_gether probe on INET_ATON(probe.ip) = link.source_ip and probe.type = 1
+                 left join sys_gether snmp on INET_ATON(snmp.ip) = link.source_ip and snmp.type = 2
+    </select>
+    <select id="getMaxValue" resultType="com.wdkj.plugs.model.vo.VRouteInfo">
+        SELECT
+            (CASE
+                 WHEN MAX ( ping_max ) = 0 THEN
+                     NULL
+                 ELSE
+                     round( MAX ( ping_max ), 2 )
+                END ) "maxDelay",
+            round(max(max_lose_rate * 100),2) "maxLossRate",
+            biz_data_id
+        FROM
+        "stat_link_day"
+        WHERE
+
+        "day" >= to_char(( date '${routeQuery.startTime}'), 'YYYYmmdd' )
+        AND "day" &lt; to_char(( date '${routeQuery.endTime}'), 'YYYYmmdd' )
+        AND biz_data_id = #{taskId}
+        GROUP BY biz_data_id
+    </select>
+
+    <select id="findAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId
+        from
+        engine_event ee
+        WHERE
+        ee.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+
+    </select>
+
+
+    <select id="findNewAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId
+        from
+        engine_event ee
+        WHERE
+        ee.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+    </select>
+
+    <select id="findEventCount" resultType="com.wdkj.plugs.model.vo.VEventCount">
+        <![CDATA[
+        select
+        data.taskId,data.type,sum(data.count) count
+        from (
+        SELECT biz_data_id taskId,type,count(1) count FROM engine_event
+        where data_source = 0 and last_active_time > #{startTime} and start_time < #{endTime}
+        group by biz_data_id ,type
+        UNION ALL
+        SELECT biz_data_id taskId,type,count(1) count FROM engine_event_history
+        where data_source = 0 and last_active_time > #{startTime} and start_time < #{endTime}
+        group by biz_data_id ,type
+        ) data
+        group by data.taskId,data.type
+        ]]>
+    </select>
+
+
+    <select id="findHistoryAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId
+        from
+        engine_event_history ee
+        WHERE
+        ee.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+    </select>
+
+
+    <select id="findEventExtractDialQualityData" resultType="com.wdkj.plugs.model.po.ExtractDialQualityData">
+        select
+        edqd.task_id as "taskId",edqd.break_event_ids as "breakIdsStr",edqd.deg_event_ids as "degIdsStr", edqd.lose_event_ids as "loseIdsStr"
+        from
+        extract_dial_quality_data edqd
+        where
+        1=1
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and edqd.create_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND edqd.create_time <= #{endTime} ]]>
+        </if>
+    </select>
+
+</mapper>

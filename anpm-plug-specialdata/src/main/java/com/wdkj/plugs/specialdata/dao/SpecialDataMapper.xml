@@ -1,0 +1,1617 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.specialdata.dao.ISpecialDataDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SpecialData">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="special_num" jdbcType="VARCHAR" property="specialNum"/>
+        <result column="special_A_ip" jdbcType="VARCHAR" property="specialAIp"/>
+        <result column="special_Z_ip" jdbcType="VARCHAR" property="specialZIp"/>
+        <result column="special_ip" jdbcType="VARCHAR" property="specialIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="operator" jdbcType="INTEGER" property="operator"/>
+        <result column="equipment_relat" jdbcType="CHAR" property="equipmentRelat"/>
+        <result column="special_type" jdbcType="INTEGER" property="specialType"/>
+        <result column="reserve_special_num" jdbcType="VARCHAR" property="reserveSpecialNum"/>
+        <result column="display_id" jdbcType="VARCHAR" property="displayId"/>
+        <result column="dial_config_id" jdbcType="INTEGER" property="dialConfigId"/>
+        <result column="snmp_repeat_code" jdbcType="VARCHAR" property="snmpRepeatCode"/>
+        <result column="snmp_repeat_id" jdbcType="INTEGER" property="snmpRepeatId"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="delete_flag" jdbcType="INTEGER" property="deleteFlag"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="event_status_snmp" jdbcType="TINYINT" property="eventStatusSnmp"/>
+        <result column="event_status_probe" jdbcType="TINYINT" property="eventStatusProbe"/>
+        <result column="dev_A_ip" jdbcType="VARCHAR" property="devAIp"/>
+        <result column="dev_Z_ip" jdbcType="VARCHAR" property="devZIp"/>
+        <result column="upstream_bandwidth" jdbcType="VARCHAR" property="upstreamBandwidth"/>
+        <result column="downstream_bandwidth" jdbcType="VARCHAR" property="downstreamBandwidth"/>
+        <result column="remarks" jdbcType="VARCHAR" property="remarks"/>
+        <result column="special_num2" jdbcType="VARCHAR" property="specialNum2"/>
+        <result column="a_province" jdbcType="VARCHAR" property="provinceA"/>
+        <result column="a_city" jdbcType="VARCHAR" property="cityA"/>
+        <result column="a_area" jdbcType="VARCHAR" property="areaA"/>
+        <result column="a_long_lat_value" jdbcType="VARCHAR" property="aLongLatValue"/>
+        <result column="z_province" jdbcType="VARCHAR" property="provinceZ"/>
+        <result column="z_city" jdbcType="VARCHAR" property="cityZ"/>
+        <result column="z_area" jdbcType="VARCHAR" property="areaZ"/>
+        <result column="z_long_lat_value" jdbcType="VARCHAR" property="zLongLatValue"/>
+        <result column="org_name" jdbcType="VARCHAR" property="orgName"/>
+        <result column="state" jdbcType="INTEGER" property="state"/>
+        <result column="runState" jdbcType="INTEGER" property="runState"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="show_special_a_ip" jdbcType="VARCHAR" property="showSpecialAIp"/>
+        <result column="show_special_z_ip" jdbcType="VARCHAR" property="showSpecialZIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="show_dev_a_ip" jdbcType="VARCHAR" property="showDevAIp"/>
+        <result column="show_dev_z_ip" jdbcType="VARCHAR" property="showDevZIp"/>
+        <result column="qos" jdbcType="VARCHAR" property="qos"/>
+        <result column="circuit_type" jdbcType="VARCHAR" property="circuitType"/>
+    </resultMap>
+    <resultMap id="BaseSnmpResultMap" type="com.wdkj.plugs.model.po.SnmpRepeat">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="repeat_name" jdbcType="VARCHAR" property="repeatName"/>
+        <result column="dev_ip" jdbcType="VARCHAR" property="devIp"/>
+        <result column="dev_name" jdbcType="VARCHAR" property="devName"/>
+        <result column="dev_port" jdbcType="VARCHAR" property="devPort"/>
+        <result column="dev_factory" jdbcType="VARCHAR" property="devFactory"/>
+        <result column="src_ip" jdbcType="VARCHAR" property="srcIp"/>
+        <result column="src_name" jdbcType="VARCHAR" property="srcName"/>
+        <result column="peer_ip" jdbcType="VARCHAR" property="peerIp"/>
+        <result column="peer_name" jdbcType="VARCHAR" property="peerName"/>
+        <result column="peer_port" jdbcType="VARCHAR" property="peerPort"/>
+        <result column="peer_factory" jdbcType="VARCHAR" property="peerFactory"/>
+        <result column="dest_ip" jdbcType="VARCHAR" property="destIp"/>
+        <result column="dest_name" jdbcType="VARCHAR" property="destName"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="delete_flag" jdbcType="INTEGER" property="deleteFlag"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="operator" jdbcType="INTEGER" property="operator"/>
+        <result column="be_thr_value" jdbcType="INTEGER" property="beThrValue"/>
+        <result column="de_thr_value" jdbcType="INTEGER" property="deThrValue"/>
+        <result column="lr_de_thr_value" jdbcType="INTEGER" property="lrDeThrValue"/>
+        <result column="dev_id" jdbcType="INTEGER" property="devId"/>
+        <result column="creator_id" jdbcType="INTEGER" property="creatorId"/>
+
+        <result column="show_dev_ip" jdbcType="VARCHAR" property="showDevIp"/>
+        <result column="show_src_ip" jdbcType="VARCHAR" property="showSrcIp"/>
+        <result column="show_peer_ip" jdbcType="VARCHAR" property="showPeerIp"/>
+        <result column="show_dest_ip" jdbcType="VARCHAR" property="showDestIp"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+    id, name, org_id, special_num, special_A_ip, special_Z_ip, operator, equipment_relat,
+    special_type, reserve_special_num, display_id, delete_flag, create_time, update_time,
+    event_status_snmp, event_status_probe, dev_A_ip, dev_Z_ip, upstream_bandwidth, downstream_bandwidth,
+    snmp_repeat_code,snmp_repeat_id,remarks, special_num2,special_ip,
+    show_special_a_ip,show_special_z_ip,show_special_ip,show_dev_a_ip,show_dev_z_ip,dial_config_id
+  </sql>
+    <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from special_data
+        where id = #{id,jdbcType=INTEGER}
+    </select>
+    <!--获取机构-->
+    <select id="getOrgByorgId" resultType="Integer">
+    select count(id) from sys_org  where is_delete=0 AND id = #{orgId}
+  </select>
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+    delete from special_data
+    where id = #{id,jdbcType=INTEGER}
+  </delete>
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.SpecialData" keyColumn="id" keyProperty="id"
+            useGeneratedKeys="true">
+    insert into special_data (name, org_id,
+      special_num, special_A_ip, special_Z_ip,
+      operator, equipment_relat, special_type,
+      reserve_special_num, display_id, delete_flag,
+      create_time, update_time, event_status_snmp,
+      event_status_probe, dev_A_ip, dev_Z_ip,
+      upstream_bandwidth, downstream_bandwidth,
+      remarks, special_num2,
+      a_province,a_city,a_area,a_long_lat_value,
+      z_province,z_city,z_area,z_long_lat_value,creator_id,state,
+      show_special_a_ip,show_special_z_ip,show_special_ip,show_dev_a_ip,show_dev_z_ip,qos,circuit_type)
+    values ( #{name,jdbcType=VARCHAR}, #{orgId,jdbcType=INTEGER},
+      #{specialNum,jdbcType=VARCHAR}, #{specialAIp,jdbcType=VARCHAR}, #{specialZIp,jdbcType=VARCHAR},
+      #{operator,jdbcType=INTEGER}, #{equipmentRelat,jdbcType=CHAR}, #{specialType,jdbcType=INTEGER},
+      #{reserveSpecialNum,jdbcType=VARCHAR}, #{displayId,jdbcType=VARCHAR}, #{deleteFlag,jdbcType=INTEGER},
+      #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}, #{eventStatusSnmp,jdbcType=TINYINT},
+      #{eventStatusProbe,jdbcType=TINYINT}, #{devAIp,jdbcType=VARCHAR}, #{devZIp,jdbcType=VARCHAR},
+      #{upstreamBandwidth,jdbcType=VARCHAR}, #{downstreamBandwidth,jdbcType=VARCHAR},
+      #{remarks,jdbcType=VARCHAR}, #{specialNum2,jdbcType=VARCHAR},
+      #{provinceA,jdbcType=VARCHAR},#{cityA,jdbcType=VARCHAR},#{areaA,jdbcType=VARCHAR},#{aLongLatValue,jdbcType=VARCHAR},
+      #{provinceZ,jdbcType=VARCHAR},#{cityZ,jdbcType=VARCHAR},#{areaZ,jdbcType=VARCHAR},#{zLongLatValue,jdbcType=VARCHAR},
+      #{creatorId,jdbcType=VARCHAR},#{state,jdbcType=INTEGER},
+      #{showSpecialAIp,jdbcType=VARCHAR},#{showSpecialZIp,jdbcType=VARCHAR},#{showSpecialIp,jdbcType=VARCHAR},#{showDevAIp,jdbcType=VARCHAR},
+      #{showDevZIp,jdbcType=VARCHAR},#{qos,jdbcType=VARCHAR},#{circuitType,jdbcType=VARCHAR}
+      )
+  </insert>
+
+    <select id="queryDashboard" parameterType="java.lang.Integer" resultType="java.lang.String">
+        SELECT name FROM dashboard_aggregation_indicator WHERE object_id = #{id} limit 1
+    </select>
+
+    <update id="updateDashboard">
+        UPDATE dashboard_aggregation_indicator SET name = #{name} WHERE object_id = #{id}
+    </update>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.SpecialData">
+        update special_data
+        <set>
+            <if test="name != null">
+                name = #{name,jdbcType=VARCHAR},
+            </if>
+            <if test="state != null">
+                state = #{state,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="specialNum != null">
+                special_num = #{specialNum,jdbcType=VARCHAR},
+            </if>
+            <if test="specialAIp != null">
+                special_A_ip = #{specialAIp,jdbcType=VARCHAR},
+            </if>
+            <if test="specialIp != null and specialIp != ''">
+                special_ip = #{specialIp,jdbcType=VARCHAR},
+            </if>
+            <if test="specialZIp != null">
+                special_Z_ip = #{specialZIp,jdbcType=VARCHAR},
+            </if>
+            <if test="operator != null">
+                operator = #{operator,jdbcType=INTEGER},
+            </if>
+            <if test="equipmentRelat != null">
+                equipment_relat = #{equipmentRelat,jdbcType=CHAR},
+            </if>
+            <if test="specialType != null">
+                special_type = #{specialType,jdbcType=INTEGER},
+            </if>
+            <if test="reserveSpecialNum != null">
+                reserve_special_num = #{reserveSpecialNum,jdbcType=VARCHAR},
+            </if>
+            <if test="displayId != null">
+                display_id = #{displayId,jdbcType=VARCHAR},
+            </if>
+            <if test="dialConfigId != null">
+                dial_config_id = #{dialConfigId,jdbcType=INTEGER},
+            </if>
+            <if test="snmpRepeatCode != null">
+                snmp_repeat_code = #{snmpRepeatCode,jdbcType=VARCHAR},
+            </if>
+            <if test="snmpRepeatId != null">
+                snmp_repeat_id = #{snmpRepeatId,jdbcType=INTEGER},
+            </if>
+            <if test="deleteFlag != null">
+                delete_flag = #{deleteFlag,jdbcType=INTEGER},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="eventStatusSnmp != null">
+                event_status_snmp = #{eventStatusSnmp,jdbcType=TINYINT},
+            </if>
+            <if test="eventStatusProbe != null">
+                event_status_probe = #{eventStatusProbe,jdbcType=TINYINT},
+            </if>
+            <if test="devAIp != null">
+                dev_A_ip = #{devAIp,jdbcType=VARCHAR},
+            </if>
+            <if test="devZIp != null">
+                dev_Z_ip = #{devZIp,jdbcType=VARCHAR},
+            </if>
+            <if test="upstreamBandwidth != null">
+                upstream_bandwidth = #{upstreamBandwidth,jdbcType=VARCHAR},
+            </if>
+            <if test="downstreamBandwidth != null">
+                downstream_bandwidth = #{downstreamBandwidth,jdbcType=VARCHAR},
+            </if>
+            <if test="remarks != null">
+                remarks = #{remarks,jdbcType=VARCHAR},
+            </if>
+            <if test="specialNum2 != null">
+                special_num2 = #{specialNum2,jdbcType=VARCHAR},
+            </if>
+            <if test="bizLinkId != null">
+                biz_link_id = #{bizLinkId,jdbcType=INTEGER},
+            </if>
+
+            a_province = #{provinceA,jdbcType=VARCHAR},
+            a_city = #{cityA,jdbcType=VARCHAR},
+            a_area = #{areaA,jdbcType=VARCHAR},
+            a_long_lat_value = #{aLongLatValue,jdbcType=VARCHAR},
+            z_province = #{provinceZ,jdbcType=VARCHAR},
+            z_city = #{cityZ,jdbcType=VARCHAR},
+            z_area = #{areaZ,jdbcType=VARCHAR},
+            z_long_lat_value = #{zLongLatValue,jdbcType=VARCHAR},
+            <if test="showSpecialAIp != null">
+                show_special_a_ip = #{showSpecialAIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showSpecialZIp != null">
+                show_special_z_ip = #{showSpecialZIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showSpecialIp != null">
+                show_special_ip = #{showSpecialIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showDevAIp != null">
+                show_dev_a_ip = #{showDevAIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showDevZIp != null">
+                show_dev_z_ip = #{showDevZIp,jdbcType=VARCHAR},
+            </if>
+            qos = #{qos,jdbcType=VARCHAR},
+            circuit_type = #{circuitType,jdbcType=VARCHAR},
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <update id="importUpdate" parameterType="com.wdkj.plugs.model.po.SpecialData">
+        update special_data
+        <set>
+            name = #{name,jdbcType=VARCHAR},
+            <if test="specialNum != null">
+                special_num = #{specialNum,jdbcType=VARCHAR},
+            </if>
+            <if test="operator != null">
+                operator = #{operator,jdbcType=INTEGER},
+            </if>
+            <if test="equipmentRelat != null">
+                equipment_relat = #{equipmentRelat,jdbcType=CHAR},
+            </if>
+            <if test="reserveSpecialNum != null">
+                reserve_special_num = #{reserveSpecialNum,jdbcType=VARCHAR},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+            upstream_bandwidth = #{upstreamBandwidth,jdbcType=VARCHAR},
+            downstream_bandwidth = #{downstreamBandwidth,jdbcType=VARCHAR},
+            remarks = #{remarks,jdbcType=VARCHAR},
+            special_num2 = #{specialNum2,jdbcType=VARCHAR},
+            a_province = #{provinceA,jdbcType=VARCHAR},
+            a_city = #{cityA,jdbcType=VARCHAR},
+            a_area = #{areaA,jdbcType=VARCHAR},
+            a_long_lat_value = #{aLongLatValue,jdbcType=VARCHAR},
+            z_province = #{provinceZ,jdbcType=VARCHAR},
+            z_city = #{cityZ,jdbcType=VARCHAR},
+            z_area = #{areaZ,jdbcType=VARCHAR},
+            z_long_lat_value = #{zLongLatValue,jdbcType=VARCHAR},
+            qos = #{qos,jdbcType=VARCHAR},
+            circuit_type = #{circuitType,jdbcType=VARCHAR},
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+
+
+    <sql id="BASE_UPSTREAM_BANDWIDTH">
+
+        ,case when upstream_bandwidth like '%K' then REPLACE(upstream_bandwidth, 'K', '')::FLOAT * 1000
+        when upstream_bandwidth like '%M' then REPLACE(upstream_bandwidth, 'M', '')::FLOAT * 1000 * 1000
+        when upstream_bandwidth like '%G' then REPLACE(upstream_bandwidth, 'G', '')::FLOAT * 1000 * 1000 * 1000
+        when upstream_bandwidth like '%T'then REPLACE(upstream_bandwidth, 'T', '')::FLOAT * 1000 * 1000 * 1000 * 1000
+        <choose>
+            <when test="s.orderBy  != null and s.orderBy == 'desc' ">
+                when (upstream_bandwidth is null or upstream_bandwidth = '') then -9999
+            </when>
+            <when test="s.orderBy  != null and s.orderBy == 'asc' ">
+                when (upstream_bandwidth is null or upstream_bandwidth = '') then null
+            </when>
+        </choose>
+        else upstream_bandwidth::FLOAT end upstream_bandwidth_sort
+
+    </sql>
+    <sql id="BASE_DOWNSTREAM_BANDWIDTH">
+        ,case when downstream_bandwidth like '%K' then REPLACE(downstream_bandwidth, 'K', '')::FLOAT * 1000
+        when downstream_bandwidth like '%M' then REPLACE(downstream_bandwidth, 'M', '')::FLOAT * 1000 * 1000
+        when downstream_bandwidth like '%G' then REPLACE(downstream_bandwidth, 'G', '')::FLOAT * 1000 * 1000 * 1000
+        when downstream_bandwidth like '%T'then REPLACE(downstream_bandwidth, 'T', '')::FLOAT * 1000 * 1000 * 1000 *
+        1000
+        <choose>
+            <when test="s.orderBy  != null and s.orderBy == 'desc' ">
+                when (downstream_bandwidth is null or downstream_bandwidth = '') then -9999
+            </when>
+            <when test="s.orderBy  != null and s.orderBy == 'asc' ">
+                when (downstream_bandwidth is null or downstream_bandwidth = '') then null
+            </when>
+        </choose>
+        else downstream_bandwidth::FLOAT end downstream_bandwidth_sort
+
+    </sql>
+
+    <!--专线查询-->
+    <select id="queryByPage" resultMap="BaseResultMap">
+        select sd.*,
+        CASE
+        et.monitor_status
+        WHEN '0' THEN
+        1
+        WHEN '1' THEN
+        3
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2
+        WHEN '4' THEN
+        2
+        ELSE null
+        END "runState"
+        <if test="s.upstreamBandwidthSort != null">
+            <include refid="BASE_UPSTREAM_BANDWIDTH"/>
+        </if>
+        <if test="s.downstreamBandwidthSort != null">
+            <include refid="BASE_DOWNSTREAM_BANDWIDTH"/>
+        </if>
+        from special_data sd
+        /*monitor_status字段0正常，1中断，2时延，3丢包*/
+        left join special_task_run_status et on et.task_id = sd.id
+        WHERE 1=1
+        <if test="s.runState != null and s.runState == 1 ">
+            /*and (et.monitor_status = 0 and (sd.state = 1 and (sd.special_ip is not null or sd.special_ip != '')))*/
+            and et.monitor_status = 0
+        </if>
+        <if test="s.runState != null and s.runState == 2 ">
+            and et.monitor_status = 2 or et.monitor_status = 3 or et.monitor_status = 4
+        </if>
+        <if test="s.runState != null and s.runState == 3 ">
+            and et.monitor_status = 1
+        </if>
+        <if test="s.runState != null and s.runState == 4 ">
+            /*and (sd.state in (0,2,3) and (et.monitor_status = 0 or et.monitor_status is null))*/
+            and et.monitor_status is null
+        </if>
+        /*删除中*/
+        <if test="s.startState != null and s.startState == 3 ">
+            and (sd.state = 3 or delete_flag = 1)
+        </if>
+        /*其他状态*/
+        <if test="s.startState != null and s.startState != 3 ">
+            and sd.state = #{s.startState}
+        </if>
+
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and sd.creator_id =#{userId}
+        </if>
+        <if test="s.specialIds != null and s.specialIds.size() &gt; 0">
+            and sd.id in
+            <foreach close=")" collection="s.specialIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="s.orgs != null and s.orgs.size() &gt; 0">
+            and sd.org_id in
+            <foreach close=")" collection="s.orgs" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="s.datas != null and s.datas != ''">
+            and (sd.special_num like CONCAT('%',#{s.datas},'%')
+            or sd.name like CONCAT('%',#{s.datas},'%')
+            or sd.show_special_Z_ip like CONCAT('%',#{s.datas},'%')
+            or sd.show_special_A_ip like CONCAT('%',#{s.datas},'%'))
+        </if>
+        <if test="s.operator != null and s.operator != 0">
+            and sd.operator = #{s.operator}
+        </if>
+        <if test="s.displayId != null and s.displayId != '' and s.displayId == 1">
+            and (sd.dial_config_id is not null or sd.snmp_repeat_id is not null)
+        </if>
+        <if test="s.displayId != null and s.displayId != '' and s.displayId == 0">
+            and (sd.dial_config_id is null and sd.snmp_repeat_id is null)
+        </if>
+
+        <if test="s.fieldName != null">
+            order by ${s.fieldName} ${s.orderBy}
+        </if>
+    </select>
+
+
+    <!--专线查询-->
+    <select id="data" resultMap="BaseResultMap">
+        select sd.* from special_data sd
+        WHERE
+        delete_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+
+    </select>
+
+    <!--专线查询-->
+    <select id="getAllList" resultMap="BaseResultMap">
+        select sd.*,
+        CASE
+        et.monitor_status
+        WHEN '0' THEN
+        1
+        WHEN '1' THEN
+        3
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2 ELSE null
+        END "runState"
+        <if test="s.upstreamBandwidthSort != null">
+            <include refid="BASE_UPSTREAM_BANDWIDTH"/>
+        </if>
+        <if test="s.downstreamBandwidthSort != null">
+            <include refid="BASE_DOWNSTREAM_BANDWIDTH"/>
+        </if>
+        from special_data sd
+        -- monitor_status字段0正常，1中断，2时延，3丢包
+        left join special_task_run_status et on et.task_id = sd.id
+        WHERE 1=1
+        <if test="s.runState != null and s.runState == 1 ">
+            and (et.monitor_status = 0 and (sd.state = 1 and (sd.special_ip is not null or sd.special_ip != '')))
+        </if>
+        <if test="s.runState != null and s.runState == 2 ">
+            and et.monitor_status = 2 or et.monitor_status = 3
+        </if>
+        <if test="s.runState != null and s.runState == 3 ">
+            and et.monitor_status = 1
+        </if>
+        <if test="s.runState != null and s.runState == 4 ">
+            and (sd.state in (0,2,3) and (et.monitor_status = 0 or et.monitor_status is null))
+        </if>
+        /*删除中*/
+        <if test="s.startState != null and s.startState == 3 ">
+            and (sd.state = 3 or delete_flag = 1)
+        </if>
+        /*其他状态*/
+        <if test="s.startState != null and s.startState != 3 ">
+            and sd.state = #{s.startState}
+        </if>
+
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and sd.creator_id =#{userId}
+        </if>
+        <if test="s.specialIds != null and s.specialIds.size() &gt; 0">
+            and sd.id in
+            <foreach close=")" collection="s.specialIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="s.orgs != null and s.orgs.size() &gt; 0">
+            and sd.org_id in
+            <foreach close=")" collection="s.orgs" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="s.datas != null and s.datas != ''">
+            and (sd.special_num like CONCAT('%',#{s.datas},'%')
+            or sd.name like CONCAT('%',#{s.datas},'%')
+            or sd.show_special_Z_ip like CONCAT('%',#{s.datas},'%')
+            or sd.show_special_A_ip like CONCAT('%',#{s.datas},'%'))
+        </if>
+        <if test="s.operator != null and s.operator != 0">
+            and sd.operator = #{s.operator}
+        </if>
+        <if test="s.displayId != null and s.displayId != '' and s.displayId == 1">
+            and (sd.dial_config_id is not null or sd.snmp_repeat_id is not null)
+        </if>
+        <if test="s.displayId != null and s.displayId != '' and s.displayId == 0">
+            and (sd.dial_config_id is null and sd.snmp_repeat_id is null)
+        </if>
+
+        <if test="s.fieldName != null">
+            order by ${s.fieldName} ${s.orderBy}
+        </if>
+
+
+        <!--
+                SELECT sd.*,et."runState"
+                <if test="s.upstreamBandwidthSort != null">
+                    <include refid="BASE_UPSTREAM_BANDWIDTH"/>
+                </if>
+                <if test="s.downstreamBandwidthSort != null">
+                    <include refid="BASE_DOWNSTREAM_BANDWIDTH"/>
+                </if>
+                FROM special_data sd
+                left join
+                (
+                SELECT
+                biz_data_id AS "taskId",
+                CASE
+                MIN ("type" )
+                WHEN '1' THEN
+                3
+                WHEN '2' THEN
+                2
+                WHEN '3' THEN
+                2 ELSE 0
+                END "runState"
+                FROM
+                engine_event
+                WHERE
+                "status" = 1
+                AND data_source = 5
+                GROUP BY
+                biz_data_id
+                ) et on sd.id = et."taskId"
+                WHERE delete_flag=0
+                &#45;&#45; 运行状态条件 state = 0:未关联，1：已启用，2：已暂停，3：删除中
+                <if test="s.runState != null and s.runState == 1 ">
+                    and ("runState" is null and (sd.state = 1 and (sd.special_ip is not null or sd.special_ip != '')))
+                </if>
+                <if test="s.runState != null and s.runState == 2 ">
+                    and "runState" = 2
+                </if>
+                <if test="s.runState != null and s.runState == 3 ">
+                    and "runState" = 3
+                </if>
+                <if test="s.runState != null and s.runState == 4 ">
+                    and (sd.state in (0,2,3) and "runState" is null)
+                </if>
+                /*删除中*/
+                <if test="s.startState != null and s.startState == 3 ">
+                    and (sd.state = 3 or delete_flag = 1)
+                </if>
+                /*其他状态*/
+                <if test="s.startState != null and s.startState != 3 ">
+                    and sd.state = #{s.startState}
+                </if>
+
+                <if test="orgIds != null and orgIds.size() &gt; 0">
+                    and org_id in
+                    <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                        #{item}
+                    </foreach>
+                </if>
+                <if test="userId != null">
+                    and creator_id = #{userId}
+                </if>
+                <if test="s!=null and s.orgId != null">
+                    and org_id =#{s.orgId}
+                </if>
+                <if test="s != null and s.specialIds != null and s.specialIds.size() &gt; 0">
+                    and id in
+                    <foreach close=")" collection="s.specialIds" index="" item="item" open="(" separator=",">
+                        #{item}
+                    </foreach>
+                </if>
+                <if test="s!=null and s.datas != null and s.datas != ''">
+                    and (special_num like CONCAT('%',#{s.datas},'%')
+                    or name like CONCAT('%',#{s.datas},'%')
+                    or show_special_Z_ip like CONCAT('%',#{s.datas},'%')
+                    or show_special_A_ip like CONCAT('%',#{s.datas},'%'))
+                </if>
+                <if test="s!=null and s.operator != null and s.operator != 0">
+                    and operator = #{s.operator}
+                </if>
+                <if test="s!=null and s.displayId != '' and s.displayId == 1">
+                    and (dial_config_id is not null or snmp_repeat_id is not null)
+                </if>
+                <if test="s!=null and s.displayId != '' and s.displayId == 0">
+                    and (dial_config_id is null and snmp_repeat_id is null)
+                </if>
+                <if test="s.fieldName != null">
+                    order by ${s.fieldName} ${s.orderBy}
+                </if>-->
+    </select>
+
+    <!--根据专线号获取-->
+    <select id="getBySpecialNum" resultMap="BaseResultMap">
+        select * from special_data where delete_flag=0
+        <if test="specialNum != null and specialNum != ''">
+            AND special_num = #{specialNum}
+        </if>
+    </select>
+
+
+    <!--根据专线号获取-->
+    <select id="getListBySpecialNum" resultMap="BaseResultMap">
+        select * from special_data where delete_flag=0
+        <if test="specialNumList != null and specialNumList.size() &gt; 0">
+            and special_num in
+            <foreach close=")" collection="specialNumList" index="" item="specialNum" open="(" separator=",">
+                #{specialNum}
+            </foreach>
+        </if>
+    </select>
+
+    <!--根据关联专线号获取-->
+    <select id="getByReserveSpecialNum" resultMap="BaseResultMap">
+      select * from special_data  where delete_flag=0 AND reserve_special_num = #{reserveSpecialNum} and equipment_relat != 4
+  </select>
+
+    <!--根据专线条件号获取专线-->
+    <select id="verify" resultMap="BaseResultMap">
+        SELECT * FROM special_data
+        WHERE delete_flag=0
+
+        <if test="specialNum != null and specialNum != ''">
+            AND special_num = #{specialNum}
+        </if>
+        <if test="specialAIp != null and specialAIp != ''">
+            AND special_A_ip = #{specialAIp}
+        </if>
+        <if test="specialZIp != null and specialZIp != ''">
+            AND special_Z_ip = #{specialZIp}
+        </if>
+        <if test="devAIp != null and devAIp != ''">
+            AND dev_A_ip = #{devAIp}
+        </if>
+        <if test="devZIp != null and devZIp != ''">
+            AND dev_Z_ip = #{devZIp}
+        </if>
+        <if test="orgId != null and orgId != ''">
+            AND org_id = #{orgId}
+        </if>
+
+    </select>
+
+    <!--获取专线链路id-->
+
+
+    <!-- 只用 Z端Ip进行匹配专线了匹配数据了 -->
+    <select id="getByTaskNum" resultType="map">
+        SELECT
+        sdc.id,
+        sdc.task_num "displayId" ,
+        #{specialZIp} "specialIp",
+        'z' as loc
+        FROM
+        engine_route sl
+        INNER JOIN sys_dial_config sdc on (sl.biz_data_id=sdc.id and sl.data_source in(0,4))
+        WHERE
+        sl.status = 1
+        and sl.report_time > 0
+        AND sl.data_source = 0
+        AND sdc.is_paisheng =0
+        AND sdc.config_type IN (4,5,7)
+        AND (
+        sl.route_path LIKE CONCAT(#{specialZIp},',%') OR
+        sl.route_path LIKE CONCAT('%,',#{specialZIp},',%') OR
+        sl.route_path LIKE CONCAT('%,',#{specialZIp}) or
+        sl.route_path =#{specialZIp} or
+        sdc.dest_ip = #{specialZIp} )
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sdc.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY sdc.id,sdc.task_num
+    </select>
+    <!-- 2022年10月10日 和张刚力讨论，只匹配专线的org_id 就行，不存在组织级别的关系 -->
+    <!--    <select id="getByTaskNum" resultType="map">-->
+    <!--        SELECT-->
+    <!--            sdc.id,-->
+    <!--            sdc.task_num "displayId" ,-->
+    <!--            #{specialZIp} "specialIp",-->
+    <!--            'z' as loc-->
+    <!--        FROM-->
+    <!--            engine_route sl-->
+    <!--            INNER JOIN sys_dial_config sdc on sl.biz_data_id=sdc.id and sl.data_source in(0,4,7,8)-->
+    <!--        WHERE-->
+    <!--          sl.status = 1-->
+    <!--          and sl.report_time > 0-->
+    <!--          AND sl.data_source!=1-->
+    <!--            AND sdc.is_paisheng =0-->
+    <!--            AND sdc.config_type IN (2,4,5,7)-->
+    <!--            AND (-->
+    <!--            sl.route_path LIKE CONCAT(#{specialZIp},',%') OR sl.route_path LIKE CONCAT('%,',#{specialZIp},',%') OR-->
+    <!--            sl.route_path LIKE CONCAT('%,',#{specialZIp})  or  sl.route_path  =#{specialZIp} )-->
+    <!--            and sdc.org_id in (select org_id from special_data WHERE id = #{id})-->
+    <!--            GROUP BY sdc.id,sdc.task_num-->
+    <!--            union-->
+
+    <!--            SELECT-->
+    <!--                sdc.id,-->
+    <!--                sdc.task_num displayId ,-->
+    <!--                #{specialAIp} specialIp,-->
+    <!--                'a' as loc-->
+    <!--            FROM-->
+    <!--                engine_route sl-->
+    <!--                INNER JOIN sys_dial_config sdc on sl.biz_data_id=sdc.id and sl.data_source in(0,4,7,8)-->
+    <!--            WHERE-->
+    <!--             sl.status = 1-->
+    <!--              and sl.report_time > 0-->
+    <!--              AND sl.data_source!=1-->
+    <!--            AND sdc.is_paisheng =0-->
+    <!--            AND sdc.config_type IN (2,4,5,7)-->
+    <!--            AND (-->
+    <!--            sl.route_path LIKE-->
+    <!--            CONCAT(#{specialAIp},',%') OR sl.route_path LIKE CONCAT('%,',#{specialAIp},',%') OR sl.route_path LIKE-->
+    <!--            CONCAT('%,',#{specialAIp}) or  sl.route_path  =#{specialAIp})-->
+    <!--            and sdc.org_id in (select org_id from special_data WHERE id = #{id})-->
+    <!--            GROUP BY sdc.id,sdc.task_num-->
+    <!--    </select>-->
+
+
+    <select id="getSpecialData" resultMap="BaseResultMap">
+        select * from special_data where (special_Z_ip=#{specialZIp} or special_A_ip=#{specialZIp})
+    </select>
+
+    <!-- 2022年10月10日 和张刚力讨论，只匹配专线的org_id 就行，不存在组织级别的关系 -->
+    <select id="getSnmpTaskNumByIp" resultType="map">
+        SELECT * from (
+        SELECT
+        id,
+        snmp_task_code "snmpTaskCode",
+        dest_ip "specialIp",
+        'z' as loc
+        FROM
+        snmp_repeat
+        WHERE
+        delete_flag=0 and hide_flag = 0
+        and (dest_ip = #{specialZIp}
+        OR dest_ip = #{specialAIp})
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        union
+        SELECT
+        id,
+        snmp_task_code "snmpTaskCode",
+        dest_ip "specialIp",
+        'z' as loc
+        FROM
+        snmp_repeat
+        WHERE
+        delete_flag=0 and hide_flag = 0
+        and ((dev_ip=#{devAIp} and dest_ip=#{specialZIp})
+        or (dev_ip=#{devZIp} and dest_ip=#{specialAIp}))
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+
+        ) t ORDER BY id
+    </select>
+
+    <update id="updateReserverSpecialBy">
+        update special_data
+        <set>
+            equipment_relat = #{reserveSpecial.equipmentRelat},
+            reserve_special_num = #{reserveSpecial.reserveSpecialNum},
+        </set>
+        where id = #{reserveSpecial.id}
+    </update>
+
+    <update id="updateEquipmentRelat">
+        update special_data
+        <set>
+            equipment_relat = 4,
+            reserve_special_num = '',
+        </set>
+        where id in
+        <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+    </update>
+
+    <update id="updateSpecialByReserveSpecialNum">
+        update special_data
+        <set>
+            equipment_relat = 4,
+            reserve_special_num = '',
+        </set>
+        where reserve_special_num=#{reserveSpecialNum}
+    </update>
+
+    <select id="findEquipmentRelatIds" resultType="integer">
+        SELECT
+        id
+        FROM
+        special_data
+        WHERE
+        reserve_special_num IN (
+        SELECT
+        special_num
+        FROM
+        special_data
+        WHERE
+        id in
+        <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+        )
+    </select>
+
+    <!--获取任务策略-->
+    <select id="getSysDialConfig" resultType="map">
+      SELECT sdc.dest_ip,
+             sdc.org_id,
+             (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) org_name,
+      COUNT(sdc.dest_ip) num
+      FROM  sys_dial_config sdc
+      INNER JOIN sys_org so ON sdc.org_id = so.id
+      WHERE sdc.parent_Id = 0 AND sdc.is_paisheng = 0 GROUP BY sdc.dest_ip HAVING num=1
+  </select>
+
+    <!--获取中继信息-->
+    <select id="getSnmpRepeat" resultType="map">
+     SELECT sr.*
+     FROM snmp_repeat sr
+     WHERE sr.delete_flag = 0
+  </select>
+
+
+    <!--获取采集任务设备信息-->
+    <select id="getSnmpTask" resultType="map">
+     SELECT sdi.*,
+
+       (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) org_name
+
+     FROM snmp_dev_info sdi
+     INNER JOIN sys_org so ON sdi.org_id = so.id
+     WHERE sdi.del_flag = 0
+  </select>
+
+    <!--根据机构-->
+    <select id="getAllOrg" resultType="map">
+    SELECT so.id,
+     (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) org_name
+     FROM  sys_org so
+  </select>
+
+    <!--获取专线链路id-->
+    <select id="getByDisplayId" resultType="Map">
+              SELECT sdc.route_path,SUBSTRING_INDEX(sl.display_id,'-',1) display_id
+              FROM
+              (SELECT route_path,sys_link_id,update_ts,parent_id FROM sys_dial_config
+              WHERE is_paisheng =1 AND start_state =1) sdc
+              INNER JOIN engine_route sl ON sdc.engine_route_id = sl.id
+              INNER JOIN (
+              SELECT id FROM sys_dial_config WHERE is_paisheng =0 AND config_type IN (4,5,7)) tn
+              ON sdc.parent_id = tn.id
+              WHERE (sl.display_id IS NOT NULL OR sl.display_id = '') ORDER BY sdc.update_ts ASC
+    </select>
+
+    <!--获取专线链路id-->
+    <select id="getByIsNullDisplayId" resultMap="BaseResultMap">
+               SELECT sd.* FROM  special_data  sd  WHERE  delete_flag=0 AND (sd.display_id ='' OR sd.display_id IS NULL)
+  </select>
+
+    <!--根据Zip获取列表-->
+    <select id="selectListByZip" resultMap="BaseSnmpResultMap">
+      select * from snmp_repeat where src_ip = #{specialZIp} and delete_flag=0
+  </select>
+
+    <!--删除-->
+    <update id="deleteById">
+        update special_data set delete_flag = 1,state = 3
+        <where>
+            <if test="ids != null and ids.size() &gt; 0">
+                and id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </update>
+
+    <update id="updateState">
+        update special_data set state = 3
+        <where>
+            <if test="ids != null and ids.size() &gt; 0">
+                and id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </update>
+
+
+    <delete id="deleteBySpecialId" parameterType="String">
+        delete
+        from extract_special_data
+        where special_id = #{id}
+    </delete>
+    <delete id="deleteMatchFlow">
+        delete from special_match_flow
+        <where>
+            <if test="ids != null and ids.size() &gt; 0">
+                and special_id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+    <!--修改专线编号-->
+    <update id="updateSpecialNum">
+        update special_data
+        set reserve_special_num = #{specialNumNew}
+        where reserve_special_num = #{specialNum}
+    </update>
+    <update id="updateAllBySnmpCode">
+        update special_data sd set snmp_repeat_code=null , snmp_repeat_id=null,state=0,biz_link_id=null
+        <where>
+            <if test="orgIds != null and orgIds.size() &gt; 0">
+                and org_id in
+                <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId != null">
+                and creator_id =#{userId}
+            </if>
+            <if test="codeList != null and codeList.size() &gt; 0">
+                and snmp_repeat_code in
+                <foreach close=")" collection="codeList" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </update>
+    <update id="updateBizLinkIdBySpecialId">
+        update special_data sd
+        set biz_link_id=#{linkId},state=#{state}
+        where id = #{id}
+    </update>
+
+    <update id="updateDialConfigBySpecialId">
+        update special_data sd
+        set biz_link_id=null,
+        display_id= null,
+        dial_config_id = null,
+        state=0
+        where id = #{id}
+    </update>
+
+    <select id="selectAllBySnmpCode" resultMap="BaseResultMap">
+        select * from special_data sd
+        <where>
+            <if test="orgIds != null and orgIds.size() &gt; 0">
+                and org_id in
+                <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="userId != null">
+                and creator_id =#{userId}
+            </if>
+            <if test="codeList != null and codeList.size() &gt; 0">
+                and snmp_repeat_code in
+                <foreach close=")" collection="codeList" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getByCityId" resultType="com.wdkj.plugs.model.po.CityPo">
+        select *
+        from cities
+        where cityid = #{cityId} limit 1
+    </select>
+
+    <select id="getByProvinceId" resultType="com.wdkj.plugs.model.po.ProvincePo">
+        select *
+        from provinces
+        where provinceid = #{provinceId} limit 1
+    </select>
+
+    <select id="getProvinceByName" resultType="com.wdkj.plugs.model.po.ProvincePo">
+        select *
+        from provinces
+        where province = #{name} limit 1
+    </select>
+
+    <select id="getCityByName" resultType="com.wdkj.plugs.model.po.CityPo">
+      select * from cities where city = #{cityName} and provinceid = #{provinceid} limit 1
+  </select>
+
+    <select id="getAreaByName" resultType="com.wdkj.plugs.model.po.AreaPo">
+      select * from areas where area = #{areaName} and cityid = #{cityid} limit 1
+  </select>
+
+    <!--查询拨测任务信息-->
+    <select id="getDialConfig" resultType="java.util.HashMap">
+    SELECT
+        show_dest_ip as ip,
+        dest_ip_name as name
+    FROM sys_dial_config
+    WHERE parent_Id = 0
+  </select>
+
+    <insert id="saveSwitchover" parameterType="com.wdkj.plugs.model.po.SpecialDataSwitchover">
+        INSERT INTO "special_data_switchover" ("special_data_id", "switchover_time", "switchover_text", "type" )
+        VALUES
+            ( #{specialDataId}, #{switchoverTime}, #{switchoverText}, #{type} )
+    </insert>
+
+
+    <!-- 之前的写法 -->
+    <!--    <select id="getProbeEventId" resultType="integer">-->
+    <!--       select * from ( SELECT-->
+    <!--                           id-->
+    <!--                       FROM-->
+    <!--                           log_broken_event-->
+    <!--                       WHERE-->
+    <!--                               link_id = (SELECT-->
+    <!--                                              sl.id-->
+    <!--                                          FROM-->
+    <!--                                              engine_route sl-->
+    <!--                                                  INNER JOIN sys_dial_config sdc on sl.biz_data_id=sdc.id and sl.data_source in(0,4,7,8)-->
+    <!--                                          WHERE-->
+    <!--                                              sl.last_update_ts > 0-->
+    <!--                                            AND sl.data_source!=1-->
+    <!--                         AND sdc.is_paisheng =0-->
+    <!--                         AND sdc.config_type IN (2,4,5,7)-->
+    <!--                         AND sdc.task_num=#{taskNum}-->
+    <!--                       GROUP BY sl.id limit 1)-->
+    <!--           AND "status" = 0-->
+    <!--       union all-->
+    <!--       SELECT-->
+    <!--           id-->
+    <!--       FROM-->
+    <!--           log_degradation_event-->
+    <!--       WHERE-->
+    <!--               link_id = (SELECT-->
+    <!--                              sl.id-->
+    <!--                          FROM-->
+    <!--                              engine_route sl-->
+    <!--                                  INNER JOIN sys_dial_config sdc on sl.biz_data_id=sdc.id and sl.data_source in(0,4,7,8)-->
+    <!--                          WHERE-->
+    <!--                              sl.last_update_ts > 0-->
+    <!--                            AND sl.data_source!=1-->
+    <!--         AND sdc.is_paisheng =0-->
+    <!--         AND sdc.config_type IN (2,4,5,7)-->
+    <!--         AND sdc.task_num=#{taskNum}-->
+    <!--       GROUP BY sl.id limit 1)-->
+    <!--           AND "status" = 0-->
+    <!--       union all-->
+    <!--       SELECT-->
+    <!--           id-->
+    <!--       FROM-->
+    <!--           log_lose_de_event-->
+    <!--       WHERE-->
+    <!--               link_id = (SELECT-->
+    <!--                              sl.id-->
+    <!--                          FROM-->
+    <!--                              engine_route sl-->
+    <!--                                  INNER JOIN sys_dial_config sdc on sl.biz_data_id=sdc.id and sl.data_source in(0,4,7,8)-->
+    <!--                          WHERE-->
+    <!--                              sl.last_update_ts > 0-->
+    <!--                            AND sl.data_source!=1-->
+    <!--         AND sdc.is_paisheng =0-->
+    <!--         AND sdc.config_type IN (2,4,5,7)-->
+    <!--         AND sdc.task_num=#{taskNum}-->
+    <!--       GROUP BY sl.id limit 1)-->
+    <!--           AND "status" = 0) t limit 1-->
+
+    <!--    </select>-->
+
+
+    <!-- engine_event.status : 1未恢复0已恢复2已清除 -->
+    <select id="getProbeEventId" resultType="integer">
+       SELECT
+           id
+       FROM
+           engine_event
+        WHERE
+        status = 1
+        and rel_id = (
+                SELECT
+                    sl.id
+                FROM
+                    engine_route sl
+                    INNER JOIN sys_dial_config sdc on  (sl.biz_data_id=sdc.id and sl.data_source in(0,4) )
+                  WHERE
+                    sl.status = 1
+                    and sl.report_time > 0
+                    AND sl.data_source = 0
+                     AND sdc.is_paisheng =0
+                     AND sdc.config_type IN (4,5,7)
+                     AND sdc.task_num=#{taskNum}
+                   GROUP BY sl.id
+                    limit 1
+       )
+       limit 1
+    </select>
+
+    <!-- 之前的写法 -->
+    <!--    <select id="getSnmpEventId" resultType="integer">-->
+    <!--        select id from (-->
+    <!--                           SELECT-->
+    <!--                              id-->
+    <!--                           FROM-->
+    <!--                              log_broken_event-->
+    <!--                           WHERE-->
+    <!--                                  link_id = (select sl.id from snmp_repeat sr LEFT JOIN engine_route sl on sr.id = sl.biz_data_id-->
+    <!--                                             WHERE sr.snmp_task_code=#{taskNum})-->
+    <!--                            AND "status" = 0-->
+    <!--                           union all-->
+    <!--                           SELECT-->
+    <!--                              id-->
+    <!--                           FROM-->
+    <!--                              log_degradation_event-->
+    <!--                          WHERE-->
+    <!--                                  link_id = (select sl.id from snmp_repeat sr LEFT JOIN engine_route sl on sr.id = sl.biz_data_id-->
+    <!--                                             WHERE sr.snmp_task_code=#{taskNum})-->
+    <!--                            AND "status" = 0-->
+    <!--                           union all-->
+    <!--                           SELECT id-->
+    <!--                           FROM log_lose_de_event-->
+    <!--                           WHERE link_id = (select sl.id-->
+    <!--                                            from snmp_repeat sr-->
+    <!--                                                     LEFT JOIN engine_route sl on sr.id = sl.biz_data_id-->
+    <!--                                            WHERE sr.snmp_task_code = #{taskNum})-->
+    <!--                             AND "status" = 0-->
+    <!--                       ) t limit 1-->
+    <!--    </select>-->
+
+    <!-- engine_event status: 1未恢复0已恢复2已清除 -->
+    <select id="getSnmpEventId" resultType="integer">
+        SELECT
+          id
+       FROM
+          engine_event
+       WHERE
+       status = 1
+       and rel_id = (
+                select sl.id
+                from snmp_repeat sr
+                LEFT JOIN engine_route sl on sr.id = sl.biz_data_id
+                WHERE sl.status = 1 and sr.snmp_task_code=#{taskNum}
+                and sl.data_source = 1
+                limit 1
+        )
+        limit 1
+    </select>
+
+    <select id="getOrgsByOrgId" resultType="com.wdkj.plugs.model.po.SysOrgPO">
+        SELECT
+        a.id,a.parent_id as pid
+        FROM
+        sys_org a
+        <where>
+            <if test="orgId != null and orgId!=''">
+                and a.parent_id = #{orgId}
+            </if>
+        </where>
+    </select>
+
+    <select id="getCurrentOrgById" resultType="com.wdkj.plugs.model.po.SysOrgPO">
+        SELECT
+        a.id,a.parent_id as pid
+        FROM
+        sys_org a
+        <where>
+            <if test="orgId != null and orgId!=''">
+                and id = #{orgId}
+            </if>
+        </where>
+    </select>
+    <select id="getDialConfigById" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        SELECT sd.id          as id,
+        	   sd.start_state as startState,
+               route.id as sysLinkId
+        FROM sys_dial_config sd
+        INNER JOIN engine_route route on sd.id = route.biz_data_id
+        WHERE sd.id = #{id} and sd.is_paisheng = 0 and route.data_source = 0 and route.status = 1 and route.report_time > 0
+    </select>
+
+    <!-- 之前的写法 -->
+    <!--    <select id="getSpecialEvent" resultType="java.lang.Integer">-->
+    <!--        SELECT-->
+    <!--            id-->
+    <!--        FROM-->
+    <!--            log_broken_event-->
+    <!--        WHERE-->
+    <!--            "status" = 0-->
+    <!--          and link_id =(SELECT-->
+    <!--                            sl.id-->
+    <!--                        FROM-->
+    <!--                            "special_data" sd-->
+    <!--                                INNER JOIN engine_route sl ON sd.id = sl.biz_data_id-->
+    <!--                        WHERE-->
+    <!--                            sl.data_source = 5-->
+    <!--                          AND sd.id = #{id})-->
+    <!--        UNION ALL-->
+    <!--        SELECT-->
+    <!--            id-->
+    <!--        FROM-->
+    <!--            log_degradation_event-->
+    <!--        WHERE-->
+    <!--            "status" = 0-->
+    <!--          and link_id =(SELECT-->
+    <!--                            sl.id-->
+    <!--                        FROM-->
+    <!--                            "special_data" sd-->
+    <!--                                INNER JOIN engine_route sl ON sd.id = sl.biz_data_id-->
+    <!--                        WHERE-->
+    <!--                            sl.data_source = 5-->
+    <!--                          AND sd.id = #{id})-->
+    <!--        UNION ALL-->
+    <!--        SELECT-->
+    <!--            id-->
+    <!--        FROM-->
+    <!--            log_lose_de_event-->
+    <!--        WHERE-->
+    <!--            "status" = 0-->
+    <!--          and link_id =(SELECT-->
+    <!--                            sl.id-->
+    <!--                        FROM-->
+    <!--                            "special_data" sd-->
+    <!--                            INNER JOIN engine_route sl ON sd.id = sl.biz_data_id-->
+    <!--                        WHERE-->
+    <!--                            sl.data_source = 5-->
+    <!--                          AND sd.id = #{id})-->
+    <!--    </select>-->
+
+
+    <!-- engine_event.status:  1未恢复0已恢复2已清除  -->
+    <select id="getSpecialEvent" resultType="java.lang.Integer">
+        SELECT
+            id
+        FROM
+            engine_event
+        WHERE
+            status = 1
+            and data_source = 5
+            and rel_id = (
+                            SELECT
+                                sl.id
+                            FROM
+                                special_data sd
+                                INNER JOIN engine_route sl ON sd.id = sl.biz_data_id
+                            WHERE
+                                sl.status = 1 and sl.data_source = 5 AND sd.id = #{id}
+                                limit 1
+
+            )
+            limit 1
+    </select>
+
+    <select id="querySpecialUnrecoveredEvent" resultType="java.lang.Integer">
+    select count(1) from(
+        (
+            select id from engine_event WHERE status = 1 and biz_data_id = #{taskId} and data_source = 5 limit 1
+        )
+        union all(
+            select id from engine_event_history WHERE status = 1 and biz_data_id =  #{taskId} and data_source = 5 limit 1
+        )
+    )
+    </select>
+
+    <select id="getByAreaId" resultType="com.wdkj.plugs.model.po.AreaPo">
+        select *
+        from areas
+        where areaid = #{areaId} limit 1
+    </select>
+
+
+    <select id="selectSpecialIdByGroupIds" resultType="java.lang.Integer">
+        select DISTINCT task_id
+        from special_data_r_group
+        <where>
+
+            <if test="groupIds != null and groupIds.size() &gt; 0">
+                and group_id in
+                <foreach close=")" collection="groupIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="selectGroupByOrgIds" resultType="com.wdkj.plugs.model.po.Group">
+        select id,name
+        from group_info
+        <where>
+            delete_flag = 0
+            <if test="orgIds != null and orgIds.size() &gt; 0">
+                and org_id in
+                <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="selectGroupByOrgId" resultType="com.wdkj.plugs.model.po.Group">
+        select id,name
+        from group_info
+        <where>
+            delete_flag = 0
+            <if test="orgId != null">
+                and org_id = #{orgId}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectGroupAll" resultType="com.wdkj.plugs.model.po.SpecialTaskGroupPo">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        prg.task_id taskId
+        FROM
+        special_data_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+        where g.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and prg.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <delete id="deleteSpecialGroup">
+        delete from special_data_r_group
+        <where>
+            <if test="ids != null and ids.size() &gt; 0">
+                and task_id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </delete>
+
+
+    <insert id="batchInsert">
+        INSERT INTO special_data_r_group (task_id,group_id, org_id)
+        values
+        <foreach item="item" index="index" collection="lists" separator=",">
+            (#{item.taskId},#{item.groupId},#{item.orgId})
+        </foreach>
+    </insert>
+
+
+    <select id="selectSpecialIdByEventState" resultType="com.wdkj.plugs.model.po.SpecialTaskRunStatePo">
+        -- 查询运行状态 开始
+        SELECT * from
+        (
+        SELECT
+        biz_data_id AS "taskId",
+        CASE
+        MIN ("type" )
+        WHEN '1' THEN
+        3
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2 ELSE 0
+        END "runState"
+        FROM
+        engine_event
+        WHERE
+        "status" = 1
+        AND data_source = 5
+        GROUP BY
+        biz_data_id
+        ) et
+        -- 运行状态条件
+        <where>
+            <if test="ids != null and ids.size() &gt; 0">
+                and task_id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="runState != null and runState == 1 ">
+                and "runState" is null and sdc.start_state = 1
+            </if>
+            <if test="runState != null and runState == 2 ">
+                and "runState" = 2
+            </if>
+            <if test="runState != null and runState == 3 ">
+                and "runState" = 3
+            </if>
+            <if test="runState != null and runState == 4 ">
+                and sdc.start_state != 1 and "runState" is null
+            </if>
+
+        </where>
+    </select>
+
+
+    <select id="queryAllGroup" resultType="com.wdkj.plugs.model.po.Group">
+        select id,name, org_id as "orgId" from group_info where delete_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getSpecialDataById" resultMap="BaseResultMap">
+
+        select
+        sd.*,
+        er.id as link_id
+        from special_data sd
+        LEFT JOIN  engine_route er on sd.id = er.biz_data_id
+        WHERE
+        sd.id = #{id,jdbcType=INTEGER}
+        AND er."status" = 1
+        AND er.data_source = 5
+    </select>
+
+
+    <select id="querySnmpRouteId" resultType="com.wdkj.plugs.model.po.SpecialAssociationPo">
+	    SELECT
+	          route.id "routeId",
+	          sr.snmp_task_code "taskCode"
+        FROM
+            snmp_repeat sr
+            INNER JOIN  v_repeat_engine_route_active_time route ON (sr.id = route.biz_data_id and route.data_source = 1 )
+        WHERE sr.id = #{id}
+        ORDER BY route.status desc,report_time desc
+        limit 1
+    </select>
+
+    <select id="queryDialConfigRouteId" resultType="com.wdkj.plugs.model.po.SpecialAssociationPo">
+
+		SELECT
+	          route.id "routeId",
+	          sr.task_num "taskCode"
+        FROM
+            sys_dial_config sr
+            INNER JOIN  v_dia_engine_route_active_time route ON (sr.id = route.biz_data_id and route.data_source = 0)
+        WHERE  sr.id = #{id}
+        ORDER BY route.status desc,report_time desc
+        limit 1
+    </select>
+    <select id="querySpecialFlowAlarm" resultType="java.lang.Integer">
+        SELECT
+		count(id)
+	FROM
+		engine_alarm_derive
+	WHERE
+		clean_flag = 0
+		and recoveryed = 1
+		AND alarm_type  =  9
+		and biz_data_id = #{id}
+    </select>
+    <select id="querySpecialFlowHisAlarm" resultType="java.lang.Integer">
+    SELECT
+		count(id)
+	FROM
+		engine_alarm_derive_history
+	WHERE
+		clean_flag = 0
+		and recoveryed = 1
+		AND alarm_type  =  9
+		and biz_data_id = #{id}
+    </select>
+
+
+    <insert id="insertGroup" parameterType="com.wdkj.plugs.model.po.Group" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+    insert into group_info (name,remarks,delete_flag,create_time,creator_id,org_id)
+    values(#{record.name},#{record.remarks},#{record.deleteFlag},#{record.createTime},#{record.creatorId},#{record.orgId})
+  </insert>
+
+    <update id="updateSpecialData">
+        update special_data
+        <set>
+            <if test="displayId != null">
+                display_id = #{displayId,jdbcType=VARCHAR},
+            </if>
+            <if test="dialConfigId != null">
+                dial_config_id = #{dialConfigId,jdbcType=INTEGER},
+            </if>
+            <if test="snmpRepeatCode != null">
+                snmp_repeat_code = #{snmpRepeatCode,jdbcType=VARCHAR},
+            </if>
+            <if test="snmpRepeatId != null">
+                snmp_repeat_id = #{snmpRepeatId,jdbcType=INTEGER},
+            </if>
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <select id="findSysOrgByOrgIds" resultType="com.wdkj.plugs.model.vo.OrgVo">
+        SELECT
+        sc.id,
+        CASE
+        sc.org_type
+        WHEN 2 THEN
+        CONCAT ( sc.org_name, '(department)' )
+        ELSE sc.org_name
+        END name
+        FROM
+        sys_org sc
+        <where>
+            sc.is_delete = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sc.id in
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <resultMap id="BaseResultSpecialDataIpMap" type="com.wdkj.plugs.model.po.alarm.EngineAlarmSpecialDataIpVo">
+        <result property="specialAIp" column="special_a_ip" jdbcType="VARCHAR"/>
+        <result property="specialZIp" column="special_z_ip" jdbcType="VARCHAR"/>
+        <result property="operator" column="operator" jdbcType="INTEGER"/>
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="orgId" column="org_id" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 获取所有专线Z端ip数据 -->
+    <select id="getSpecialDataIpList" resultMap="BaseResultSpecialDataIpMap">
+        SELECT
+        id,
+        org_id,
+        operator,
+        special_Z_ip special_z_ip,
+        special_A_ip special_a_ip
+        FROM special_data
+        where delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        order by id desc
+    </select>
+
+
+    <!--   type：类型（1：拨测  2：中继 3：专线 ，4 设备 ， 5：采集任务）-->
+    <insert id="batchInsertCleanTaskExcute">
+        insert into clean_task_excute (task_id,"type","status",excute_time)
+        values
+        <foreach collection="taskIds" item="taskId" separator=",">
+            ( #{taskId},3,0,#{nowTime})
+        </foreach>
+    </insert>
+
+
+    <insert id="batchUpdateCleanTaskExcute">
+        update clean_task_excute
+        set status =1 ,excute_time = #{nowTime}
+        where status =0 and type = 3
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </insert>
+
+
+    <delete id="clearExtractSpecialQualityData">
+        delete from extract_special_quality_data
+        where 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </delete>
+
+</mapper>

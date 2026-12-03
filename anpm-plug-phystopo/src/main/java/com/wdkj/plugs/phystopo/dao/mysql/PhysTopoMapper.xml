@@ -1,0 +1,1372 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.phystopo.dao.mysql.IPhysTopoDao">
+
+    <select id="findSysDataTableByKey" resultType="com.wdkj.plugs.model.po.SysDataTable">
+        SELECT
+            sdt."id" ,
+            sdt."key",
+            sdt."value" ,
+            sdt."lable" ,
+            sdt."status",
+            sdt."sort",
+            sdt."fn_key" as fnKey
+        from sys_data_table sdt
+        where
+            sdt.status=1
+          and sdt.key = #{key}
+    </select>
+
+    <select id="getPhysTopoListPage" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT t1.id,
+        max(t1.topologyName) as topologyName,
+        max(t1.remark) as remark,
+        max(t1.default_flag) as default_flag,
+        max(t1.taskNum) as taskNum,
+        count(t2.children_id) as childrenNum,
+        max(t1.update_time) as update_time,
+        max(t1.backgroundImageId) as backgroundImageId
+        FROM (
+        SELECT
+        ti.id,
+        ti.topology_name AS topologyName,
+        ti.remark,
+        ti.default_flag,
+        COUNT(ptt.id) AS taskNum,
+        ti.update_time,
+        ti.background_image_id AS backgroundImageId
+        FROM
+        physic_topology ti
+        LEFT JOIN (
+        SELECT
+        pt.topo_id AS topo_id,
+        pt.task_id AS task_id,
+        pt.id AS id,
+        sd.del_flag
+        FROM
+        physic_topo_task pt
+        LEFT JOIN device sd ON pt.task_id = sd.id
+        WHERE
+        sd.del_flag = 0
+        ) ptt ON ptt.topo_id = ti.id
+        <where>
+            ti.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ti.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ti.creator_id = #{creatorId}
+            </if>
+        </where>
+        GROUP BY ti.id
+        ORDER BY ti.update_time) t1
+        left JOIN physic_topology_relation t2 on t1.id = t2.topology_id
+        group by t1.id
+        ORDER BY
+        update_time DESC
+    </select>
+
+    <select id="getPhysTopoList" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+        ti.id as id,
+        ti.topology_name as topologyName,
+        ti.remark as remark,
+        ti.update_time as updateTime
+        FROM
+        physic_topology ti
+        <where>
+            ti.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and ti.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and ti.creator_id = #{creatorId}
+            </if>
+        </where>
+        order BY ti.update_time desc
+    </select>
+
+
+    <select id="getDefTopo" resultType="com.wdkj.plugs.model.po.TopoDefUser">
+        SELECT
+            id,
+            def_topoid as  defTopoid,
+            user_id as  userId,
+            topo_type as topoType,
+            update_time as updateTime
+        FROM
+            topo_def_user
+        WHERE
+            topo_type = #{topoType}
+            and user_id = #{userId}
+            limit 1
+    </select>
+
+    <select id="getInfoByName" resultType="java.lang.String">
+        SELECT
+        id
+        FROM
+        physic_topology
+        WHERE
+        del_flag =0 and
+        topology_name = #{name}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getDevByTopoId" resultType="com.wdkj.plugs.model.po.SnmpDevInfo">
+        SELECT
+            sd.id as id,
+            sd.device_ip as devIp,
+            sd.show_device_ip as "showDevIp",
+            sd.device_name as devName,
+            sd.factory as devFactory,
+            sd.device_type as devType,
+            sd.device_model as devModel
+        FROM
+            physic_topo_task ptt
+                join device sd  on ptt.task_id = sd.id
+        where sd.del_flag = 0
+          and ptt.topo_id = #{topoId}
+    </select>
+
+    <select id="queryDevByTopoId" resultType="com.wdkj.plugs.model.po.SnmpDevInfo">
+        SELECT
+        sd.id as id,
+        sd.device_ip as devIp,
+        sd.show_device_ip as "showDevIp",
+        sd.device_name as devName,
+        sd.factory as devFactory,
+        sd.device_type as devType,
+        sd.device_model as devModel
+        FROM
+        physic_topo_task ptt
+        join device sd on ptt.task_id = sd.id
+        where sd.del_flag = 0
+        <if test="physTopoIds != null and physTopoIds.size() > 0">
+            and ptt.topo_id in
+            <foreach collection="physTopoIds" item="id" index="" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getDevByIds" resultType="com.wdkj.plugs.model.po.SnmpDevInfo">
+        SELECT
+        sd.id as id,
+        sd.dev_ip as devIp,
+        sd.dev_name as devName,
+        sd.dev_factory as devFactory,
+        sd.dev_type as devType,
+        sd.dev_model as devModel
+        FROM
+        physic_topo_task ptt
+        join snmp_dev_info sd on ptt.task_id = sd.id
+        where sd.del_flag = 0
+        and ptt.task_id in
+        <foreach collection="tasks" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="getPhysTopoById" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+            ti.id,
+            ti.topology_name topologyName,
+            ti.remark,
+            ti.default_flag,
+            ti.update_time,
+            ti.background_image_id backgroundImageId,
+            bi.image backgroundImage
+        FROM
+            physic_topology ti
+            left join background_image bi on bi.id = ti.background_image_id
+        where ti.id = #{topoId} and ti.del_flag = 0
+    </select>
+
+    <select id="getLLDPLinksById" resultType="com.wdkj.plugs.model.po.PhysTopoLLDPLink">
+        SELECT
+            r.dev_inter_id devInterId,
+            CASE WHEN
+            d1.device_name IS NULL or d1.device_name = '' THEN
+            tosdbi.sysname
+            ELSE d1.device_name
+            END AS devName,
+            (case when r.to_dev_id = 0 or r.to_dev_inter_id = 0 then r.to_ip else d1.device_ip end ) "toIp",
+            d1.device_type deviceType,
+            r.dev_id devId
+        from snmp_port_rel r
+            left join device d1 on (d1.id = r.to_dev_id)
+            left join snmp_dev_base_info tosdbi on (tosdbi.dev_id = r.to_dev_id)
+        WHERE r.dev_id = #{topoId}
+        order by r.dev_inter_id
+    </select>
+
+    <select id="getPortNameById" resultType="java.lang.String">
+        SELECT if_name FROM snmp_dev_port WHERE "id" = #{portId};
+    </select>
+
+    <select id="getTopoLink" resultType="map">
+        SELECT dev_id AS devId, peer_id AS peerId FROM physic_topo_links WHERE del_flag = 0
+    </select>
+
+    <select id="getTaskRel" resultType="map">
+        SELECT topo_id AS topoId, task_id AS taskId FROM physic_topo_task
+    </select>
+
+    <select id="snmptaskList" resultType="map">
+        SELECT
+        sd.id,
+        sd.device_ip as "devIp",
+        sd.show_device_ip as "showDevIp",
+        dbi.sysname as "devName",
+        sd.device_name "deviceName",
+        to_char(sd.create_time,'YYYY-MM-DD HH24:MI:SS') as "createTime"
+        FROM
+        device sd
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = sd.id
+        <where>
+            sd.del_flag = 0
+            <if test="topoId != null and topoId !='' ">
+                and sd.id not in (
+                SELECT ptt.task_id FROM physic_topo_task ptt
+                INNER JOIN physic_topology_relation ptr ON ptt.topo_id = ptr.children_id
+                WHERE ptr.topology_id = #{topoId}
+                UNION ALL
+                SELECT task_id FROM physic_topo_task ptt
+                WHERE ptt.topo_id = #{topoId}
+                UNION ALL
+                SELECT
+                ptt.task_id
+                FROM
+                physic_topo_task ptt
+                INNER JOIN physic_topology_relation ptr ON ptt.topo_id = ptr.topology_id
+                WHERE
+                ptr.children_id = #{topoId})
+            </if>
+            <if test="devName != null and devName !='' ">
+                and (((sd.device_name IS NULL OR sd.device_name = '') AND dbi.sysname like CONCAT('%', #{devName}, '%'))
+                or sd.device_name like CONCAT('%', #{devName}, '%'))
+            </if>
+            <if test="devIP != null and devIP !=''">
+                and sd.show_device_ip like CONCAT('%',#{devIP},'%')
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sd.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and sd.creator_id = #{creatorId}
+            </if>
+        </where>
+        order by sd.create_time desc
+    </select>
+
+    <select id="snmptaskListTemp" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT
+        d.id,
+        d.device_code deviceCode,
+        d.device_ip deviceIp,
+        d.gether_code getherCode,
+        d.org_id orgId,
+        d.device_type deviceType,
+        d.factory,
+        d.device_model deviceModel,
+        d.show_device_model showDeviceModel,
+        d.group_ids groupIds,
+        d.maintain_level maintainLevel,
+        d.device_name sysname,
+        dbi.sysname deviceName,
+        d.show_device_ip showDeviceIp
+        FROM
+        device d
+        inner JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id
+        <where>
+            d.del_flag = 0
+            <if test="query.topoId != null and query.topoId !='' ">
+                AND NOT EXISTS (
+                SELECT 1 FROM physic_topo_task ptt
+                WHERE ptt.task_id = d.id
+                AND (
+                EXISTS (
+                SELECT 1 FROM physic_topology_relation ptr
+                WHERE ptr.children_id = ptt.topo_id
+                AND ptr.topology_id = #{query.topoId}
+                )
+                OR ptt.topo_id = #{query.topoId}
+                OR EXISTS (
+                SELECT 1 FROM physic_topology_relation ptr
+                WHERE ptr.topology_id = ptt.topo_id
+                AND ptr.children_id = #{query.topoId}
+                )
+                )
+                )
+            </if>
+            <if test="query.factory != null">
+                and d.factory =#{query.factory}
+            </if>
+            <if test="query.deviceModel != null and query.deviceModel != ''">
+                and d.show_device_model =#{query.deviceModel}
+            </if>
+            <if test="query.deviceType != null">
+                and d.device_type =#{query.deviceType}
+            </if>
+            <if test="query.maintainLevel != null">
+                and d.maintain_level =#{query.maintainLevel}
+            </if>
+            <if test="query.status != null and query.status == 0">
+                and d.status = 0
+            </if>
+            <if test="query.status != null and query.status == 1">
+                and (d.status = 1 and (d.error_status!=2 or d.error_status is null))
+            </if>
+            <if test="query.status != null and query.status == 2">
+                and (d.status = 2 or d.error_status = 2)
+            </if>
+            <if test="query.getherCode != null and query.getherCode != ''">
+                and d.gether_code =#{query.getherCode}
+            </if>
+            <if test="groupIds != null and groupIds.length > 0">
+                and
+                <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                    #{groupId} = any(string_to_array(d.group_ids, ','))
+                </foreach>
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and d.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="query.keyWords != null and query.keyWords != ''">
+                and (
+                d.show_device_ip like CONCAT('%',#{query.keyWords},'%')
+                or d.device_code like CONCAT('%',#{query.keyWords},'%')
+                or groupName like CONCAT('%',#{query.keyWords},'%')
+                or d.device_name LIKE CONCAT('%',#{query.keyWords},'%')
+                or dbi.sysname LIKE CONCAT('%',#{query.keyWords},'%')
+                )
+            </if>
+        </where>
+    </select>
+
+    <select id="snmptaskListPage" resultType="map">
+        SELECT
+        sd.id,
+        sd.device_ip as "devIp",
+        sd.show_device_ip as "showDevIp",
+        dbi.sysname as "devName",
+        sd.device_name "deviceName",
+        to_char(sd.create_time,'YYYY-MM-DD HH24:MI:SS') as "createTime"
+        FROM
+        device sd
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = sd.id
+        <where>
+            sd.del_flag = 0
+            <if test="topoId != null and topoId !='' ">
+                and sd.id not in (
+                SELECT ptt.task_id FROM physic_topo_task ptt
+                INNER JOIN physic_topology_relation ptr ON ptt.topo_id = ptr.children_id
+                WHERE ptr.topology_id = #{topoId}
+                UNION ALL
+                SELECT task_id FROM physic_topo_task ptt
+                WHERE ptt.topo_id = #{topoId}
+                UNION ALL
+                SELECT
+                ptt.task_id
+                FROM
+                physic_topo_task ptt
+                INNER JOIN physic_topology_relation ptr ON ptt.topo_id = ptr.topology_id
+                WHERE
+                ptr.children_id = #{topoId})
+            </if>
+            <if test="devName != null and devName !='' ">
+                and (((sd.device_name IS NULL OR sd.device_name = '') AND dbi.sysname like CONCAT('%', #{devName}, '%'))
+                or sd.device_name like CONCAT('%', #{devName}, '%'))
+            </if>
+            <if test="devIP != null and devIP !=''">
+                and sd.show_device_ip like CONCAT('%',#{devIP},'%')
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sd.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null">
+                and sd.creator_id = #{creatorId}
+            </if>
+        </where>
+        order by sd.create_time desc
+    </select>
+
+    <select id="snmptaskByIp" resultType="com.wdkj.plugs.model.po.PhysTopologyNode">
+        SELECT
+        tt.peerId,
+        (SELECT top.topology_name topologyName from physic_topology top where top.id = t1.topo_id) topologyName
+        FROM
+        physic_topo_task t1,
+        (
+        SELECT
+        CASE WHEN ptl.peer_ip = dev.device_ip THEN ptl.dev_id ELSE ptl.peer_id END AS peerid
+        FROM
+        physic_topo_links ptl
+        INNER JOIN device dev ON ( dev.id = ptl.dev_id OR dev.id = ptl.peer_id )
+        AND dev.id = #{devId}
+        INNER JOIN physic_topo_task ptt ON ptt.task_id = dev."id"
+        INNER JOIN physic_topology_relation ptr ON ptr.children_id = ptt.topo_id
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND ptl.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ) tt
+        WHERE
+        t1.task_id = tt.peerid
+        AND t1.topo_id in
+        <foreach collection="topoIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="snmptaskByIp1" resultType="com.wdkj.plugs.model.po.PhysTopologyNode">
+        SELECT task_id peerId,
+        (SELECT top.topology_name topologyName from physic_topology top where top.id = ta.topo_id) topologyName
+        FROM physic_topo_task ta WHERE topo_id = #{topoId} and task_id in (
+        SELECT
+        CASE WHEN dev_id = #{devId} THEN peer_id ELSE dev_id END AS peerid
+        FROM physic_topo_links WHERE
+        (dev_id = #{devId} or peer_id = #{devId})
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+    </select>
+
+    <select id="devInfoById" resultType="java.lang.Integer">
+        SELECT t1.task_id
+        FROM physic_topo_task t1
+        LEFT JOIN physic_topology t2 ON t1.topo_id = t2."id"
+        LEFT JOIN device d on t1.task_id = d.id
+        WHERE d.del_flag = 0 and t2."id" = #{id}
+    </select>
+
+    <select id="snmptaskIp" resultType="map">
+        SELECT
+        ptl.dev_ip AS devIP,
+        ptl.show_dev_ip AS showDevIp,
+        ptl.dev_name AS devName,
+        ptl.peer_id AS peerId,
+        ptl.peer_ip AS peerIp,
+        ptl.show_peer_ip AS showPeerIp,
+        pt.topology_name AS childName
+        FROM snmp_dev_info sdi
+        INNER JOIN physic_topo_task ptt ON sdi."id" = ptt.task_id
+        INNER JOIN physic_topology pt ON pt."id" = ptt.topo_id
+        INNER JOIN physic_topology_relation ptr ON ptr.children_id = pt."id" AND ptr.topology_id = #{topoId}
+        INNER JOIN physic_topo_links ptl ON ptl.peer_id = sdi.id
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND ptl.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <!--<select id="snmptaskIp" resultType="map">-->
+    <!--SELECT ptl.peer_id AS peerId, ptl.peer_ip AS peerIp, pt.topology_name AS childName-->
+    <!--FROM snmp_dev_info sdi-->
+    <!--INNER JOIN physic_topo_task ptt ON sdi."id" = ptt.task_id-->
+    <!--INNER JOIN physic_topology pt ON pt."id" = ptt.topo_id-->
+    <!--INNER JOIN physic_topology_relation ptr ON ptr.children_id = pt."id" AND ptr.topology_id = #{topoId}-->
+    <!--INNER JOIN physic_topo_links ptl ON ptl.peer_id = sdi.id-->
+    <!--and ptl.dev_ip = #{devIP} AND ptl.dev_name = #{devName}-->
+    <!--<if test="orgIds != null and orgIds.size() > 0">-->
+    <!--AND ptl.org_id in-->
+    <!--<foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">-->
+    <!--#{item}-->
+    <!--</foreach>-->
+    <!--</if>-->
+    <!--GROUP BY ptl.peer_id, pt.topology_name,ptl.peer_ip-->
+    <!--</select>-->
+
+    <!--<select id="snmptaskIp1" resultType="map">-->
+    <!--SELECT t2.peerid, t2.childname FROM physic_topo_task t1,(-->
+    <!--SELECT-->
+    <!--ptr.children_id,ptr.topology_id,ptl.peer_ip,ptl.peer_id peer_id2, ptl.dev_ip,-->
+    <!--CASE-->
+    <!--WHEN-->
+    <!--ptl.peer_ip = #{devIP}  THEN-->
+    <!--ptl.dev_id ELSE ptl.peer_id-->
+    <!--END AS peerid,-->
+    <!--pt.topology_name AS childname-->
+    <!--FROM-->
+    <!--physic_topo_links ptl-->
+    <!--INNER JOIN physic_topo_task ptt ON ptl.peer_id = ptt.task_id OR ptl.dev_id = ptt.task_id-->
+    <!--INNER JOIN physic_topology_relation ptr ON ptr.children_id = ptt.topo_id-->
+    <!--INNER JOIN physic_topology pt ON ptr.topology_id = pt."id"-->
+    <!--WHERE-->
+    <!--( ptl.dev_id = #{devId} )-->
+    <!--OR (  ptl.peer_id = #{devId} )) t2 WHERE t1.task_id = t2.peer_id2 and t1.topo_id = #{topoId}-->
+    <!--</select> -->
+
+    <select id="snmptaskIp1" resultType="map">
+        SELECT ptt.task_id as peerid, pt.topology_name as childname
+        FROM physic_topo_task ptt
+        INNER JOIN physic_topology pt on ptt.topo_id = pt."id"
+        WHERE ptt.topo_id = #{topoId} and ptt.task_id in (
+        SELECT
+        CASE WHEN dev_id = #{devId} THEN peer_id ELSE dev_id END AS peerid
+        FROM physic_topo_links WHERE
+        (dev_id = #{devId} or peer_id = #{devId}) AND del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+    </select>
+
+    <select id="snmptaskIp1BatchTask" resultType="map">
+        SELECT ptt.task_id as peerid, pt.topology_name as childname
+        FROM physic_topo_task ptt
+        INNER JOIN physic_topology pt on ptt.topo_id = pt."id"
+        WHERE ptt.topo_id = #{topoId}
+    </select>
+
+    <select id="snmptaskIp1BatchLink" resultType="map">
+        SELECT peer_id as peerid, dev_id as devid
+        FROM physic_topo_links
+        WHERE del_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="snmptaskDelList" resultType="map">
+        SELECT
+        sd.id,
+        sd.device_ip as "devIp",
+        sd.show_device_ip as "showDevIp",
+        dbi.sysname as "devName",
+        CASE WHEN
+        sd.device_name IS NULL or sd.device_name = '' THEN
+        dbi.sysname
+        ELSE sd.device_name
+        END AS deviceName,
+        to_char(sd.create_time,'YYYY-MM-DD HH24:MI:SS') as "createTime"
+        FROM
+        device sd
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = sd.id
+        <where>
+            sd.del_flag = 0
+            and sd.id in (
+            select ptt.task_id from physic_topo_task ptt where ptt.topo_id = #{topoId}
+            )
+            <if test="devName != null and devName !='' ">
+                and (((sd.device_name IS NULL OR sd.device_name = '') AND dbi.sysname LIKE CONCAT('%', #{devName}, '%'))
+                or sd.device_name LIKE CONCAT('%', #{devName}, '%'))
+            </if>
+            <if test="devIP != null and devIP !=''">
+                and sd.device_ip like CONCAT('%',#{devIP},'%')
+            </if>
+        </where>
+        order by sd.create_time desc
+    </select>
+
+
+    <select id="snmptaskDelListPage" resultType="map">
+        SELECT
+        sd.id,
+        sd.device_ip as "devIp",
+        sd.show_device_ip as "showDevIp",
+        dbi.sysname as "devName",
+        CASE WHEN
+        sd.device_name IS NULL or sd.device_name = '' THEN
+        dbi.sysname
+        ELSE sd.device_name
+        END AS deviceName,
+        to_char(sd.create_time,'YYYY-MM-DD HH24:MI:SS') as "createTime"
+        FROM
+        device sd
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = sd.id
+        <where>
+            sd.del_flag = 0
+            and sd.id in (
+            select ptt.task_id from physic_topo_task ptt where ptt.topo_id = #{topoId}
+            )
+            <if test="devName != null and devName !='' ">
+                and (((sd.device_name IS NULL OR sd.device_name = '') AND dbi.sysname LIKE CONCAT('%', #{devName}, '%'))
+                or sd.device_name LIKE CONCAT('%', #{devName}, '%'))
+            </if>
+            <if test="devIP != null and devIP !=''">
+                and sd.device_ip like CONCAT('%',#{devIP},'%')
+            </if>
+        </where>
+        order by sd.create_time desc
+    </select>
+
+    <select id="snmptaskDelListPageTemp" resultType="com.wdkj.plugs.model.po.device.Device">
+        SELECT
+        d.id,
+        d.voucher_id voucherId,
+        d.ts_voucher_id tsVoucherId,
+        d.device_code deviceCode,
+        d.device_ip deviceIp,
+        d.gether_code getherCode,
+        d.org_id orgId,
+        d.device_type deviceType,
+        d.factory,
+        d.status,
+        d.device_model deviceModel,
+        d.show_device_model showDeviceModel,
+        d.model_id modelId,
+        d.group_ids groupIds,
+        d.maintain_level maintainLevel,
+        d.error_status errorStatus,
+        (SELECT string_agg(t.name,',') FROM group_info t where t.id = any (string_to_array (d.group_ids,',')) )AS
+        groupName,
+        d.device_name sysname,
+        dbi.sysname deviceName,
+        d.show_device_ip showDeviceIp,
+        d.system_up_time,
+        d.create_time,
+        d.ts_voucher_id as tsVoucherId,
+        ROW_NUMBER() OVER (PARTITION BY d.gether_code, d.device_ip ORDER BY d.create_time DESC) AS rn
+        FROM
+        device d
+        LEFT JOIN snmp_dev_base_info dbi on dbi.dev_id = d.id
+        <where>
+            d.del_flag = 0
+            and d.id in (
+            select ptt.task_id from physic_topo_task ptt where ptt.topo_id = #{query.topoId}
+            )
+            <if test="query.devIds != null and query.devIds.size() > 0">
+                and d.id not in
+                <foreach collection="query.devIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="query.ids != null and query.ids.length > 0">
+                and d.id in
+                <foreach collection="query.ids" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="query.factory != null">
+                and d.factory =#{query.factory}
+            </if>
+            <if test="query.deviceModel != null and query.deviceModel != ''">
+                and d.show_device_model =#{query.deviceModel}
+            </if>
+            <if test="query.deviceType != null">
+                and d.device_type =#{query.deviceType}
+            </if>
+            <if test="query.maintainLevel != null">
+                and d.maintain_level =#{query.maintainLevel}
+            </if>
+            <if test="query.status != null and query.status == 0">
+                and d.status = 0
+            </if>
+            <if test="query.status != null and query.status == 1">
+                and (d.status = 1 and (d.error_status!=2 or d.error_status is null))
+            </if>
+            <if test="query.status != null and query.status == 2">
+                and (d.status = 2 or d.error_status = 2)
+            </if>
+            <if test="query.getherCode != null and query.getherCode != ''">
+                and d.gether_code =#{query.getherCode}
+            </if>
+            <if test="groupIds != null and groupIds.length > 0">
+                and
+                <foreach collection="groupIds" item="groupId" index="" open="(" close=")" separator=" and ">
+                    #{groupId} = any(string_to_array(d.group_ids, ','))
+                </foreach>
+            </if>
+            <if test="query.keyWords != null and query.keyWords != ''">
+                and (
+                d.show_device_ip like CONCAT('%',#{query.keyWords},'%')
+                or d.device_code like CONCAT('%',#{query.keyWords},'%')
+                or groupName like CONCAT('%',#{query.keyWords},'%')
+                or d.device_name LIKE CONCAT('%',#{query.keyWords},'%')
+                or dbi.sysname LIKE CONCAT('%',#{query.keyWords},'%')
+                )
+            </if>
+        </where>
+        order by d.create_time desc
+    </select>
+    <select id="getPhysTopo" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+            ti.id,
+            ti.topology_name topologyName,
+            ti.remark,
+            ti.default_flag,
+            ti.update_time
+        FROM
+            physic_topology ti
+        where ti.topology_name = #{topologyName} and ti.org_id = #{orgId}  and ti.del_flag= 0
+    </select>
+
+    <select id="getPhysTopoByName" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+        ti.id,
+        ti.topology_name topologyName,
+        ti.remark,
+        ti.default_flag,
+        ti.update_time
+        FROM
+        physic_topology ti
+        where ti.topology_name = #{topologyName} and ti.del_flag= 0
+        <if test="orgId != null">
+            and ti.org_id = #{orgId}
+        </if>
+    </select>
+
+    <select id="getPhysTopoChildById" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+        pt.id,
+        pt.topology_name topologyName,
+        pt.remark,
+        pt.default_flag,
+        pt.update_time
+        FROM
+        physic_topology pt
+        LEFT JOIN
+        physic_topology_relation ptr ON pt.id = ptr.topology_id AND ptr.children_id = #{topoId} and pt.del_flag= 0
+        WHERE pt.id != #{topoId} AND ptr.topology_id IS NULL AND pt.del_flag = 0
+        AND NOT EXISTS
+        (SELECT 1 FROM physic_topology_relation WHERE topology_id = #{topoId} AND children_id = pt.id)
+        <if test="topologyName != null and topologyName !='' ">
+            and pt.topology_name like CONCAT('%',#{topologyName},'%')
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND pt.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and pt.creator_id = #{creatorId}
+        </if>
+    </select>
+
+    <select id="getPhysTopoChildByIdPage" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+        pt.id,
+        pt.topology_name topologyName,
+        pt.remark,
+        pt.default_flag,
+        pt.update_time
+        FROM
+        physic_topology pt
+        LEFT JOIN
+        physic_topology_relation ptr ON pt.id = ptr.topology_id AND ptr.children_id = #{topoId} and pt.del_flag= 0
+        WHERE pt.id != #{topoId} AND ptr.topology_id IS NULL AND pt.del_flag = 0
+        AND NOT EXISTS
+        (SELECT 1 FROM physic_topology_relation WHERE topology_id = #{topoId} AND children_id = pt.id)
+        <if test="topologyName != null and topologyName !='' ">
+            and pt.topology_name like CONCAT('%',#{topologyName},'%')
+        </if>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND pt.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId != null">
+            and pt.creator_id = #{creatorId}
+        </if>
+        <if test="topologyIds != null and topologyIds.size() > 0">
+            AND pt.id in
+            <foreach collection="topologyIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getPhyChildRel" resultType="java.util.Map">
+        SELECT
+        topology_id AS topologyId,
+        children_id AS childrenId
+        FROM physic_topology_relation
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND pt.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getPhysTopoChild" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+        pt.id,
+        pt.topology_name topologyName,
+        pt.remark,
+        pt.default_flag,
+        pt.update_time
+        FROM
+        physic_topology pt
+        LEFT JOIN
+        physic_topology_relation ptr ON pt.id = ptr.children_id and pt.del_flag= 0
+        WHERE ptr.topology_id = #{id}
+        <if test="topologyName != null ">
+            AND topology_name LIKE CONCAT ( '%',#{topologyName}, '%' )
+        </if>
+        <if test="childrenId != null ">
+            and children_id in
+            <foreach collection="childrenId" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getPhysTopoChildPage" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+        pt.id,
+        pt.topology_name topologyName,
+        pt.remark,
+        pt.default_flag,
+        pt.update_time
+        FROM
+        physic_topology pt
+        LEFT JOIN
+        physic_topology_relation ptr ON pt.id = ptr.children_id and pt.del_flag= 0
+        WHERE ptr.topology_id = #{id}
+        <if test="topologyName != null ">
+            AND topology_name LIKE CONCAT ( '%',#{topologyName}, '%' )
+        </if>
+        <if test="childrenId != null ">
+            and children_id in
+            <foreach collection="childrenId" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getPhysTopoChildByTopoId" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+        DISTINCT pt.id,
+        pt.topology_name topologyName,
+        pt.remark,
+        pt.default_flag,
+        pt.update_time
+        FROM
+        physic_topology pt
+
+        LEFT JOIN
+        physic_topology_relation ptr ON pt.id = ptr.children_id
+        WHERE (ptr.topology_id = #{id}
+        <if test="fatherId != null">
+            or pt.id = #{fatherId}
+        </if>
+        ) and pt.del_flag= 0
+    </select>
+
+    <select id="getPhysTopoNode" resultType="com.wdkj.plugs.model.vo.VNodesVo">
+        SELECT
+        d.ID AS devId,
+        d.device_name AS aliases,
+        dev.sysname as name ,
+        d.device_type AS type,
+        d.device_ip AS nodeId,
+        d.show_device_ip AS showNodeIp
+        FROM
+        device d
+        left join snmp_dev_base_info dev on d.id =dev.dev_id
+        WHERE
+        d.del_flag = 0
+        AND d.ID IN (
+        SELECT DISTINCT
+        CASE
+        WHEN
+        ptl.peer_id = ptt.task_id THEN
+        ptl.dev_id ELSE ptl.peer_id
+        END AS peer_id
+        FROM
+        physic_topo_task ptt LEFT JOIN physic_topo_links ptl ON ( ptt.task_id = ptl.dev_id OR ptt.task_id = ptl.peer_id
+        )
+        WHERE
+        ptt.topo_id in
+        <foreach collection="topoIds" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND ptl.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        )
+    </select>
+
+    <select id="getPhysTopoTask" resultType="com.wdkj.plugs.model.vo.topo.PhysTopoTask">
+        SELECT topo_id AS topoId, task_id AS taskId FROM physic_topo_task
+    </select>
+
+    <select id="getPhysTopoFatherByTopoId" resultType="com.wdkj.plugs.model.po.PhysTopology">
+        SELECT
+            pt.id,
+            pt.topology_name topologyName,
+            pt.remark,
+            pt.default_flag,
+            pt.update_time
+        FROM
+            physic_topology pt
+        WHERE pt.id = #{topologyId} and pt.del_flag= 0
+    </select>
+
+    <select id="getPhysTopoByIds" resultType="java.lang.Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        physic_topology
+        <where>
+            del_flag = 0
+            <if test="idss != null">
+                and id in
+                <foreach collection="idss" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <update id="updateTopoDefault">
+        UPDATE physic_topology
+        SET default_flag = 1
+        WHERE
+            id = #{id}
+    </update>
+    <update id="updateTopoDefaultByUserId">
+        UPDATE physic_topology
+        SET default_flag = 0
+        WHERE
+            creator_id = #{userId}
+    </update>
+
+    <update id="update" parameterType="com.wdkj.plugs.model.po.PhysTopology">
+        UPDATE "physic_topology"
+        SET "topology_name" = #{topo.topologyName},
+        "remark" = #{topo.remark},
+        "update_time" = #{topo.updateTime},
+        <if test="topo.orgId != null and topo.orgId !=''">
+            "org_id" = #{topo.orgId},
+        </if>
+        "background_image_id" = #{topo.backgroundImageId},
+        "creator_id" = #{topo.creatorId}
+        WHERE
+        "id" = #{topo.id}
+    </update>
+
+    <delete id="delAllChildren">
+        DELETE physic_topology_relation
+        WHERE
+        topology_id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        or children_id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </delete>
+
+    <update id="delTaskById">
+        UPDATE "physic_topology"
+        SET "del_flag" = 1
+        WHERE
+        "id" in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+
+    <delete id="delTaskInDashboard">
+        delete from dashboard_component
+        WHERE
+        topo_id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </delete>
+
+    <select id="findDashboardComponentByContainTopoIds" resultType="com.wdkj.plugs.model.po.DashboardComponent">
+        SELECT
+        id,
+        topo_id as topoId
+        FROM
+        dashboard_component
+        where
+        type_code='physics_topo'
+        <if test="topoIds != null and topoIds.size() > 0">
+            and
+            <foreach collection="topoIds" item="topoId" index="" open="(" separator="or" close=")">
+                #{topoId} = any(string_to_array(topo_id, ','))
+            </foreach>
+        </if>
+    </select>
+
+    <update id="batchUpdateDashboardComponentUpdateTopoIds"
+            parameterType="com.wdkj.plugs.model.po.DashboardComponentUpdateTopoId">
+        <!--@mbg.generated-->
+        <foreach collection="records" item="record" separator=";">
+            update dashboard_component
+            <set>
+                <if test="record.topoId != null">
+                    topo_id = #{record.topoId},
+                </if>
+            </set>
+            where id = #{record.id}
+        </foreach>
+    </update>
+
+    <insert id="addTopoDev" parameterType="com.wdkj.plugs.model.po.PhysTopology" useGeneratedKeys="true"
+            keyProperty="id" keyColumn="id">
+        INSERT INTO "physic_topo_task"
+        ("topo_id",
+        "task_id")
+        VALUES
+        <foreach collection="list" item="item" index="" separator=",">
+            (#{item.topoId},
+            #{item.taskId})
+        </foreach>
+
+    </insert>
+
+
+    <insert id="save" parameterType="com.wdkj.plugs.model.po.PhysTopology" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+        INSERT INTO "physic_topology"
+        ("topology_name",
+         "remark",
+         "create_time",
+         "update_time",
+         "org_id",
+         "creator_id",
+         "background_image_id")
+        VALUES
+        (#{topo.topologyName},
+         #{topo.remark},
+         #{topo.createTime},
+         #{topo.updateTime},
+         #{topo.orgId},
+         #{topo.creatorId},
+         #{topo.backgroundImageId} )
+    </insert>
+
+    <insert id="saveChildren" parameterType="com.wdkj.plugs.model.po.PhysTopology">
+        INSERT INTO "physic_topology_relation"
+        ("topology_id",
+        "children_id",
+        "org_id",
+        "create_time")
+        VALUES
+        <foreach collection="childrenId" item="item" separator=",">
+            (
+            #{topo.id},
+            #{item},
+            #{topo.orgId},
+            #{topo.createTime}
+            )
+        </foreach>
+    </insert>
+
+
+    <delete id="delChildren">
+        DELETE FROM
+        physic_topology_relation
+        <where>
+            <foreach collection="childrenId" item="item" index="" open="(" separator="or" close=")">
+                topology_id = #{topo.id} and children_id = #{item}
+            </foreach>
+        </where>
+    </delete>
+
+    <delete id="delTopoDev">
+        DELETE FROM
+        physic_topo_task
+        <where>
+            <foreach collection="list" item="item" index="" open="(" separator="or" close=")">
+                topo_id = #{item.topoId} and task_id = #{item.taskId}
+            </foreach>
+        </where>
+    </delete>
+
+
+    <select id="getDeviceCountByTopoId" resultType="java.lang.Integer">
+        SELECT
+            count( DISTINCT task.task_id )
+        FROM
+            physic_topo_task task
+            inner join device dev on task.task_id = dev.id
+        WHERE
+            topo_id = #{topoId}
+            and dev.del_flag = 0
+    </select>
+
+
+    <select id="queryPhysTopologyCoordinate" resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight
+        from path_topology_coordinate
+        <where>
+            /*type = 1*/
+            1=1
+            <if test="topoId != null ">
+                and path_topology_id = #{topoId}
+            </if>
+            <if test="nodeId != null ">
+                and node_id = #{nodeId}
+            </if>
+            <if test="pathTopoCoorType != null ">
+                and type = #{pathTopoCoorType}
+            </if>
+        </where>
+        order by id desc
+        limit 1
+    </select>
+    <select id="queryPhysTopologyCoordinateByTopoIdAndUserId"
+            resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight
+        from path_topology_coordinate
+        <where>
+            node_id = '0'
+            <if test="topoId != null ">
+                and path_topology_id = #{topoId}
+            </if>
+            <if test="pathTopoCoorType != null ">
+                and type = #{pathTopoCoorType}
+            </if>
+        </where>
+        order by id desc
+        limit 1
+    </select>
+
+    <insert id="insertPhysTopologyCoordinate" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.PathTopologyCoordinate" useGeneratedKeys="true">
+        insert into path_topology_coordinate (
+                                              zoom_x_multiple , zoom_y_multiple , user_id , create_time,path_topology_id,coordinate_x,coordinate_y,coordinate_width,coordinate_height
+                                             ,node_id, node_x, node_y,type) values (
+                                                                                  #{pathTopologyCoordinate.zoomXMultiple} , #{pathTopologyCoordinate.zoomYMultiple} , #{pathTopologyCoordinate.userId} ,
+                                                                                  CURRENT_TIMESTAMP,#{pathTopologyCoordinate.pathTopologyId}, #{pathTopologyCoordinate.coordinateX}, #{pathTopologyCoordinate.coordinateY},
+                                                                                  #{pathTopologyCoordinate.coordinateWidth},#{pathTopologyCoordinate.coordinateHeight},
+                                                                                  #{pathTopologyCoordinate.nodeId},#{pathTopologyCoordinate.nodeX},#{pathTopologyCoordinate.nodeY},#{pathTopologyCoordinate.pathTopoCoorType}
+                                                                              )
+
+    </insert>
+
+    <insert id="batchInsertPhysTopologyCoordinate" keyColumn="id" keyProperty="id"
+            parameterType="com.wdkj.plugs.model.po.PathTopologyCoordinate" useGeneratedKeys="true">
+        insert into path_topology_coordinate (
+        zoom_x_multiple , zoom_y_multiple , user_id ,
+        create_time,path_topology_id,coordinate_x,coordinate_y,coordinate_width,coordinate_height
+        ,node_id, node_x, node_y,type ) values
+
+        <foreach item="pathTopologyCoordinate" index="index" collection="lists" separator=",">
+            (
+            #{pathTopologyCoordinate.zoomXMultiple} , #{pathTopologyCoordinate.zoomYMultiple} ,
+            #{pathTopologyCoordinate.userId} ,
+            CURRENT_TIMESTAMP,#{pathTopologyCoordinate.pathTopologyId}, #{pathTopologyCoordinate.coordinateX},
+            #{pathTopologyCoordinate.coordinateY},
+            #{pathTopologyCoordinate.coordinateWidth},#{pathTopologyCoordinate.coordinateHeight},
+            #{pathTopologyCoordinate.nodeId},#{pathTopologyCoordinate.nodeX},#{pathTopologyCoordinate.nodeY},#{pathTopologyCoordinate.pathTopoCoorType}
+            )
+        </foreach>
+
+
+    </insert>
+
+    <update id="updatePhysTopologyCoordinateById" parameterType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        <!--@mbg.generated-->
+        <foreach collection="pathTopologyCoordinates" item="pathTopologyCoordinate" separator=";">
+            update path_topology_coordinate
+            <set>
+                <if test="pathTopologyCoordinate.zoomXMultiple != null ">
+                    zoom_x_multiple = #{pathTopologyCoordinate.zoomXMultiple} ,
+                </if>
+                <if test="pathTopologyCoordinate.zoomYMultiple != null ">
+                    zoom_y_multiple = #{pathTopologyCoordinate.zoomYMultiple} ,
+                </if>
+                <if test="pathTopologyCoordinate.pathTopologyId != null ">
+                    path_topology_id = #{pathTopologyCoordinate.pathTopologyId},
+                </if>
+                <if test="pathTopologyCoordinate.coordinateX != null ">
+                    coordinate_x = #{pathTopologyCoordinate.coordinateX},
+                </if>
+                <if test="pathTopologyCoordinate.coordinateY != null ">
+                    coordinate_y = #{pathTopologyCoordinate.coordinateY},
+                </if>
+                <if test="pathTopologyCoordinate.coordinateWidth != null ">
+                    coordinate_width = #{pathTopologyCoordinate.coordinateWidth},
+                </if>
+                <if test="pathTopologyCoordinate.coordinateHeight != null ">
+                    coordinate_height = #{pathTopologyCoordinate.coordinateHeight},
+                </if>
+                <if test="pathTopologyCoordinate.nodeId != null ">
+                    node_id = #{pathTopologyCoordinate.nodeId},
+                </if>
+                <if test="pathTopologyCoordinate.nodeX != null ">
+                    node_x = #{pathTopologyCoordinate.nodeX},
+                </if>
+                <if test="pathTopologyCoordinate.nodeY != null ">
+                    node_y = #{pathTopologyCoordinate.nodeY},
+                </if>
+            </set>
+            where path_topology_id = #{pathTopologyCoordinate.pathTopologyId}
+            <if test="pathTopologyCoordinate.pathTopoCoorType != null ">
+                and type = #{pathTopologyCoordinate.pathTopoCoorType}
+            </if>
+            <if test="pathTopologyCoordinate.nodeId != null ">
+                and node_id = #{pathTopologyCoordinate.nodeId}
+            </if>
+        </foreach>
+    </update>
+
+    <select id="queryPhysTopologyCoordinateByTopoIdAndUserIdAndNodeId"
+            resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight
+        from path_topology_coordinate
+        <where>
+            1 = 1
+            <if test="nodeId != null ">
+                and node_id = #{nodeId}
+            </if>
+            <if test="topoId != null ">
+                and path_topology_id = #{topoId}
+            </if>
+            <if test="pathTopoCoorType != null ">
+                and type= #{pathTopoCoorType}
+            </if>
+        </where>
+        order by id desc
+        limit 1
+    </select>
+    <select id="queryPhysTopologyCoordinateList" resultType="com.wdkj.plugs.model.po.PathTopologyCoordinate">
+        select
+        id,
+        zoom_x_multiple zoomXMultiple,
+        zoom_y_multiple zoomYMultiple,
+        user_id userId,
+        path_topology_id pathTopologyId,
+        node_id nodeId,
+        coordinate_x coordinateX,
+        coordinate_y coordinateY,
+        node_x nodeX,
+        node_y nodeY,
+        coordinate_width coordinateWidth,
+        coordinate_height coordinateHeight
+        from path_topology_coordinate
+        <where>
+            1=1
+            <if test="userId != null ">
+                and user_id = #{userId}
+            </if>
+            <if test="pathTopoCoorType != null ">
+                and type = #{pathTopoCoorType}
+            </if>
+            <if test="topoIds != null and topoIds.size() > 0">
+                AND path_topology_id in
+                <foreach collection="topoIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <delete id="deletePhysicsTopoCoordinateByTopoIdAndUserIdAndNodeId">
+        DELETE path_topology_coordinate
+        where
+            path_topology_id = #{topoId}
+            and node_id = #{nodeId}
+            and type = #{pathTopoCoorType}
+    </delete>
+
+    <select id="queryGetherCodeByGetherId" resultType="java.lang.String">
+        select code from sys_gether where id = #{getherId}
+    </select>
+
+    <select id="findAllGether" resultType="com.wdkj.plugs.model.po.SysGether">
+        select id,code,name from sys_gether
+    </select>
+
+    <select id="findAllDeviceType" resultType="com.wdkj.plugs.model.po.device.DeviceType">
+        select
+            id,
+            "name",
+            remarks,
+            builtin,
+            show_code as showCode,
+            fn_key as "fnKey"
+        from device_type order BY id asc
+    </select>
+
+    <select id="findAllDeviceFactory" resultType="com.wdkj.plugs.model.po.device.DeviceFactory">
+        select
+            id,
+            oid,
+            "name",
+            builtin,
+            show_code as showCode,
+            fn_key as "fnKey"
+        from device_factory order BY id asc
+    </select>
+</mapper>

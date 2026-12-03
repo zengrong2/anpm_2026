@@ -1,0 +1,1583 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.spechealthy.dao.mysql.ISpecialIndexDao">
+
+    <!--运营商snmp专线-->
+    <select id="getOptSpecialList" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialOperator">
+        SELECT
+        sd.id,
+        sd.operator,
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        AND extra_flag = 0
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        special_data sd force index(org_id)
+        inner join ${tableName} t force index(pre_ip,cur_ip,create_ts) on
+        (( INET_ATON(sd.special_Z_ip) = t.cur_ip and INET_ATON(sd.special_A_ip) = t.pre_ip )
+        or ( INET_ATON(sd.special_A_ip) = t.cur_ip and INET_ATON(sd.special_Z_ip) = t.pre_ip ))
+        and t.data_source=1
+        and t.create_ts>=#{startTimeStamp}
+        and t.create_ts&lt;=#{endTimeStamp}
+        <where>
+            <if test="orgId!=null">
+                and sd.org_id = #{orgId}
+            </if>
+            <if test="orgIds!=null">
+                and sd.org_id in (${orgIds})
+            </if>
+            <if test="operator!=null">
+                and sd.operator = #{operator}
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+        <choose>
+            <when test="state!=null">
+                <if test="state == 1">
+                    HAVING brokenState is null
+                    and degrState is null
+                    and loseState is null
+                </if>
+                <if test="state == 2">
+                    HAVING brokenState = 0
+                </if>
+                <if test="state == 3">
+                    HAVING (degrState = 0 or loseState = 0)
+                </if>
+                <if test="state == 4">
+                    HAVING
+                    (brokenState = 1 and degrState is null and loseState is null)
+                    or (degrState = 1 and brokenState is null and loseState is null)
+                    or (loseState = 1 and brokenState is null and degrState is null)
+                    or (brokenState = 1 and degrState =1 and loseState is null)
+                    or (degrState = 1 and brokenState =1 and loseState is null)
+                    or (loseState = 1 and brokenState =1 and degrState is null)
+                    or (brokenState = 1 and degrState is null and loseState =1)
+                    or (degrState = 1 and brokenState is null and loseState =1)
+                    or (loseState = 1 and brokenState is null and degrState =1)
+                    or (brokenState = 1 and degrState = 1 and loseState = 1)
+                </if>
+            </when>
+        </choose>
+    </select>
+    <!--运营商探针专线-->
+    <select id="getOptProbeSpecial" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialOperator">
+        select
+        t.*
+        from (
+        SELECT
+        sd.id,
+        sd.operator,
+        (select GROUP_CONCAT(sys_link_id) from sys_dial_config WHERE parent_Id=sdc.id) linkIds,
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.special_Z_ip
+        AND extra_flag = 0
+        and l.start_ts &lt; #{endTimeStamp})
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        special_data sd
+        LEFT JOIN sys_dial_config sdc ON sd.display_id = sdc.task_num
+        <where>
+            <if test="specialIds!=null and specialIds!=''">
+                and sd.id not in (${specialIds})
+            </if>
+            <if test="orgId!=null">
+                and sd.org_id = #{orgId}
+            </if>
+            <if test="orgIds!=null">
+                and sd.org_id in (${orgIds})
+            </if>
+            <if test="operator!=null">
+                and sd.operator = #{operator}
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+        <choose>
+            <when test="state!=null">
+                <if test="state == 1">
+                    HAVING linkIds is not null
+                    and brokenState is null
+                    and degrState is null
+                    and loseState is null
+                </if>
+                <if test="state == 2">
+                    HAVING linkIds is not null and brokenState = 0
+                </if>
+                <if test="state == 3">
+                    HAVING linkIds is not null and (degrState = 0 or loseState = 0)
+                </if>
+                <if test="state == 4">
+                    HAVING linkIds is not null and (
+                    (brokenState = 1 and degrState is null and loseState is null)
+                    or (degrState = 1 and brokenState is null and loseState is null)
+                    or (loseState = 1 and brokenState is null and degrState is null)
+                    or (brokenState = 1 and degrState =1 and loseState is null)
+                    or (degrState = 1 and brokenState =1 and loseState is null)
+                    or (loseState = 1 and brokenState =1 and degrState is null)
+                    or (brokenState = 1 and degrState is null and loseState =1)
+                    or (degrState = 1 and brokenState is null and loseState =1)
+                    or (loseState = 1 and brokenState is null and degrState =1)
+                    or (brokenState = 1 and degrState = 1 and loseState = 1) )
+                </if>
+            </when>
+            <otherwise>
+                HAVING linkIds is not null
+            </otherwise>
+        </choose>
+        ) t inner join sys_link sl on FIND_IN_SET(sl.id,t.linkIds)
+        WHERE sl.create_ts &lt; #{endTimeStamp}
+        and sl.last_report_ts > #{endTimeStamp}
+        GROUP BY t.id
+    </select>
+
+    <!--  查询专线snmp的故障  -->
+    <select id="getSpecialSnmpFaultTime" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT
+            special_data_id "specialDataId",
+            sum(broken_time ) "brokenTime",
+            sum(degradation_time ) "degradationTime",
+            sum(lr_degradation_time ) "lrDegradationTime",
+            sum(total_degradation_time ) "totalDegradationTime",
+            sum(broken_count ) "brokenCount",
+            sum(degradation_count ) "degradationCount",
+            sum(lose_de_count ) "loseDeCount",
+            sum(lose_de_count)+sum(degradation_count) "sumDegrCount",
+            sum(cut_time ) "cutTime",
+            sum(power_down_time ) "powerDownTime",
+            sum(busy_time ) "busyTime",
+            t.runTime
+        FROM
+            special_line_event_hour sh
+            left join (SELECT
+                           link_id,
+                           sum( run_time ) runTime
+                       FROM
+                           stat_link_hour_run_time sl
+                       WHERE
+                         DATE_FORMAT(str_to_date(CONCAT(sl."day",sl."hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+                         AND DATE_FORMAT(str_to_date(CONCAT(sl."day",sl."hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+                       GROUP BY
+                           sl.link_id)t
+                      on sh.link_id = t.link_id
+        WHERE
+            sh.special_data_id > 0
+          AND sh.data_source = 1
+          AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+          AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY sh.special_data_id
+    </select>
+
+    <!--  查询专线探针的故障  -->
+    <select id="getSpecialProbeFaultTime" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT
+            special_data_id "specialDataId",
+            sum(broken_time ) "brokenTime",
+            sum(degradation_time ) "degradationTime",
+            sum(lr_degradation_time ) "lrDegradationTime",
+            sum(total_degradation_time ) "totalDegradationTime",
+            sum(broken_count ) "brokenCount",
+            sum(degradation_count ) "degradationCount",
+            sum(lose_de_count ) "loseDeCount",
+            sum(lose_de_count)+sum(degradation_count) "sumDegrCount",
+            sum(cut_time ) "cutTime",
+            sum(power_down_time ) "powerDownTime",
+            sum(busy_time ) "busyTime",
+            t.runTime
+        FROM
+            special_line_event_hour sh
+            left join (SELECT
+                        link_id,
+                        sum( run_time ) runTime
+                       FROM
+                          stat_link_hour_run_time sl
+                       WHERE
+                         DATE_FORMAT(str_to_date(CONCAT(sl."day",sl."hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+                         AND DATE_FORMAT(str_to_date(CONCAT(sl."day",sl."hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+                       GROUP BY
+                          sl.link_id)t
+                    on sh.link_id=t.link_id
+        WHERE
+            sh.special_data_id > 0
+            AND sh.data_source != 1
+            AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+            AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY sh.special_data_id
+    </select>
+
+    <!--查询snmp专线列表正向查找-->
+    <select id="getSpecialJustSnmpList" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialIndex">
+        SELECT
+        sd.id,
+        sd."name",
+        sd.org_id "orgId",
+        sd.special_num "specialNum",
+        sd.special_A_ip "specialAIp",
+        sd.special_Z_ip "specialZIp",
+        sd.operator,
+        1 "dataSource",
+        sd.special_Z_ip_name "specialZIpName",
+        case when (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_A_ip AND dest_ip = sd.special_Z_ip limit 1) is not null
+        then (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_A_ip AND dest_ip = sd.special_Z_ip limit 1)
+        else (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_Z_ip AND dest_ip = sd.special_A_ip limit 1
+        ) end displayId,
+        sc."name" orgName,
+        GROUP_CONCAT(DISTINCT t.link_id) linkIds,
+        min(t.min_delay) minDelay,
+        max(t.max_delay) maxDelay,
+        round(avg(t.delay),2) avgDelay,
+        TRUNCATE( min( t.min_lose_rate_substract/100 ), 2 ) minLoseRate,
+        TRUNCATE( max( t.max_lose_rate_substract/100 ), 2 ) maxLoseRate,
+        TRUNCATE( avg(t.lose_rate_substract/100), 2 ) avgLoseRate,
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        AND extra_flag = 0
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        special_data sd
+        inner JOIN ${tableName} t on
+        INET_ATON(sd.special_Z_ip) = t.cur_ip
+        and INET_ATON(sd.special_A_ip) = t.pre_ip
+        and t.data_source=1
+        and t.create_ts>=#{startTimeStamp}
+        and t.create_ts&lt;=#{endTimeStamp}
+        LEFT JOIN sys_org sc ON sd.org_id = sc.id
+        <where>
+            <if test="orgId!=null">
+                and sd.org_id = #{orgId}
+            </if>
+            <if test="orgIds!=null">
+                and sd.org_id in (${orgIds})
+            </if>
+            <if test="operator!=null">
+                and sd.operator = #{operator}
+            </if>
+            <if test="keywords != null">
+                and (sd.special_num like #{keywords}
+                or sd."name" like #{keywords}
+                or sd.special_A_ip like #{keywords}
+                or sd.special_Z_ip like #{keywords}
+                or sd.special_Z_ip_name like #{keywords} )
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+        <choose>
+            <when test="state!=null">
+                <if test="state == 1">
+                    HAVING brokenState is null
+                    and degrState is null
+                    and loseState is null
+                </if>
+                <if test="state == 2">
+                    HAVING brokenState = 0
+                </if>
+                <if test="state == 3">
+                    HAVING (degrState = 0 or loseState = 0)
+                </if>
+                <if test="state == 4">
+                    HAVING
+                    (brokenState = 1 and degrState is null and loseState is null)
+                    or (degrState = 1 and brokenState is null and loseState is null)
+                    or (loseState = 1 and brokenState is null and degrState is null)
+                    or (brokenState = 1 and degrState =1 and loseState is null)
+                    or (degrState = 1 and brokenState =1 and loseState is null)
+                    or (loseState = 1 and brokenState =1 and degrState is null)
+                    or (brokenState = 1 and degrState is null and loseState =1)
+                    or (degrState = 1 and brokenState is null and loseState =1)
+                    or (loseState = 1 and brokenState is null and degrState =1)
+                    or (brokenState = 1 and degrState = 1 and loseState = 1)
+                </if>
+            </when>
+        </choose>
+    </select>
+
+    <!--查询snmp专线列表反向查找-->
+    <select id="getSpecialReverseSnmpList" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialIndex">
+        SELECT
+        sd.id,
+        sd."name",
+        sd.org_id "orgId",
+        sd.special_num "specialNum",
+        sd.special_A_ip "specialAIp",
+        sd.special_Z_ip "specialZIp",
+        sd.operator,
+        1 "dataSource",
+        sd.special_Z_ip_name "specialZIpName",
+        case when (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_A_ip AND dest_ip = sd.special_Z_ip limit 1) is not null
+        then (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_A_ip AND dest_ip = sd.special_Z_ip limit 1)
+        else (
+        SELECT dev_ip FROM snmp_repeat WHERE
+        src_ip = sd.special_Z_ip AND dest_ip = sd.special_A_ip limit 1
+        ) end displayId,
+        sc."name" orgName,
+        GROUP_CONCAT(DISTINCT t.link_id) linkIds,
+        min(t.min_delay) minDelay,
+        max(t.max_delay) maxDelay,
+        round(avg(t.delay),2) avgDelay,
+        TRUNCATE( min( t.min_lose_rate_substract/100 ), 2 ) minLoseRate,
+        TRUNCATE( max( t.max_lose_rate_substract/100 ), 2 ) maxLoseRate,
+        TRUNCATE( avg(t.lose_rate_substract/100), 2 ) avgLoseRate,
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        AND extra_flag = 0
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=1
+        WHERE ip = sd.special_Z_ip
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        special_data sd
+        inner JOIN ${tableName} t
+        on INET_ATON(sd.special_A_ip) = t.cur_ip
+        and INET_ATON(sd.special_Z_ip) = t.pre_ip
+        and t.data_source=1
+        and t.create_ts>=#{startTimeStamp}
+        and t.create_ts&lt;=#{endTimeStamp}
+        LEFT JOIN sys_org sc ON sd.org_id = sc.id
+        <where>
+            <if test="specialIds!=null and specialIds!=''">
+                and sd.id not in (${specialIds})
+            </if>
+            <if test="orgId!=null">
+                and sd.org_id = #{orgId}
+            </if>
+            <if test="orgIds!=null">
+                and sd.org_id in (${orgIds})
+            </if>
+            <if test="operator!=null">
+                and sd.operator = #{operator}
+            </if>
+            <if test="keywords != null">
+                and (sd.special_num like #{keywords}
+                or sd."name" like #{keywords}
+                or sd.special_A_ip like #{keywords}
+                or sd.special_Z_ip like #{keywords}
+                or sd.special_Z_ip_name like #{keywords} )
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+        <choose>
+            <when test="state!=null">
+                <if test="state == 1">
+                    HAVING brokenState is null
+                    and degrState is null
+                    and loseState is null
+                </if>
+                <if test="state == 2">
+                    HAVING brokenState = 0
+                </if>
+                <if test="state == 3">
+                    HAVING (degrState = 0 or loseState = 0)
+                </if>
+                <if test="state == 4">
+                    HAVING
+                    (brokenState = 1 and degrState is null and loseState is null)
+                    or (degrState = 1 and brokenState is null and loseState is null)
+                    or (loseState = 1 and brokenState is null and degrState is null)
+                    or (brokenState = 1 and degrState =1 and loseState is null)
+                    or (degrState = 1 and brokenState =1 and loseState is null)
+                    or (loseState = 1 and brokenState =1 and degrState is null)
+                    or (brokenState = 1 and degrState is null and loseState =1)
+                    or (degrState = 1 and brokenState is null and loseState =1)
+                    or (loseState = 1 and brokenState is null and degrState =1)
+                    or (brokenState = 1 and degrState = 1 and loseState = 1)
+                </if>
+            </when>
+        </choose>
+    </select>
+    <!--查询探针专线列表-->
+    <select id="getSpecialProbeList" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialIndex">
+        SELECT
+        sd.*,
+        0 "dataSource",
+        min(d.min_delay) "minDelay",
+        max(d.max_delay) "maxDelay",
+        round(avg(d.delay),2) "avgDelay",
+        TRUNCATE( min( d.min_lose_rate_substract/100 ), 2 ) "minLoseRate",
+        TRUNCATE( max( d.max_lose_rate_substract/100 ), 2 ) "maxLoseRate",
+        TRUNCATE( avg(d.lose_rate_substract/100), 2 ) "avgLoseRate",
+        (SELECT "status" FROM log_broken_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.specialZIp and FIND_IN_SET(l.link_id,sd.linkIds)
+        AND extra_flag = 0
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) brokenState,
+        (SELECT "status" FROM log_degradation_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.specialZIp and FIND_IN_SET(l.link_id,sd.linkIds)
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) degrState,
+        (SELECT "status" FROM log_lose_de_event l inner join sys_link s on l.link_id = s.id and s.data_source=0
+        WHERE ip = sd.specialZIp and FIND_IN_SET(l.link_id,sd.linkIds)
+        and l.start_ts &lt; #{endTimeStamp}
+        and l.last_active_ts> #{startTimeStamp}
+        ORDER BY l.id DESC LIMIT 1) loseState
+        FROM
+        (SELECT
+        sd.id,
+        sd."name",
+        sd.org_id orgId,
+        sd.special_num specialNum,
+        sd.special_A_ip specialAIp,
+        sd.special_Z_ip specialZIp,
+        sd.operator,
+        sd.special_Z_ip_name specialZIpName,
+        sd.display_id displayId,
+        sc."name" orgName,
+        (select GROUP_CONCAT(sys_link_id) from sys_dial_config WHERE parent_Id=sdc.id) linkIds
+        FROM
+        special_data sd
+        LEFT JOIN sys_dial_config sdc ON sd.display_id = sdc.task_num
+        LEFT JOIN sys_org sc ON sd.org_id = sc.id
+        <where>
+            <if test="specialIds!=null and specialIds!=''">
+                and sd.id not in (${specialIds})
+            </if>
+            <if test="orgId != null">
+                and sd.org_id = #{orgId}
+            </if>
+            <if test="orgIds!=null">
+                and sd.org_id in (${orgIds})
+            </if>
+            <if test="operator != null">
+                and sd.operator = #{operator}
+            </if>
+            <if test="keywords != null">
+                and (sd.special_num like #{keywords}
+                or sd."name" like #{keywords}
+                or sd.special_A_ip like #{keywords}
+                or sd.special_Z_ip like #{keywords}
+                or sd.special_Z_ip_name like #{keywords} )
+            </if>
+        </where>
+        GROUP BY
+        special_A_ip,special_Z_ip
+
+        ) sd
+        left join ${tableName} as d
+        on INET_ATON(sd.specialZIp) = d.cur_ip
+        and FIND_IN_SET(d.link_id,sd.linkIds)
+        and d.delay != -1
+        and d.create_ts>=#{startTimeStamp}
+        and d.create_ts&lt;=#{endTimeStamp}
+        and d.data_source!=1
+        GROUP BY sd.specialAIp,sd.specialZIp
+        <if test="state!=null">
+            <if test="state == 1">
+                HAVING brokenState is null
+                and degrState is null
+                and loseState is null
+            </if>
+            <if test="state == 2">
+                HAVING brokenState = 0
+            </if>
+            <if test="state == 3">
+                HAVING (degrState = 0 or loseState = 0)
+            </if>
+            <if test="state == 4">
+                HAVING
+                (brokenState = 1 and degrState is null and loseState is null)
+                or (degrState = 1 and brokenState is null and loseState is null)
+                or (loseState = 1 and brokenState is null and degrState is null)
+                or (brokenState = 1 and degrState =1 and loseState is null)
+                or (degrState = 1 and brokenState =1 and loseState is null)
+                or (loseState = 1 and brokenState =1 and degrState is null)
+                or (brokenState = 1 and degrState is null and loseState =1)
+                or (degrState = 1 and brokenState is null and loseState =1)
+                or (loseState = 1 and brokenState is null and degrState =1)
+                or (brokenState = 1 and degrState = 1 and loseState = 1)
+            </if>
+        </if>
+    </select>
+
+
+    <!-- ********************************* -->
+    <!--专线运营商snmp-->
+    <select id="getSpecialOptNewDev" parameterType="com.wdkj.plugs.model.bo.SpecialIndexQuery"
+            resultType="com.wdkj.plugs.model.vo.VSpecialExOperator">
+        SELECT
+        sd.id as "specialId",
+        sd.operator
+        FROM
+        special_data sd
+        WHERE
+        sd.delete_flag = 0
+        and ( sd.dial_config_id is not null or sd.snmp_repeat_id is not null)
+        <if test="orgId!=null">
+            and sd.org_id = #{orgId}
+        </if>
+        <if test="orgIds!=null">
+            and sd.org_id in (${orgIds})
+        </if>
+        <if test="operator!=null">
+            and sd.operator = #{operator}
+        </if>
+        <if test="stateStr!=null and stateStr!=''">
+            and sd.state = any(string_to_array(#{stateStr}, ',')))
+        </if>
+        GROUP BY
+        sd.id
+    </select>
+
+
+    <resultMap id="specialListResultSortInfo" type="com.wdkj.plugs.model.vo.VSpecialIndexSortInfo">
+        <result column="special_id" property="id" javaType="Integer"/>
+        <result column="link_ids" property="linkIds" javaType="String"/>
+        <result column="name" property="name" javaType="String"/>
+        <result column="special_num" property="specialNum" javaType="String"/>
+        <result column="special_A_ip" property="specialAIp" javaType="String"/>
+        <result column="special_Z_ip" property="specialZIp" javaType="String"/>
+        <result column="special_ip" property="specialIp" javaType="String"/>
+        <result column="dev_A_ip" property="devAIp" javaType="String"/>
+        <result column="dev_Z_ip" property="devZIp" javaType="String"/>
+        <result column="devIp" property="devIp" javaType="String"/>
+        <result column="upstream_bandwidth" property="upstreamBandwidth" javaType="String"/>
+        <result column="downstream_bandwidth" property="downstreamBandwidth" javaType="String"/>
+        <result column="operator" property="operator" javaType="Integer"/>
+        <result column="special_Z_ip_name" property="specialZIpName" javaType="String"/>
+        <result column="display_id" property="displayId" javaType="String"/>
+        <result column="snmp_repeat_id" property="snmpRepeatId" javaType="Integer"/>
+        <result column="dataSource" property="dataSource" javaType="Integer"/>
+        <result column="org_name" property="orgName" javaType="String"/>
+        <result column="org_id" property="orgId" javaType="Integer"/>
+        <result column="minDelay" property="minDelay" javaType="Double"/>
+        <result column="maxDelay" property="maxDelay" javaType="Double"/>
+        <result column="avgDelay" property="avgDelay" javaType="Double"/>
+        <result column="minLoseRate" property="minLoseRate" javaType="Double"/>
+        <result column="maxLoseRate" property="maxLoseRate" javaType="Double"/>
+        <result column="avgLoseRate" property="avgLoseRate" javaType="Double"/>
+        <result column="goodRate" property="goodRate" javaType="Double"/>
+        <result column="useRate" property="useRate" javaType="Double"/>
+        <result column="a_long_lat_value" jdbcType="VARCHAR" property="aLongLatValue"/>
+        <result column="z_long_lat_value" jdbcType="VARCHAR" property="zLongLatValue"/>
+
+        <result column="show_special_a_ip" jdbcType="VARCHAR" property="showSpecialAIp"/>
+        <result column="show_special_z_ip" jdbcType="VARCHAR" property="showSpecialZIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="show_dev_a_ip" jdbcType="VARCHAR" property="showDevAIp"/>
+        <result column="show_dev_z_ip" jdbcType="VARCHAR" property="showDevZIp"/>
+
+        <association property="specialFault" javaType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+            <result column="brokenTime" property="brokenTime" javaType="Long"/>
+            <result column="degradationTime" property="degradationTime" javaType="Long"/>
+            <result column="lrDegradationTime" property="lrDegradationTime" javaType="Long"/>
+            <result column="totalDegradationTime" property="totalDegradationTime" javaType="Long"/>
+            <result column="brokenCount" property="brokenCount" javaType="Integer"/>
+            <result column="degradationCount" property="degradationCount" javaType="Integer"/>
+            <result column="loseDeCount" property="loseDeCount" javaType="Integer"/>
+            <result column="sumDegrCount" property="sumDegrCount" javaType="Integer"/>
+            <result column="cutTime" property="cutTime" javaType="Long"/>
+            <result column="powerDownTime" property="powerDownTime" javaType="Long"/>
+            <result column="busyTime" property="busyTime" javaType="Long"/>
+            <result column="runTime" property="runTime" javaType="Long"/>
+            <result column="brokenAvgTime" property="brokenAvgTime" javaType="Double"/>
+            <result column="degradationAvgTime" property="degradationAvgTime" javaType="Double"/>
+        </association>
+    </resultMap>
+
+    <resultMap id="specialListResult" type="com.wdkj.plugs.model.vo.VSpecialIndex">
+        <result column="special_id" property="id" javaType="Integer"/>
+        <result column="link_ids" property="linkIds" javaType="String"/>
+        <result column="name" property="name" javaType="String"/>
+        <result column="special_num" property="specialNum" javaType="String"/>
+        <result column="special_A_ip" property="specialAIp" javaType="String"/>
+        <result column="special_Z_ip" property="specialZIp" javaType="String"/>
+        <result column="special_ip" property="specialIp" javaType="String"/>
+        <result column="dev_A_ip" property="devAIp" javaType="String"/>
+        <result column="dev_Z_ip" property="devZIp" javaType="String"/>
+        <result column="devIp" property="devIp" javaType="String"/>
+        <result column="upstream_bandwidth" property="upstreamBandwidth" javaType="String"/>
+        <result column="downstream_bandwidth" property="downstreamBandwidth" javaType="String"/>
+        <result column="operator" property="operator" javaType="Integer"/>
+        <result column="special_Z_ip_name" property="specialZIpName" javaType="String"/>
+        <result column="display_id" property="displayId" javaType="String"/>
+        <result column="snmp_repeat_id" property="snmpRepeatId" javaType="Integer"/>
+        <result column="dataSource" property="dataSource" javaType="Integer"/>
+        <result column="org_name" property="orgName" javaType="String"/>
+        <result column="org_id" property="orgId" javaType="Integer"/>
+        <result column="minDelay" property="minDelay" javaType="Double"/>
+        <result column="maxDelay" property="maxDelay" javaType="Double"/>
+        <result column="avgDelay" property="avgDelay" javaType="Double"/>
+        <result column="minLoseRate" property="minLoseRate" javaType="Double"/>
+        <result column="maxLoseRate" property="maxLoseRate" javaType="Double"/>
+        <result column="avgLoseRate" property="avgLoseRate" javaType="Double"/>
+        <result column="goodRate" property="goodRate" javaType="Double"/>
+        <result column="useRate" property="useRate" javaType="Double"/>
+        <result column="a_long_lat_value" jdbcType="VARCHAR" property="aLongLatValue"/>
+        <result column="z_long_lat_value" jdbcType="VARCHAR" property="zLongLatValue"/>
+
+        <result column="show_special_a_ip" jdbcType="VARCHAR" property="showSpecialAIp"/>
+        <result column="show_special_z_ip" jdbcType="VARCHAR" property="showSpecialZIp"/>
+        <result column="show_special_ip" jdbcType="VARCHAR" property="showSpecialIp"/>
+        <result column="show_dev_a_ip" jdbcType="VARCHAR" property="showDevAIp"/>
+        <result column="show_dev_z_ip" jdbcType="VARCHAR" property="showDevZIp"/>
+
+        <association property="specialFault" javaType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+            <result column="brokenTime" property="brokenTime" javaType="Long"/>
+            <result column="degradationTime" property="degradationTime" javaType="Long"/>
+            <result column="lrDegradationTime" property="lrDegradationTime" javaType="Long"/>
+            <result column="totalDegradationTime" property="totalDegradationTime" javaType="Long"/>
+            <result column="brokenCount" property="brokenCount" javaType="Integer"/>
+            <result column="degradationCount" property="degradationCount" javaType="Integer"/>
+            <result column="loseDeCount" property="loseDeCount" javaType="Integer"/>
+            <result column="sumDegrCount" property="sumDegrCount" javaType="Integer"/>
+            <result column="cutTime" property="cutTime" javaType="Long"/>
+            <result column="powerDownTime" property="powerDownTime" javaType="Long"/>
+            <result column="busyTime" property="busyTime" javaType="Long"/>
+            <result column="runTime" property="runTime" javaType="Long"/>
+            <result column="brokenAvgTime" property="brokenAvgTime" javaType="Double"/>
+            <result column="degradationAvgTime" property="degradationAvgTime" javaType="Double"/>
+        </association>
+    </resultMap>
+
+    <!-- ********************************* -->
+    <!--  查询专线snmp的小时故障  -->
+    <select id="getSpecialSnmpHourTime" parameterType="map" resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT
+        <choose>
+            <when test="level == 0">
+                to_char(sh."day",'YYYY-MM-DD') "dataTime",
+            </when>
+            <otherwise>
+                CONCAT(to_char(sh."day",'YYYY-MM-DD'),' ',if(sh."hour"&lt;10,CONCAT('0',sh."hour"),sh."hour"),':00:00')
+                "dataTime",
+            </otherwise>
+        </choose>
+        sum(broken_time ) "brokenTime",
+        sum(degradation_time ) "degradationTime",
+        sum(lr_degradation_time ) "lrDegradationTime",
+        sum(total_degradation_time ) "totalDegradationTime",
+        sum(cut_time ) "cutTime",
+        sum(power_down_time ) "powerDownTime",
+        sum(busy_time ) "busyTime",
+        t.runTime "runTime"
+        FROM
+        special_line_event_hour sh
+        left join (
+        SELECT
+        CONCAT("day","hour") dataTime,
+        sum(run_time) runTime
+        FROM
+        stat_link_hour_run_time
+        WHERE
+        link_id in (${linkIds})
+        AND DATE_FORMAT(str_to_date(CONCAT("day","hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT("day","hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY
+        dataTime)t
+        on CONCAT(sh."day",sh."hour")=t.dataTime
+        WHERE
+        sh.special_data_id = #{specialId}
+        AND sh.data_source = 1
+        AND sh.link_id in (${linkIds})
+        AND
+        DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY dataTime
+        ORDER BY dataTime
+    </select>
+
+    <!--  查询专线探针小时的故障  -->
+    <select id="getSpecialProbeHourTime" parameterType="map" resultType="com.wdkj.plugs.model.vo.VSpecialFaultTime">
+        SELECT
+        <choose>
+            <when test="level == 0">
+                to_char (sh."day",'YYYY-MM-DD') "dataTime",
+            </when>
+            <otherwise>
+                CONCAT(to_char(sh."day",'YYYY-MM-DD'),' ',if(sh."hour"&lt;10,CONCAT('0',sh."hour"),sh."hour"),':00:00')
+                "dataTime",
+            </otherwise>
+        </choose>
+        sum(broken_time ) "brokenTime",
+        sum(degradation_time ) "degradationTime",
+        sum(lr_degradation_time ) "lrDegradationTime",
+        sum(total_degradation_time ) "totalDegradationTime",
+        sum(cut_time ) "cutTime",
+        sum(power_down_time ) "powerDownTime",
+        sum(busy_time ) "busyTime",
+        t.runTime "runTime"
+        FROM
+        special_line_event_hour sh
+        left join (
+        SELECT
+        <choose>
+            <when test="level == 0">"day" dataTime,</when>
+            <otherwise>CONCAT("day","hour") dataTime,</otherwise>
+        </choose>
+
+        sum(run_time) runTime
+        FROM
+        stat_link_hour_run_time
+        WHERE
+        link_id in (${linkIds})
+        AND DATE_FORMAT(str_to_date(CONCAT("day","hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT("day","hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY
+        dataTime)t
+        on CONCAT(sh."day",sh."hour")=t.dataTime
+        WHERE
+        sh.special_data_id = #{specialId}
+        AND sh.data_source != 1
+        AND sh.link_id in (${linkIds})
+        AND
+        DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT(sh."day",sh."hour"),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        GROUP BY dataTime
+        ORDER BY dataTime
+    </select>
+
+    <!--查询数据上报时间-->
+    <select id="getSpecialDataTime" parameterType="map" resultType="string">
+        SELECT
+        <choose>
+            <when test="level == 0">
+                DATE_FORMAT(str_to_date(CONCAT(sl.day,sl.hour),'%Y%m%d%H'),'%Y-%m-%d') "dataTime"
+            </when>
+            <otherwise>
+                DATE_FORMAT(str_to_date(CONCAT(sl.day,sl.hour),'%Y%m%d%H'),'%Y-%m-%d %H:00:00') "dataTime"
+            </otherwise>
+        </choose>
+        FROM
+        stat_link_hour_run_time sl
+        WHERE
+        DATE_FORMAT(str_to_date(CONCAT(sl.day,sl.hour),'%Y%m%d%H'),'%Y%m%d%H')>=DATE_FORMAT(#{startTime},'%Y%m%d%H')
+        AND DATE_FORMAT(str_to_date(CONCAT(sl.day,sl.hour),'%Y%m%d%H'),'%Y%m%d%H')&lt;=DATE_FORMAT(#{endTime},'%Y%m%d%H')
+        and sl.link_id in (${linkIds})
+        GROUP BY
+        dataTime
+    </select>
+
+    <!--查询所有未删除中继信息-->
+    <select id="getSnmpReatInfo" resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+            sr.id as id,
+            sr.repeat_name as "repeatName",
+            sr.dev_ip as "devIp",
+            CASE WHEN
+                dev.device_name IS NULL or dev.device_name = '' THEN
+                (SELECT sysname from snmp_dev_base_info where dev_id =sr.dev_id ORDER BY create_ts desc limit 1 )
+                ELSE dev.device_name
+                END AS devName,
+            sr.dev_port as "devPort",
+            sr.src_ip as "srcIp",
+            sr.dev_factory as "devFactory",
+            sr.src_name as "srcName",
+            sr.peer_ip as "peerIp",
+            sr.peer_name as "peerName",
+            sr.peer_port as "peerPort",
+            sr.peer_factory as "peerFactory",
+            sr.dest_ip as "destIp",
+            sr.dest_name as "destName",
+            sr.create_time as "createTime",
+            sr.update_time as "updateTime",
+            sr.operator as operator,
+            sr.show_dev_ip as "showDevIp",
+            sr.show_src_ip as "showSrcIp",
+            sr.show_peer_ip as "showPeerIp",
+            sr.show_dest_ip as "showDestIp",
+            sr.org_id as "orgId"
+        FROM snmp_repeat sr
+        LEFT JOIN device dev ON dev.ID = sr.dev_id
+        WHERE
+          sr.delete_flag = 0
+    </select>
+
+    <!--查询拨测任务信息-->
+    <select id="getDialConfig" resultType="java.util.HashMap">
+        SELECT
+          show_dest_ip as ip,
+          dest_ip_name as name
+        FROM sys_dial_config
+        WHERE
+          parent_Id = 0
+    </select>
+
+    <!--地图的专线列表snmp-->
+    <select id="getSnmpSpecialDataList" resultMap="specialListResult">
+        SELECT
+        sd.special_id,
+        sd.link_ids,
+        s."name",
+        s.upstream_bandwidth,
+        s.downstream_bandwidth,
+        sd.special_num,
+        sd.special_A_ip,
+        sd.special_Z_ip,
+        sd.dev_A_ip,
+        sd.dev_Z_ip,
+        sd.operator,
+        sd.display_id,
+        sd.data_source,
+        (case sc.org_type when 2 then CONCAT(sc.org_name,'(department)') else sc.org_name end) org_name,
+        sum(sd.broken_time ) brokenTime,
+        sum(sd.degradation_time ) degradationTime,
+        sum(sd.lr_degradation_time ) lrDegradationTime,
+        sum(sd.total_degradation_time ) totalDegradationTime,
+        sum(sd.broken_count ) brokenCount,
+        sum(sd.degradation_count ) degradationCount,
+        sum(sd.lose_de_count ) loseDeCount,
+        sum(sd.lose_de_count)+sum(degradation_count) sumDegrCount,
+        sum(sd.cut_time ) cutTime,
+        sum(sd.power_down_time ) powerDownTime,
+        sum(sd.busy_time ) busyTime,
+        sum(sd.run_time ) runTime,
+        round(avg(sd.delay),2) avgDelay,
+        TRUNCATE(avg(sd.lose_rate_substract),2) avgLoseRate,
+        s.a_province,
+        s.a_city,
+        s.a_area,
+        s.a_long_lat_value,
+        s.z_province,
+        s.z_city,
+        s.z_area,
+        s.z_long_lat_value
+        FROM
+        special_data s
+        LEFT JOIN extract_special_data sd ON sd.special_id=s.id
+        LEFT JOIN sys_org sc ON sd.org_id = sc.id
+        WHERE
+        data_source = 1
+        and sd.delete_flag = 0
+        <if test="orgIdList != null and orgIdList.size() &gt; 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIdList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and sd.creator_id =#{userId}
+        </if>
+        GROUP BY
+        sd.special_id
+    </select>
+
+    <!--地图专线列表探针-->
+    <select id="getProbeSpecialDataList" resultMap="specialListResult">
+        SELECT
+        sd.special_id,
+        sd.link_ids,
+        s."name",
+        s.upstream_bandwidth,
+        s.downstream_bandwidth,
+        sd.org_id,
+        sd.special_num,
+        sd.special_A_ip,
+        sd.special_Z_ip,
+        sd.dev_A_ip,
+        sd.dev_Z_ip,
+        sd.operator,
+        sd.display_id,
+        sd.data_source,
+        (case sc.org_type when 2 then CONCAT(sc.org_name,'(department)') else sc.org_name end) org_name,
+        sum(sd.broken_time ) brokenTime,
+        sum(sd.degradation_time ) degradationTime,
+        sum(sd.lr_degradation_time ) lrDegradationTime,
+        sum(sd.total_degradation_time ) totalDegradationTime,
+        sum(sd.broken_count ) brokenCount,
+        sum(sd.degradation_count ) degradationCount,
+        sum(sd.lose_de_count ) loseDeCount,
+        sum(sd.lose_de_count)+sum(degradation_count) sumDegrCount,
+        sum(sd.cut_time ) cutTime,
+        sum(sd.power_down_time ) powerDownTime,
+        sum(sd.busy_time ) busyTime,
+        sum(sd.run_time ) runTime,
+        round(avg(sd.delay),2) avgDelay,
+        TRUNCATE(avg(sd.lose_rate_substract),2) avgLoseRate,
+        s.a_province,
+        s.a_city,
+        s.a_area,
+        s.a_long_lat_value ,
+        s.z_province,
+        s.z_city,
+        s.z_area,
+        s.z_long_lat_value
+        FROM
+        special_data s
+        LEFT JOIN extract_special_data sd ON sd.special_id=s.id
+        LEFT JOIN sys_org sc ON sd.org_id = sc.id
+        WHERE
+        (data_source = 0 or data_source = 4)
+        and sd.delete_flag = 0
+        <if test="query.specialIds!=null and query.specialIds!=''">
+            and sd.special_id not in (${query.specialIds})
+        </if>
+        <if test="orgIdList != null and orgIdList.size() &gt; 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIdList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="userId != null">
+            and sd.creator_id =#{userId}
+        </if>
+        GROUP BY
+        sd.special_id
+    </select>
+
+
+    <select id="getSnmpSpecialDataNewDev" resultMap="specialListResultSortInfo">
+        SELECT
+        sd.id as special_id ,
+        sd."name",
+        sd.special_num,
+        sd.special_A_ip as "special_A_ip",
+        sd.special_Z_ip as "special_Z_ip",
+
+        sd.show_special_a_ip,
+        sd.show_special_z_ip,
+        sd.show_special_ip,
+        sd.show_dev_a_ip,
+        sd.show_dev_z_ip,
+
+        sd.special_ip,
+        sd.dev_A_ip as "dev_A_ip",
+        sd.dev_Z_ip as "dev_Z_ip",
+        sd.a_long_lat_value,
+        sd.z_long_lat_value,
+        sd.operator,
+        sd.org_id,
+        sd.display_id,
+        sd.snmp_repeat_id,
+        sd.upstream_bandwidth,
+        sd.downstream_bandwidth,
+        link.linkIds link_ids,
+        '5' "dataSource",
+        (CASE WHEN (sd.snmp_repeat_id is null or sd.snmp_repeat_id = '') THEN ''
+        ELSE
+        ( SELECT dev_ip FROM snmp_repeat WHERE ID = sd.snmp_repeat_id LIMIT 1 )
+        END) "devIp",
+        (SELECT (case sc.org_type when 2 then CONCAT(sc.org_name,'(department)') else sc.org_name end) FROM sys_org sc
+        where sd.org_id = sc.id AND sc.is_delete = 0 ) as org_name
+        FROM
+        special_data sd
+        left join (
+        select string_agg ( sl.id ,',') linkIds,
+        biz_data_id
+        from engine_route sl
+        WHERE data_source=5
+        and sl.status = 1
+        group by biz_data_id
+        ) link on link.biz_data_id=sd.id
+        WHERE
+        sd.delete_flag = 0
+        <if test="query.orgs != null and query.orgs.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="query.orgs" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.specialId!=null">
+            and sd.id = #{query.specialId}
+        </if>
+        <if test="userId!=null">
+            and sd.creator_id = #{userId}
+        </if>
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIdList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.specialIdList != null and query.specialIdList.size() > 0">
+            and sd.id in
+            <foreach close=")" collection="query.specialIdList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+
+
+        <if test="query.operator!=null">
+            and sd.operator = #{query.operator}
+        </if>
+        <if test="query.stateStr!=null and query.stateStr!=''">
+            and sd.state = any(string_to_array(#{query.stateStr}, ',')))
+        </if>
+        <if test="query.keywords != null and query.keywords != ''">
+            and (sd.special_num like CONCAT('%',#{query.keywords},'%')
+            or sd."name" like CONCAT('%',#{query.keywords},'%')
+            or sd.show_special_A_ip like CONCAT('%',#{query.keywords},'%')
+            or sd.show_special_Z_ip like CONCAT('%',#{query.keywords},'%')
+            )
+        </if>
+    </select>
+
+
+    <select id="getSnmpSpecialDataNewDevTemp" resultMap="specialListResultSortInfo">
+        SELECT
+        sd.id as special_id ,
+        sd."name",
+        sd.special_num,
+        sd.special_A_ip as "special_A_ip",
+        sd.special_Z_ip as "special_Z_ip",
+
+        sd.show_special_a_ip,
+        sd.show_special_z_ip,
+        sd.show_special_ip,
+        sd.show_dev_a_ip,
+        sd.show_dev_z_ip,
+
+        sd.special_ip,
+        sd.dev_A_ip as "dev_A_ip",
+        sd.dev_Z_ip as "dev_Z_ip",
+        sd.a_long_lat_value,
+        sd.z_long_lat_value,
+        sd.operator,
+        sd.org_id,
+        sd.display_id,
+        sd.snmp_repeat_id,
+        sd.upstream_bandwidth,
+        sd.downstream_bandwidth,
+        '5' "dataSource"
+        FROM
+        special_data sd
+        <if test="query.groupIds != null and query.groupIds.size() &gt; 0">
+            left join special_data_r_group sdrg on sdrg.task_id=sd.id
+        </if>
+        WHERE
+        sd.delete_flag = 0
+        <if test="query.groupIds != null and query.groupIds.size() &gt; 0">
+            and sdrg.group_id in
+            <foreach close=")" collection="query.groupIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.orgs != null and query.orgs.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="query.orgs" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.specialId!=null">
+            and sd.id = #{query.specialId}
+        </if>
+        <if test="userId!=null">
+            and sd.creator_id = #{userId}
+        </if>
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIdList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.specialIdList != null and query.specialIdList.size() > 0">
+            and sd.id in
+            <foreach close=")" collection="query.specialIdList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+
+
+        <if test="query.operator!=null">
+            and sd.operator = #{query.operator}
+        </if>
+        <if test="query.stateStr!=null and query.stateStr!=''">
+            and sd.state = any(string_to_array(#{query.stateStr}, ',')))
+        </if>
+        <if test="query.keywords != null and query.keywords != ''">
+            and (sd.special_num like CONCAT('%',#{query.keywords},'%')
+            or sd."name" like CONCAT('%',#{query.keywords},'%')
+            or sd.show_special_A_ip like CONCAT('%',#{query.keywords},'%')
+            or sd.show_special_Z_ip like CONCAT('%',#{query.keywords},'%')
+            )
+        </if>
+    </select>
+
+    <!-- 之前老版本的写法 -->
+    <!--    <select id="getMapSpecialDataNewDev" resultMap="specialListResult">-->
+    <!--        SELECT-->
+    <!--        sd.id as special_id ,-->
+    <!--        sd."name",-->
+    <!--        sd.special_A_ip,-->
+    <!--        sd.special_Z_ip,-->
+    <!--        sd.special_ip,-->
+    <!--        /*link.linkIds link_ids,*/-->
+    <!--        string_agg(DISTINCT link.linkIds,',') link_ids,-->
+    <!--        /*link.data_source dataSource,*/-->
+    <!--        string_agg(DISTINCT link.data_source,',') dataSource,-->
+    <!--        sd.a_long_lat_value,-->
+    <!--        sd.z_long_lat_value,-->
+    <!--        sd.display_id,-->
+    <!--        sd.snmp_repeat_id,-->
+    <!--        sd.upstream_bandwidth,-->
+    <!--        sd.downstream_bandwidth,-->
+    <!--        /*if(sd.snmp_repeat_id is null ,'',link.devIp) devIp*/-->
+    <!--        string_agg(DISTINCT CASE-->
+    <!--        WHEN sd.snmp_repeat_id IS NULL-->
+    <!--        THEN ''-->
+    <!--        ELSE  link.devIp-->
+    <!--        END, ',') devIp-->
+    <!--        FROM-->
+    <!--        special_data sd-->
+    <!--        left join (-->
+    <!--        select-->
+    <!--        string_agg(sl.id,',') linkIds,-->
+    <!--        /*biz_data_id,data_source,*/-->
+    <!--        biz_data_id biz_data_id,-->
+    <!--        string_agg(DISTINCT data_source,',') data_source,-->
+    <!--        /*INET_NTOA(sl.dev_ip) devIp*/-->
+    <!--        string_agg(DISTINCT INET_NTOA(sl.dev_ip),',') devIp-->
+    <!--        from sys_link-->
+    <!--        sl WHERE data_source=5 group by-->
+    <!--        biz_data_id ) link on link.biz_data_id=sd.id-->
+    <!--        WHERE-->
+    <!--        sd.delete_flag = 0-->
+    <!--        and a_long_lat_value is not null-->
+    <!--        and z_long_lat_value is not null-->
+    <!--        /*and a_long_lat_value != ''-->
+    <!--        and z_long_lat_value != ''*/-->
+    <!--        <if test="userId!=null">-->
+    <!--            and sd.creator_id = #{userId}-->
+    <!--        </if>-->
+    <!--        <if test="orgIdList != null and orgIdList.size() > 0">-->
+    <!--            and sd.org_id in-->
+    <!--            <foreach close=")" collection="orgIdList" index="" item="item" open="(" separator=",">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        <if test="query.provinceCode!=null and query.provinceCode!='100000'">-->
+    <!--            and sd.a_province = #{query.provinceCode}-->
+    <!--            and sd.z_province = #{query.provinceCode}-->
+    <!--        </if>-->
+    <!--        GROUP BY-->
+    <!--        sd.id-->
+    <!--    </select>-->
+
+    <select id="getMapSpecialDataNewDev" resultMap="specialListResult">
+        SELECT
+        sd.id as special_id ,
+        sd."name",
+        sd.special_A_ip,
+        sd.special_Z_ip,
+        sd.special_ip,
+
+        sd.show_special_a_ip,
+        sd.show_special_z_ip,
+        sd.show_special_ip,
+        sd.show_dev_a_ip,
+        sd.show_dev_z_ip,
+
+        string_agg(DISTINCT link.linkIds,',') link_ids,
+        string_agg(DISTINCT link.data_source,',') dataSource,
+        sd.a_long_lat_value,
+        sd.z_long_lat_value,
+        sd.display_id,
+        sd.snmp_repeat_id,
+        sd.upstream_bandwidth,
+        sd.downstream_bandwidth,
+        string_agg(DISTINCT CASE
+        WHEN sd.snmp_repeat_id IS NULL
+        THEN ''
+        ELSE link.devIp
+        END, ',') devIp
+        FROM
+        special_data sd
+        left join (
+        select
+        string_agg(sl.id,',') linkIds,
+        biz_data_id biz_data_id,
+        string_agg(DISTINCT data_source,',') data_source,
+        string_agg(DISTINCT sl.dev_ip,',') devIp
+        from engine_route sl
+        WHERE data_source = 5 group by biz_data_id ) link on link.biz_data_id=sd.id
+        WHERE
+        sd.delete_flag = 0
+        and a_long_lat_value is not null
+        and z_long_lat_value is not null
+        <if test="userId!=null">
+            and sd.creator_id = #{userId}
+        </if>
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and sd.org_id in
+            <foreach close=")" collection="orgIdList" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <!--<if test="query.provinceCode!=null and query.provinceCode!='100000'">
+            and sd.a_province = #{query.provinceCode}
+            and sd.z_province = #{query.provinceCode}
+        </if>-->
+        <if test="provinceCodes != null and provinceCodes.size() > 0">
+            and sd.a_province in
+            <foreach close=")" collection="provinceCodes" index="" item="provinceCode" open="(" separator=",">
+                #{provinceCode}
+            </foreach>
+            and sd.z_province in
+            <foreach close=")" collection="provinceCodes" index="" item="provinceCode" open="(" separator=",">
+                #{provinceCode}
+            </foreach>
+        </if>
+        GROUP BY
+        sd.id
+    </select>
+
+    <!-- 之前的写法 -->
+    <!--    <select id="finFaultBySpeIds" resultType="com.wdkj.plugs.model.po.SpecialFaultAndId">-->
+    <!--        select biz_data_id as id,-->
+    <!--        fault_type  as type-->
+    <!--        from alarm-->
+    <!--        where (data_source = 5 or data_source = 9)-->
+    <!--        and recoveryed = 0-->
+    <!--        <if test="specialIds != null and specialIds.size() > 0">-->
+    <!--            and biz_data_id in-->
+    <!--            <foreach close=")" collection="specialIds" index="" item="item" open="(" separator=",">-->
+    <!--                #{item}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        &#45;&#45;         group by biz_data_id-->
+
+    <!--    </select>-->
+
+    <select id="finFaultBySpeIds" resultType="com.wdkj.plugs.model.po.SpecialFaultAndId">
+        SELECT
+        alarm.biz_data_id as id,
+        alarm.alarm_type as type
+        FROM engine_alarm_derive alarm
+        LEFT JOIN engine_event event on alarm.event_id = event.id
+        WHERE recoveryed = 1 and alarm.data_source in (5,9)
+        <![CDATA[  AND  to_timestamp(event.last_active_time) > (#{startTime}) ]]>
+        <![CDATA[  AND to_timestamp(event.start_time) < (#{endTime}) ]]>
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND alarm.biz_data_id in
+            <foreach close=")" collection="specialIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SpecialMatchFlow">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="special_id" jdbcType="INTEGER" property="specialId"/>
+        <result column="dev_ip" jdbcType="VARCHAR" property="devIp"/>
+        <result column="interface_ip" jdbcType="VARCHAR" property="interfaceIp"/>
+        <result column="matching_type" jdbcType="INTEGER" property="matchingType"/>
+        <result column="inter_org_id" jdbcType="INTEGER" property="interOrgId"/>
+    </resultMap>
+
+    <sql id="BASE_FIELD_SQL">
+        id,special_id,dev_ip,interface_ip,matching_type,inter_org_id
+    </sql>
+
+    <select id="querySpecialMatchFlow" resultMap="BaseResultMap">
+        select
+        <include refid="BASE_FIELD_SQL"/>
+        from special_match_flow
+        WHERE 1=1
+        <if test="specialIds != null and specialIds.size() > 0">
+            AND special_id in
+            <foreach close=")" collection="specialIds" index="" item="specialId" open="(" separator=",">
+                #{specialId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.start_time "startLongTs",
+        ee.recovery_time "lastActiveLongTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id "bizDataId"
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 5
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findNewAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.start_time "startLongTs",
+        ee.recovery_time "lastActiveLongTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 5
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <!--
+            to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+            case
+            WHEN
+            ee.recovery_time != null
+            THEN
+            to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+            else
+            null
+            end AS "lastActiveTs",
+    -->
+    <select id="findHistoryAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.start_time "startLongTs",
+        ee.recovery_time "lastActiveLongTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId
+        from
+        engine_event_history ee
+        WHERE
+        ee.data_source = 5
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="selectSpecialIdByGroupIds" resultType="java.lang.Integer">
+        select DISTINCT task_id
+        from special_data_r_group
+        <where>
+
+            <if test="groupIds != null and groupIds.size() &gt; 0">
+                and group_id in
+                <foreach close=")" collection="groupIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="selectGroupAll" resultType="com.wdkj.plugs.model.po.SpecialTaskGroupPo">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        prg.task_id taskId
+        FROM
+        special_data_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+        where g.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and prg.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findSysOrgByOrgIds" resultType="com.wdkj.plugs.model.vo.OrgVo">
+        SELECT
+        sc.id,
+        CASE
+        sc.org_type
+        WHEN 2 THEN
+        CONCAT ( sc.org_name, '(department)' )
+        ELSE sc.org_name
+        END name
+        FROM
+        sys_org sc
+        <where>
+            sc.is_delete = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sc.id in
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="findSnmpRepeat" resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+        sr.id,
+        sr.dev_ip as devIp
+        FROM snmp_repeat sr
+        inner join special_data sd on sd.snmp_repeat_id = sr.id
+        <where>
+            sr.delete_flag = 0
+            and sd.delete_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sr.org_id in
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="findEngineRoute" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        select
+        sl.id,
+        sl.biz_data_id as bizDataId
+        from engine_route sl
+        <where>
+            sl.data_source=5
+            and sl.status = 1
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sl.org_id in
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="findEngineRouteTemp" resultType="com.wdkj.plugs.model.po.EngineRoute">
+        SELECT
+        link.path_ativ AS id,
+        link.task_id AS bizDataId
+        FROM special_task_run_status link
+        inner join special_data sd on sd.id = link.task_id
+        <where>
+            sd.delete_flag = 0
+            <![CDATA[ AND link.update_time <= #{query.endTime} ]]>
+            <![CDATA[ AND link.update_time >= #{query.startTime} ]]>
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND sd.org_id IN
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <select id="getRunTimeDataList" resultType="com.wdkj.plugs.model.po.RunTimeDataPo">
+        select
+        data_id dataId ,
+        pack_loss_duration packLossDuration,
+        broken_duration brokenDuration ,
+        delay_duration delayDuration ,
+        alarm_pack_loss_duration alarmPackLossDuration ,
+        alarm_broken_duration alarmBrokenDuration ,
+        alarm_delay_duration alarmDelayDuration ,
+        degradation_duration degradationDuration,
+        alarm_degradation_duration alarmDegradationDuration
+        from run_time_data r
+        where r.type = #{type}
+        <![CDATA[ and r.end_time > #{startTime} ]]>
+        <![CDATA[ and r.end_time <= #{endTime} ]]>
+        <if test="taskIds != null and taskIds.size() >0">
+            and r.data_id in
+            <foreach collection="taskIds" item="taskId" index="index" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findEventExtractDialQualityData" resultType="com.wdkj.plugs.model.po.ExtractDialQualityData">
+        select
+        edqd.task_id as "taskId",edqd.break_event_ids as "breakIdsStr",edqd.deg_event_ids as "degIdsStr", edqd.lose_event_ids as "loseIdsStr"
+        from
+        extract_special_quality_data edqd
+        where
+        1=1
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and edqd.create_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND edqd.create_time <= #{endTime} ]]>
+        </if>
+    </select>
+</mapper>

@@ -1,0 +1,785 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.home.dao.mysql.IHomeOptimizationDao">
+
+
+    <!--查询专线数量-->
+    <select id="getSpecialNum" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT COUNT(id) as linkNum
+        FROM
+        (
+        SELECT
+        s.id
+        FROM
+        sys_link l
+        INNER JOIN
+        (
+        SELECT
+        sd.*,
+        (select GROUP_CONCAT(sys_link_id) from sys_dial_config WHERE parent_Id=sdc.id) linkIds
+        FROM
+        special_data sd
+        LEFT JOIN sys_dial_config sdc ON sd.display_id = sdc.task_num
+        WHERE sd.delete_flag=0
+        GROUP BY
+        special_Z_ip
+        ) s ON find_in_set(l.id,s.linkIds)
+        WHERE
+        <![CDATA[ to_timestamp(l.create_ts) <= (#{endTime})  ]]>
+        <![CDATA[ AND to_timestamp(l.last_report_ts) >= (#{startTime}) ]]>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        UNION
+        SELECT s.id
+        FROM special_data s INNER JOIN sys_link l ON l.dest_ip = INET_ATON(s.special_A_ip) or l.dest_ip =
+        INET_ATON(s.special_Z_ip)
+        WHERE l.data_source = 1
+        AND s.delete_flag=0
+        <![CDATA[ AND to_timestamp(l.create_ts) <= (#{endTime})  ]]>
+        <![CDATA[ AND to_timestamp(l.last_report_ts) >= (#{startTime}) ]]>
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        ) aa
+
+    </select>
+
+    <!--获取专线中断次数-->
+    <select id="getSpecialBrokenCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        count( DISTINCT ip ) faultCount
+        FROM(
+        SELECT
+        r.report_id,
+        l.ip
+        FROM
+        report_2_broken_event r
+        INNER JOIN log_broken_event l ON r.event_id = l.id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.display_id like concat(s.display_id,'%')
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) <= (#{endTime})  ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) >= (#{startTime})  ]]>
+        AND s.delete_flag=0
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        UNION
+
+        SELECT
+        r.report_id,
+        l.ip
+        FROM
+        report_2_broken_event r
+        INNER JOIN log_broken_event l ON r.event_id = l.id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.data_source = 1
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) <= (#{endTime})  ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) >= (#{startTime})  ]]>
+        AND s.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        ) t
+    </select>
+
+
+    <!--获取专线劣化次数-->
+    <select id="getSpecialDegrCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        count( DISTINCT ip ) faultCount
+        FROM(
+        SELECT
+        r.report_id,
+        l.ip
+        FROM
+        report_2_degradation_event r
+        INNER JOIN log_degradation_event l ON r.event_id = l.id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.display_id like concat(s.display_id,'%')
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        r.report_id
+
+        UNION
+
+        SELECT
+        r.report_id,
+        l.ip
+        FROM
+        report_2_degradation_event r
+        INNER JOIN log_degradation_event l ON r.event_id = l.id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.data_source = 1
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        GROUP BY
+        r.report_id
+
+        UNION
+        SELECT
+        r.report_id,
+        l.ip
+        FROM
+        report_2_lose_degradation_event r
+        INNER JOIN log_lose_de_event l ON r.event_id = l.id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.display_id like concat(s.display_id,'%')
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        UNION
+
+        SELECT
+        r.report_id,
+        l.ip
+        FROM
+        report_2_lose_degradation_event r
+        INNER JOIN log_lose_de_event l ON r.event_id = l.id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.data_source = 1
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        ) t
+    </select>
+
+
+    <!--查询专线故障次数-->
+    <select id="getSpecialNormalCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        select
+        count(1) normalCount
+        from
+        (
+        SELECT
+        l.ip
+        FROM
+        log_broken_event l
+        INNER JOIN report_2_broken_event r ON l.id = r.event_id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.display_id like concat(s.display_id,'%')
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        UNION
+
+        SELECT
+        l.ip
+        FROM
+        log_broken_event l
+        INNER JOIN report_2_broken_event r ON l.id = r.event_id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.data_source = 1
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        UNION
+
+        SELECT
+        l.ip
+        FROM
+        log_degradation_event l
+        INNER JOIN report_2_degradation_event r ON l.id = r.event_id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.display_id like concat(s.display_id,'%')
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        union
+
+        SELECT
+        l.ip
+        FROM
+        log_degradation_event l
+        INNER JOIN report_2_degradation_event r ON l.id = r.event_id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.data_source = 1
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        union
+
+        SELECT
+        l.ip
+        FROM
+        log_lose_de_event l
+        INNER JOIN report_2_lose_degradation_event r ON l.id = r.event_id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.display_id like concat(s.display_id,'%')
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        union
+
+        SELECT
+        l.ip
+        FROM
+        log_lose_de_event l
+        INNER JOIN report_2_lose_degradation_event r ON l.id = r.event_id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id and link.data_source = 1
+        WHERE
+        <![CDATA[ to_timestamp(l.start_ts) < (#{endTime}) ]]>
+        <![CDATA[ AND to_timestamp(l.last_active_ts) > (#{startTime}) ]]>
+        AND s.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        )t
+    </select>
+
+    <!--查询专线警告次数   趋势图-->
+    <select id="getSpecialWarnCount" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="map">
+        SELECT
+        DATE_FORMAT( l."day", '%Y-%m-%d' ) date,
+        r.report_id as reportId,
+        link.data_source as dataSource,
+        l.ip as ip
+        FROM
+        ${tableName} r
+        INNER JOIN ${tableName2} l ON r.event_id = l.id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id
+        WHERE
+        <![CDATA[ l."day" >= DATE_FORMAT( #{startTime}, '%Y%m%d' ) ]]>
+        <![CDATA[ AND l."day" <= DATE_FORMAT( #{endTime}, '%Y%m%d' ) ]]>
+        AND s.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+        UNION
+
+        SELECT
+        DATE_FORMAT( l."day", '%Y-%m-%d' ) date,
+        r.report_id as reportId,
+        link.data_source as dataSource,
+        l.ip as ip
+        FROM
+        ${tableName} r
+        INNER JOIN ${tableName2} l ON r.event_id = l.id
+        INNER JOIN special_data s ON s.special_Z_ip = l.ip or s.special_A_ip = l.ip
+        INNER JOIN sys_link link ON link.id = l.link_id AND link.data_source = 1
+        WHERE
+        <![CDATA[ l."day" >= DATE_FORMAT( #{startTime}, '%Y%m%d' ) ]]>
+        <![CDATA[ AND l."day" <= DATE_FORMAT( #{endTime}, '%Y%m%d' ) ]]>
+        AND s.delete_flag=0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and s.org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and s.creator_id = #{creatorId}
+        </if>
+    </select>
+
+    <!--获取专线为snmp的ip-->
+    <select id="getSpecialSnmpIp" parameterType="com.wdkj.plugs.model.bo.HomeQuery" resultType="java.lang.String">
+        SELECT
+            INET_NTOA(link.dest_ip)
+        FROM special_data s
+                 INNER JOIN sys_link link ON INET_ATON(s.special_Z_ip) = link.source_ip AND INET_ATON(s.special_A_ip) = link.dest_ip
+        WHERE link.data_source = 1
+            <![CDATA[ AND to_timestamp(link.last_report_ts) >= (#{startTime}) ]]>
+         AND s.delete_flag=0
+        UNION
+        SELECT
+            INET_NTOA(link.dest_ip)
+        FROM special_data s
+                 INNER JOIN sys_link link ON INET_ATON(s.special_Z_ip) = link.dest_ip AND INET_ATON(s.special_A_ip) = link.source_ip
+        WHERE link.data_source = 1
+            <![CDATA[ AND to_timestamp(link.last_report_ts) >= (#{startTime}) ]]>
+         AND s.delete_flag=0
+    </select>
+    <!--获取专线A、Zip-->
+    <select id="getSpecialAZIp" resultType="java.lang.String">
+        SELECT DISTINCT (special_A_ip) as ip
+        FROM special_data
+        where delete_flag=0
+        UNION
+
+        SELECT DISTINCT (special_Z_ip) as ip
+        FROM special_data
+        where delete_flag=0
+    </select>
+
+
+    <select id="getSpecNumber" resultType="java.lang.Integer">
+        SELECT
+        count(distinct sd.id) totalNum
+        FROM
+        special_data sd
+        WHERE
+        sd.delete_flag = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sd.org_id in
+            <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="homeQuery.creatorId != null">
+            AND sd.creator_id = #{homeQuery.creatorId}
+        </if>
+    </select>
+
+    <!-- 之前的写法 -->
+    <!-- <select id="getSpecialId" resultType="java.lang.Integer">
+         SELECT
+         sd.id
+         FROM
+         special_data sd
+         LEFT JOIN sys_link sl on sd.id = sl.biz_data_id
+         WHERE
+         sd.delete_flag = 0
+         and sl.data_source = 5
+         <![CDATA[ AND to_timestamp(sl.create_ts) <= (#{homeQuery.endTime}) ]]>
+         <![CDATA[ AND to_timestamp(sl.last_report_ts) >= (#{homeQuery.startTime}) ]]>
+         <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+             AND sd.org_id in
+             <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                 #{item}
+             </foreach>
+         </if>
+         <if test="homeQuery.creatorId != null">
+             AND sd.creator_id = #{homeQuery.creatorId}
+         </if>
+     </select>-->
+
+
+    <select id="getSpecialId" resultType="java.lang.Integer">
+        SELECT
+        sd.id
+        FROM
+        special_data sd
+        LEFT JOIN v_special_engine_route_active_time sl on sd.id = sl.biz_data_id
+        WHERE
+        sd.delete_flag = 0
+        and sl.data_source = 5
+        <![CDATA[ AND sl.create_time <= (#{homeQuery.endTime}) ]]>
+        <![CDATA[ AND sl.report_time >= (#{homeQuery.startTime}) ]]>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sd.org_id in
+            <foreach collection="homeQuery.orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="homeQuery.creatorId != null">
+            AND sd.creator_id = #{homeQuery.creatorId}
+        </if>
+    </select>
+
+
+    <!-- 之前的写法 -->
+    <!--    <select id="getErrorSpecialNum" resultType="java.lang.Integer">-->
+    <!--        SELECT COUNT(DISTINCT spc.id) FROM-->
+    <!--        (-->
+    <!--        SELECT	* FROM-->
+    <!--        special_data-->
+    <!--        WHERE-->
+    <!--        delete_flag = 0-->
+    <!--        AND state=1-->
+    <!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+    <!--            AND org_id in-->
+    <!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+    <!--                #{orgId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        ) spc,-->
+    <!--        (-->
+    <!--        SELECT * FROM-->
+    <!--        alarm-->
+    <!--        WHERE-->
+    <!--        recoveryed = 0-->
+    <!--        AND data_source = 5-->
+    <!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+    <!--            AND org_id in-->
+    <!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+    <!--                #{orgId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        ) alarm-->
+    <!--        where spc.id = ANY (string_to_array(alarm.biz_data_id_fz,','))-->
+    <!--    </select>-->
+
+
+    <select id="getErrorSpecialNum" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT id)
+        FROM special_data
+        WHERE delete_flag = 0
+        AND state=1
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        and id in (
+        SELECT alarm.biz_data_id
+        FROM
+        engine_alarm_derive alarm
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 5
+        and alarm.alarm_type in(1,2,3)
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id in
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        )
+    </select>
+
+    <select id="getAlarmStatisticsNumOptimize" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT id, "alarmType" FROM
+        ((
+        SELECT sd.id,alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive alarm
+        left join special_data sd on sd.id = alarm.biz_data_id
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 5
+        AND sd.delete_flag = 0
+        AND sd.state=1
+        and alarm.alarm_type in(1,2,3)
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id in
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sd.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        union all(
+        SELECT sd.id,alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive_history alarm
+        left join special_data sd on sd.id = alarm.biz_data_id
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 5
+        AND sd.delete_flag = 0
+        AND sd.state=1
+        AND alarm.alarm_type in (1,2,3)
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sd.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        ))
+    </select>
+
+    <select id="getAlarmStatisticsNumOptimizeByEngineAlarmDerive" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT sd.id,alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive alarm
+        inner join special_data sd on ( sd.id = alarm.biz_data_id and alarm.data_source = 5 )
+        WHERE
+        sd.delete_flag = 0
+        AND sd.state=1
+        AND alarm.alarm_type in(1,2,3)
+        AND alarm.data_source = 5
+        AND alarm.recoveryed = 1
+        <![CDATA[ AND alarm.alarm_start_time > #{homeQuery.startTimeLong} ]]>
+        <![CDATA[ AND alarm.alarm_start_time <= #{homeQuery.endTimeLong} ]]>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id in
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sd.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getAlarmStatisticsNumOptimizeByEngineAlarmDeriveHistory" resultType="com.wdkj.plugs.model.po.AlarmStatisticsNumOptimize">
+        SELECT sd.id,alarm.alarm_type as "alarmType"
+        FROM engine_alarm_derive_history alarm
+        left join special_data sd on ( sd.id = alarm.biz_data_id and alarm.data_source = 5 )
+        WHERE
+        sd.delete_flag = 0
+        AND sd.state=1
+        AND alarm.alarm_type in (1,2,3)
+        AND alarm.data_source = 5
+        AND alarm.recoveryed = 1
+        <![CDATA[ AND alarm.alarm_start_time > #{homeQuery.startTimeLong} ]]>
+        <![CDATA[ AND alarm.alarm_start_time <= #{homeQuery.endTimeLong} ]]>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id IN
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.taskIds != null and homeQuery.taskIds.size() > 0">
+            AND sd.id in
+            <foreach collection="homeQuery.taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+
+    </select>
+
+    <!-- 之前的写法-->
+    <!--    <select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">-->
+    <!--        SELECT COUNT(DISTINCT spc.id) FROM-->
+    <!--        (-->
+    <!--        SELECT * FROM-->
+    <!--        special_data-->
+    <!--        WHERE-->
+    <!--        delete_flag = 0-->
+    <!--        AND state = 1-->
+    <!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+    <!--            AND org_id in-->
+    <!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+    <!--                #{orgId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        ) spc,-->
+    <!--        (-->
+    <!--        SELECT * FROM-->
+    <!--        alarm-->
+    <!--        WHERE-->
+    <!--        recoveryed = 0-->
+    <!--        AND data_source = 5-->
+    <!--        <if test="faultType == 1">-->
+    <!--            AND fault_type = 1-->
+    <!--        </if>-->
+    <!--        <if test="faultType == 2">-->
+    <!--            AND (fault_type = 2 or fault_type = 3)-->
+    <!--        </if>-->
+    <!--        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">-->
+    <!--            AND org_id in-->
+    <!--            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">-->
+    <!--                #{orgId}-->
+    <!--            </foreach>-->
+    <!--        </if>-->
+    <!--        ) alarm-->
+    <!--        where spc.id = ANY (string_to_array(alarm.biz_data_id_fz,','))-->
+
+    <!--    </select>-->
+
+    <select id="getBrokenOrDegradTaskNum" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT id) FROM
+        special_data
+        WHERE
+        delete_flag = 0
+        AND state = 1
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        and id in (
+        SELECT DISTINCT alarm.biz_data_id
+        FROM
+        engine_alarm_derive alarm
+        WHERE alarm.recoveryed = 1
+        AND alarm.data_source = 5
+        <if test="faultType == 1">
+            AND alarm.alarm_type = 1
+        </if>
+        <if test="faultType == 2">
+            AND (alarm.alarm_type = 2 or alarm.alarm_type = 3)
+        </if>
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND alarm.org_id in
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        )
+    </select>
+
+    <select id="getUnStatusTaskNum" resultType="java.lang.Integer">
+        SELECT
+        COUNT(id)
+        FROM
+        special_data
+        WHERE
+        delete_flag = 0
+        AND (state = 0 or state =2 OR state is null )
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND org_id in
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+    <select id="getTaskStatisticsNumOptimize" resultType="com.wdkj.plugs.model.po.TaskStatisticsNumOptimize">
+        SELECT
+        distinct sd.id ,
+        sd.state as "startState"
+        FROM
+        special_data sd
+        left join special_data_r_group g on sd.id = g.task_id
+        WHERE
+        sd.delete_flag = 0
+        <if test="homeQuery.orgIds != null and homeQuery.orgIds.size() > 0">
+            AND sd.org_id in
+            <foreach collection="homeQuery.orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+
+        <if test="homeQuery.groupIds != null and homeQuery.groupIds.size() > 0">
+            AND g.group_id in
+            <foreach collection="homeQuery.groupIds" item="groupId" index="" open="(" separator="," close=")">
+                #{groupId}
+            </foreach>
+        </if>
+    </select>
+</mapper>

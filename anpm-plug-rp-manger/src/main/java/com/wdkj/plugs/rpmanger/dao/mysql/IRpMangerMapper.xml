@@ -1,0 +1,1461 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.rpmanger.dao.mysql.IRpMangerDao">
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.po.SnmpRepeat">
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="repeat_name" jdbcType="VARCHAR" property="repeatName"/>
+        <result column="dev_ip" jdbcType="VARCHAR" property="devIp"/>
+        <result column="dev_name" jdbcType="VARCHAR" property="devName"/>
+        <result column="dev_port" jdbcType="VARCHAR" property="devPort"/>
+        <result column="dev_factory" jdbcType="VARCHAR" property="devFactory"/>
+        <result column="src_ip" jdbcType="VARCHAR" property="srcIp"/>
+        <result column="src_name" jdbcType="VARCHAR" property="srcName"/>
+        <result column="peer_ip" jdbcType="VARCHAR" property="peerIp"/>
+        <result column="peer_name" jdbcType="VARCHAR" property="peerName"/>
+        <result column="peer_port" jdbcType="VARCHAR" property="peerPort"/>
+        <result column="peer_factory" jdbcType="VARCHAR" property="peerFactory"/>
+        <result column="dest_ip" jdbcType="VARCHAR" property="destIp"/>
+        <result column="dest_name" jdbcType="VARCHAR" property="destName"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="delete_flag" jdbcType="INTEGER" property="deleteFlag"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="gether_id" jdbcType="INTEGER" property="getherId"/>
+        <result column="operator" jdbcType="INTEGER" property="operator"/>
+        <result column="be_thr_value" jdbcType="INTEGER" property="beThrValue"/>
+        <result column="de_thr_value" jdbcType="INTEGER" property="deThrValue"/>
+        <result column="lr_de_thr_value" jdbcType="INTEGER" property="lrDeThrValue"/>
+        <result column="lr_de_continue_num" jdbcType="INTEGER" property="lrDeContinueNum"/>
+        <result column="lr_de_reach_per" jdbcType="INTEGER" property="lrDeReachPer"/>
+        <result column="dev_id" jdbcType="INTEGER" property="devId"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+
+        <result column="show_dev_ip" jdbcType="VARCHAR" property="showDevIp"/>
+        <result column="show_src_ip" jdbcType="VARCHAR" property="showSrcIp"/>
+        <result column="show_peer_ip" jdbcType="VARCHAR" property="showPeerIp"/>
+        <result column="show_dest_ip" jdbcType="VARCHAR" property="showDestIp"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+    id, repeat_name, dev_ip, dev_name, dev_port, dev_factory, src_ip, src_name, peer_ip,
+    peer_name, peer_port, peer_factory, dest_ip, dest_name, create_time, update_time,gether_id,
+    delete_flag, org_id, operator,sens,delay_threshold,show_dev_ip,show_src_ip,show_peer_ip,show_dest_ip
+  </sql>
+    <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from snmp_repeat
+        where id = #{id,jdbcType=BIGINT}
+    </select>
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+    delete from snmp_repeat
+    where id = #{id,jdbcType=BIGINT}
+  </delete>
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.SnmpRepeat">
+    insert into snmp_repeat (id, repeat_name, dev_ip,
+      dev_name, dev_port, dev_factory,
+      src_ip, src_name, peer_ip,
+      peer_name, peer_port, peer_factory,
+      dest_ip, dest_name, create_time,
+      update_time, delete_flag, org_id,
+      operator,sens,delay_threshold,
+      show_dev_ip,show_src_ip,show_peer_ip,show_dest_ip)
+    values (#{id,jdbcType=BIGINT}, #{repeatName,jdbcType=VARCHAR}, #{devIp,jdbcType=VARCHAR},
+      #{devName,jdbcType=VARCHAR}, #{devPort,jdbcType=VARCHAR}, #{devFactory,jdbcType=VARCHAR},
+      #{srcIp,jdbcType=VARCHAR}, #{srcName,jdbcType=VARCHAR}, #{peerIp,jdbcType=VARCHAR},
+      #{peerName,jdbcType=VARCHAR}, #{peerPort,jdbcType=VARCHAR}, #{peerFactory,jdbcType=VARCHAR},
+      #{destIp,jdbcType=VARCHAR}, #{destName,jdbcType=VARCHAR}, #{createTime,jdbcType=TIMESTAMP},
+      #{updateTime,jdbcType=TIMESTAMP}, #{deleteFlag,jdbcType=INTEGER}, #{orgId,jdbcType=INTEGER},
+      #{operator,jdbcType=INTEGER},#{sens,jdbcType=INTEGER},#{delayThreshold,jdbcType=INTEGER},
+      #{showDevIp,jdbcType=VARCHAR},#{showSrcIp,jdbcType=VARCHAR},#{showPeerIp,jdbcType=VARCHAR},
+      #{showDestIp,jdbcType=VARCHAR})
+  </insert>
+    <insert id="insertSelective" parameterType="com.wdkj.plugs.model.po.SnmpRepeat">
+        insert into snmp_repeat
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                id,
+            </if>
+            <if test="repeatName != null">
+                repeat_name,
+            </if>
+            <if test="devIp != null">
+                dev_ip,
+            </if>
+            <if test="devName != null">
+                dev_name,
+            </if>
+            <if test="devPort != null">
+                dev_port,
+            </if>
+            <if test="devFactory != null">
+                dev_factory,
+            </if>
+            <if test="srcIp != null">
+                src_ip,
+            </if>
+            <if test="srcName != null">
+                src_name,
+            </if>
+            <if test="peerIp != null">
+                peer_ip,
+            </if>
+            <if test="peerName != null">
+                peer_name,
+            </if>
+            <if test="peerPort != null">
+                peer_port,
+            </if>
+            <if test="peerFactory != null">
+                peer_factory,
+            </if>
+            <if test="destIp != null">
+                dest_ip,
+            </if>
+            <if test="destName != null">
+                dest_name,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+            <if test="deleteFlag != null">
+                delete_flag,
+            </if>
+            <if test="orgId != null">
+                org_id,
+            </if>
+            <if test="operator != null">
+                operator,
+            </if>
+            <if test="sens != null">
+                sens,
+            </if>
+            <if test="delayThreshold != null">
+                delay_threshold,
+            </if>
+            <if test="showDevIp != null">
+                show_dev_ip,
+            </if>
+            <if test="showSrcIp != null">
+                show_src_ip,
+            </if>
+            <if test="showPeerIp != null">
+                show_peer_ip,
+            </if>
+            <if test="showDestIp != null">
+                show_dest_ip,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">
+                #{id,jdbcType=BIGINT},
+            </if>
+            <if test="repeatName != null">
+                #{repeatName,jdbcType=VARCHAR},
+            </if>
+            <if test="devIp != null">
+                #{devIp,jdbcType=VARCHAR},
+            </if>
+            <if test="devName != null">
+                #{devName,jdbcType=VARCHAR},
+            </if>
+            <if test="devPort != null">
+                #{devPort,jdbcType=VARCHAR},
+            </if>
+            <if test="devFactory != null">
+                #{devFactory,jdbcType=VARCHAR},
+            </if>
+            <if test="srcIp != null">
+                #{srcIp,jdbcType=VARCHAR},
+            </if>
+            <if test="srcName != null">
+                #{srcName,jdbcType=VARCHAR},
+            </if>
+            <if test="peerIp != null">
+                #{peerIp,jdbcType=VARCHAR},
+            </if>
+            <if test="peerName != null">
+                #{peerName,jdbcType=VARCHAR},
+            </if>
+            <if test="peerPort != null">
+                #{peerPort,jdbcType=VARCHAR},
+            </if>
+            <if test="peerFactory != null">
+                #{peerFactory,jdbcType=VARCHAR},
+            </if>
+            <if test="destIp != null">
+                #{destIp,jdbcType=VARCHAR},
+            </if>
+            <if test="destName != null">
+                #{destName,jdbcType=VARCHAR},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="deleteFlag != null">
+                #{deleteFlag,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="operator != null">
+                #{operator,jdbcType=INTEGER},
+            </if>
+            <if test="sens != null">
+                #{sens,jdbcType=INTEGER},
+            </if>
+            <if test="delayThreshold != null">
+                #{delayThreshold,jdbcType=INTEGER},
+            </if>
+            <if test="showDevIp != null">
+                #{showDevIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showSrcIp != null">
+                #{showSrcIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showPeerIp != null">
+                #{showPeerIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showDestIp != null">
+                #{showDestIp,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </insert>
+
+    <update id="updateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.SnmpRepeat">
+        update snmp_repeat
+        <set>
+            <if test="repeatName != null">
+                repeat_name = #{repeatName,jdbcType=VARCHAR},
+            </if>
+            <if test="devIp != null">
+                dev_ip = #{devIp,jdbcType=VARCHAR},
+            </if>
+            <if test="devName != null">
+                dev_name = #{devName,jdbcType=VARCHAR},
+            </if>
+            <if test="devPort != null">
+                dev_port = #{devPort,jdbcType=VARCHAR},
+            </if>
+            <if test="devFactory != null">
+                dev_factory = #{devFactory,jdbcType=VARCHAR},
+            </if>
+            <if test="srcIp != null">
+                src_ip = #{srcIp,jdbcType=VARCHAR},
+            </if>
+            <if test="srcName != null">
+                src_name = #{srcName,jdbcType=VARCHAR},
+            </if>
+            <if test="peerIp != null">
+                peer_ip = #{peerIp,jdbcType=VARCHAR},
+            </if>
+            <if test="peerName != null">
+                peer_name = #{peerName,jdbcType=VARCHAR},
+            </if>
+            <if test="peerPort != null">
+                peer_port = #{peerPort,jdbcType=VARCHAR},
+            </if>
+            <if test="peerFactory != null">
+                peer_factory = #{peerFactory,jdbcType=VARCHAR},
+            </if>
+            <if test="destIp != null">
+                dest_ip = #{destIp,jdbcType=VARCHAR},
+            </if>
+            <if test="destName != null">
+                dest_name = #{destName,jdbcType=VARCHAR},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime,jdbcType=TIMESTAMP},
+            </if>
+            <if test="deleteFlag != null">
+                delete_flag = #{deleteFlag,jdbcType=INTEGER},
+            </if>
+            <if test="orgId != null">
+                org_id = #{orgId,jdbcType=INTEGER},
+            </if>
+            <if test="operator != null">
+                operator = #{operator,jdbcType=INTEGER},
+            </if>
+            <if test="beThrValue != null">
+                be_thr_value = #{beThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="deThrValue != null">
+                de_thr_value = #{deThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeThrValue != null">
+                lr_de_thr_value = #{lrDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeContinueNum != null">
+                lr_de_continue_num = #{lrDeContinueNum,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeReachPer != null">
+                lr_de_reach_per = #{lrDeReachPer,jdbcType=INTEGER},
+            </if>
+            <if test="lastUpdateTs != null">
+                last_update_ts = #{lastUpdateTs,jdbcType=INTEGER},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=INTEGER},
+            </if>
+            <if test="delayThreshold != null">
+                delay_threshold = #{delayThreshold,jdbcType=INTEGER},
+            </if>
+            <if test="sens != null">
+                sens = #{sens,jdbcType=INTEGER},
+            </if>
+
+            <if test="showDevIp != null">
+                show_dev_ip = #{showDevIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showSrcIp != null">
+                show_src_ip = #{showSrcIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showPeerIp != null">
+                show_peer_ip = #{showPeerIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showDestIp != null">
+                show_dest_ip = #{showDestIp,jdbcType=VARCHAR},
+            </if>
+        </set>
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+
+    <update id="exportUpdateByPrimaryKeySelective" parameterType="com.wdkj.plugs.model.po.SnmpRepeat">
+        update snmp_repeat
+        <set>
+            repeat_name = #{repeatName,jdbcType=VARCHAR},
+            dev_ip = #{devIp,jdbcType=VARCHAR},
+            src_ip = #{srcIp,jdbcType=VARCHAR},
+            src_name = #{srcName,jdbcType=VARCHAR},
+            peer_ip = #{peerIp,jdbcType=VARCHAR},
+            peer_name = #{peerName,jdbcType=VARCHAR},
+            peer_port = #{peerPort,jdbcType=VARCHAR},
+            dest_ip = #{destIp,jdbcType=VARCHAR},
+            dest_name = #{destName,jdbcType=VARCHAR},
+            update_time = #{updateTime,jdbcType=TIMESTAMP},
+            show_dev_ip = #{showDevIp,jdbcType=VARCHAR},
+            show_src_ip = #{showSrcIp,jdbcType=VARCHAR},
+            show_peer_ip = #{showPeerIp,jdbcType=VARCHAR},
+            show_dest_ip = #{showDestIp,jdbcType=VARCHAR}
+        </set>
+        where id = #{id,jdbcType=BIGINT}
+    </update>
+
+
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.SnmpRepeat">
+    update snmp_repeat
+    set repeat_name = #{repeatName,jdbcType=VARCHAR},
+      dev_ip = #{devIp,jdbcType=VARCHAR},
+      dev_name = #{devName,jdbcType=VARCHAR},
+      dev_port = #{devPort,jdbcType=VARCHAR},
+      dev_factory = #{devFactory,jdbcType=VARCHAR},
+      src_ip = #{srcIp,jdbcType=VARCHAR},
+      src_name = #{srcName,jdbcType=VARCHAR},
+      peer_ip = #{peerIp,jdbcType=VARCHAR},
+      peer_name = #{peerName,jdbcType=VARCHAR},
+      peer_port = #{peerPort,jdbcType=VARCHAR},
+      peer_factory = #{peerFactory,jdbcType=VARCHAR},
+      dest_ip = #{destIp,jdbcType=VARCHAR},
+      dest_name = #{destName,jdbcType=VARCHAR},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      update_time = #{updateTime,jdbcType=TIMESTAMP},
+      delete_flag = #{deleteFlag,jdbcType=INTEGER},
+      org_id = #{orgId,jdbcType=INTEGER},
+      operator = #{operator,jdbcType=INTEGER},
+      delay_threshold = #{delayThreshold,jdbcType=INTEGER},
+      sens = #{sens,jdbcType=INTEGER},
+        show_dev_ip = #{showDevIp,jdbcType=VARCHAR},
+        show_src_ip = #{showSrcIp,jdbcType=VARCHAR},
+        show_peer_ip = #{showPeerIp,jdbcType=VARCHAR},
+        show_dest_ip = #{showDestIp,jdbcType=VARCHAR}
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+
+
+    <!--获取snmp监测趋势数据列表-->
+    <select id="getRepeatList" parameterType="com.wdkj.plugs.model.bo.SnmpRepeatQuery" resultType="Map">
+        SELECT
+        sr.id,
+        sr.repeat_name "repeatName",
+        sr.org_id "orgId",
+        (SELECT CASE sc.org_type WHEN 2 THEN CONCAT ( sc.org_name, '(department)' ) ELSE sc.org_name END FROM sys_org sc
+        where
+        sr.org_id = sc.id) as "orgName" ,
+        string_agg ( DISTINCT sd."operator", ',' ) "operator",
+        sr.src_ip "srcIp",
+        sr.src_name "srcName",
+        sr.dev_ip "devIp",
+        string_agg(DISTINCT
+        CASE
+        WHEN dev.device_name IS NULL
+        OR dev.device_name = '' THEN
+        sr.src_name ELSE dev.device_name
+        END, ',') AS "devName",
+        sr.dev_port "devPort",
+        sr.dest_ip "destIp",
+        sr.peer_name "peerName",
+        sr.dest_name "destName",
+        sr.peer_ip "peerIp",
+        string_agg ( DISTINCT tosdbi.sysname, ',' ) "peerName",
+        sr.peer_port "peerPort",
+        sr.snmp_task_code "taskCode",
+        sr.be_thr_value "beThrValue",
+        sr.de_thr_value "deThrValue",
+        sr.lr_de_thr_value "lrDeThrValue",
+        sr.lr_de_continue_num "lrDeContinueNum",
+        sr.lr_de_reach_per "lrDeReachPer",
+        sr.status status,
+        sr.sens sens,
+        sr.delay_threshold "delayThreshold",
+        sr.show_dev_ip as "showDevIp",
+        sr.show_src_ip as "showSrcIp",
+        sr.show_peer_ip as "showPeerIp",
+        sr.show_dest_ip as "showDestIp",
+        string_agg ( DISTINCT dev.group_ids, ',' ) "groupIds"
+        FROM snmp_repeat sr
+        LEFT JOIN snmp_dev_info sdi ON sr.dev_id = sdi.dev_id
+        left join snmp_dev_base_info sdbi on (sdbi.dev_ip = sr.dev_ip)
+        left join snmp_dev_base_info tosdbi on (tosdbi.dev_ip = sr.peer_ip)
+        LEFT JOIN special_data sd ON ((sr.src_ip = sd.special_A_ip AND sr.dest_ip = sd.special_Z_ip)
+        OR (sr.src_ip = sd.special_Z_ip AND sr.dest_ip = sd.special_A_ip)) and sd.delete_flag=0
+        LEFT JOIN device dev ON dev.id = sdi.dev_id
+        WHERE sr.hide_flag = 0
+        <if test="repeatQuery.taskIds != null and repeatQuery.taskIds.size() &gt; 0">
+            and sr.id in
+            <foreach close=")" collection="repeatQuery.taskIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="repeatQuery.orgs != null and repeatQuery.orgs.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="repeatQuery.orgs" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="repeatQuery.operator != '' and repeatQuery.operator != 7 and repeatQuery.operator != null">
+            AND sd.operator = #{repeatQuery.operator}
+        </if>
+        <if test="repeatQuery.operator == 7">
+            AND (sd.operator = '' OR sd.operator is null)
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 1">
+            AND (sr.status = 1)
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 2">
+            AND (sr.status = 2)
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 3">
+            AND (sr.delete_flag = 1)
+        </if>
+        <if test="repeatQuery.data != '' and repeatQuery.data != null">
+            AND (sr.repeat_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_src_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_dest_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.src_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.dest_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_dev_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.snmp_task_code LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_peer_ip LIKE CONCAT('%',#{repeatQuery.data},'%'))
+        </if>
+        <if test="creatorId!=null">
+            and sr.creator_id = #{creatorId}
+        </if>
+        GROUP BY sr.org_id,sr.id
+        <choose>
+            <when test="repeatQuery.fieldName!=null and repeatQuery.orderBy!=null and repeatQuery.fieldName!='' and repeatQuery.orderBy!=''">
+                order by ${repeatQuery.fieldName} ${repeatQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY sr.create_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <!--获取snmp监测趋势数据列表-->
+    <select id="getRepeatListPage" parameterType="com.wdkj.plugs.model.bo.SnmpRepeatQuery" resultType="Map">
+        SELECT
+        sr.id,
+        sr.repeat_name "repeatName",
+        sr.org_id "orgId",
+        (SELECT CASE sc.org_type WHEN 2 THEN CONCAT ( sc.org_name, '(department)' ) ELSE sc.org_name END FROM sys_org sc
+        where
+        sr.org_id = sc.id) as "orgName" ,
+        string_agg ( DISTINCT sd."operator", ',' ) "operator",
+        sr.src_ip "srcIp",
+        sr.src_name "srcName",
+        sr.dev_ip "devIp",
+        string_agg(DISTINCT
+        CASE
+        WHEN dev.device_name IS NULL
+        OR dev.device_name = '' THEN
+        sr.src_name ELSE dev.device_name
+        END, ',') AS "devName",
+        sr.dev_port "devPort",
+        sr.dest_ip "destIp",
+        sr.peer_name "peerName",
+        sr.dest_name "destName",
+        sr.peer_ip "peerIp",
+        string_agg ( DISTINCT tosdbi.sysname, ',' ) "peerName",
+        sr.peer_port "peerPort",
+        sr.snmp_task_code "taskCode",
+        sr.be_thr_value "beThrValue",
+        sr.de_thr_value "deThrValue",
+        sr.lr_de_thr_value "lrDeThrValue",
+        sr.lr_de_continue_num "lrDeContinueNum",
+        sr.lr_de_reach_per "lrDeReachPer",
+        sr.status status,
+        sr.sens sens,
+        sr.delay_threshold "delayThreshold",
+        sr.show_dev_ip as "showDevIp",
+        sr.show_src_ip as "showSrcIp",
+        sr.show_peer_ip as "showPeerIp",
+        sr.show_dest_ip as "showDestIp",
+        string_agg ( DISTINCT dev.group_ids, ',' ) "groupIds"
+        FROM snmp_repeat sr
+        LEFT JOIN snmp_dev_info sdi ON sr.dev_id = sdi.dev_id
+        left join snmp_dev_base_info sdbi on (sdbi.dev_ip = sr.dev_ip)
+        left join snmp_dev_base_info tosdbi on (tosdbi.dev_ip = sr.peer_ip)
+        LEFT JOIN special_data sd ON ((sr.src_ip = sd.special_A_ip AND sr.dest_ip = sd.special_Z_ip)
+        OR (sr.src_ip = sd.special_Z_ip AND sr.dest_ip = sd.special_A_ip)) and sd.delete_flag=0
+        LEFT JOIN device dev ON dev.id = sr.dev_id
+        WHERE sr.hide_flag = 0
+        <if test="repeatQuery.taskIds != null and repeatQuery.taskIds.size() &gt; 0">
+            and sr.id in
+            <foreach close=")" collection="repeatQuery.taskIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="repeatQuery.orgs != null and repeatQuery.orgs.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="repeatQuery.orgs" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="repeatQuery.operator != '' and repeatQuery.operator != 7 and repeatQuery.operator != null">
+            AND sd.operator = #{repeatQuery.operator}
+        </if>
+        <if test="repeatQuery.operator == 7">
+            AND (sd.operator = '' OR sd.operator is null)
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 1">
+            AND (sr.status = 1)
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 2">
+            AND (sr.status = 2)
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 3">
+            AND (sr.delete_flag = 1)
+        </if>
+        <if test="repeatQuery.data != '' and repeatQuery.data != null">
+            AND (sr.repeat_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_src_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_dest_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.src_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.dest_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_dev_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.snmp_task_code LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_peer_ip LIKE CONCAT('%',#{repeatQuery.data},'%'))
+        </if>
+        <if test="creatorId!=null">
+            and sr.creator_id = #{creatorId}
+        </if>
+        GROUP BY sr.org_id,sr.id
+        <choose>
+            <when test="repeatQuery.fieldName!=null and repeatQuery.orderBy!=null and repeatQuery.fieldName!='' and repeatQuery.orderBy!=''">
+                order by ${repeatQuery.fieldName} ${repeatQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY sr.create_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="getRepeatPageList" parameterType="com.wdkj.plugs.model.bo.SnmpRepeatQuery" resultType="Map">
+        SELECT
+        task.*,
+        CASE
+        et.monitor_status
+        WHEN '0' THEN
+        1
+        WHEN '1' THEN
+        3
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2
+        ELSE 4
+        END "runState"
+        from
+        (
+        SELECT
+        sr.id,
+        sr.repeat_name "repeatName",
+        sr.org_id "orgId",
+        sr.src_ip "srcIp",
+        sr.src_name "srcName",
+        sr.dev_ip "devIp",
+        CASE
+        WHEN dev.device_name IS NULL
+        OR dev.device_name = '' THEN
+        sr.src_name ELSE dev.device_name
+        END AS "devName",
+        sr.dev_port "devPort",
+        sr.dest_ip "destIp",
+        sr.peer_name "peerName",
+        (CASE
+        WHEN sr.dest_name IS NULL THEN
+        ''
+        ELSE
+        sr.dest_name
+        END) "destName",
+        sr.peer_ip "peerIp",
+        sr.peer_port "peerPort",
+        sr.snmp_task_code "taskCode",
+        sr.be_thr_value "beThrValue",
+        sr.de_thr_value "deThrValue",
+        sr.lr_de_thr_value "lrDeThrValue",
+        sr.lr_de_continue_num "lrDeContinueNum",
+        sr.lr_de_reach_per "lrDeReachPer",
+        sr.status status,
+        sr.sens sens,
+        sr.delay_threshold "delayThreshold",
+        sr.show_dev_ip as "showDevIp",
+        sr.show_src_ip as "showSrcIp",
+        sr.show_peer_ip as "showPeerIp",
+        sr.show_dest_ip as "showDestIp",
+        dev.group_ids "groupIds"
+        FROM snmp_repeat sr
+        <!--LEFT JOIN snmp_dev_info sdi ON sr.dev_id = sdi.dev_id
+        left join snmp_dev_base_info sdbi on (sdbi.dev_ip = sr.dev_ip)-->
+        <!--left join snmp_dev_base_info tosdbi on (tosdbi.dev_ip = sr.peer_ip)-->
+        <!--LEFT JOIN device dev ON dev.id = sdi.dev_id-->
+        LEFT JOIN device dev ON dev.id = sr.dev_id
+        WHERE sr.hide_flag = 0
+        <if test="repeatQuery.groupId != null">
+            and #{repeatQuery.groupId} = any(string_to_array(dev.group_ids, ','))
+        </if>
+        <if test="repeatQuery.dashboardGroupIds != null and repeatQuery.dashboardGroupIds.length > 0">
+            and
+            <foreach collection="repeatQuery.dashboardGroupIds" item="groupId" index="" open="(" close=")"
+                     separator=" and ">
+                #{groupId} = any(string_to_array(dev.group_ids, ','))
+            </foreach>
+        </if>
+        <if test="repeatQuery.taskIds != null and repeatQuery.taskIds.size() &gt; 0">
+            and sr.id in
+            <foreach close=")" collection="repeatQuery.taskIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="repeatQuery.orgs != null and repeatQuery.orgs.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="repeatQuery.orgs" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 1">
+            AND (sr.status = 1)
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 2">
+            AND (sr.status = 2)
+        </if>
+        <if test="repeatQuery.startState != null and repeatQuery.startState == 3">
+            AND (sr.delete_flag = 1)
+        </if>
+        <if test="repeatQuery.data != '' and repeatQuery.data != null">
+            AND (sr.repeat_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_src_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_dest_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.src_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.dest_name LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_dev_ip LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.snmp_task_code LIKE CONCAT('%',#{repeatQuery.data},'%')
+            OR sr.show_peer_ip LIKE CONCAT('%',#{repeatQuery.data},'%'))
+        </if>
+        <if test="creatorId!=null">
+            and sr.creator_id = #{creatorId}
+        </if>
+        /*GROUP BY sr.org_id,sr.id*/
+        <choose>
+            <when test="repeatQuery.fieldName!=null and repeatQuery.orderBy!=null and repeatQuery.fieldName!='' and repeatQuery.orderBy!=''">
+                order by ${repeatQuery.fieldName} ${repeatQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY sr.create_time desc
+            </otherwise>
+        </choose>
+        ) task
+        /*monitor_status字段0正常，1中断，2时延，3丢包*/
+        left join repeat_task_run_status et on et.task_id = task.id
+        where
+        1=1
+        <if test="repeatQuery.runState == 1 ">
+            and (et.monitor_status = 0 and task.status = 1)
+        </if>
+        <if test="repeatQuery.runState == 2 ">
+            and (et.monitor_status = 2 or et.monitor_status = 3)
+        </if>
+        <if test="repeatQuery.runState == 3 ">
+            and et.monitor_status = 1
+        </if>
+        /* 没有路径或者任务是暂停、删除中 */
+        <if test="repeatQuery.runState == 4 ">
+            and (task.status != 1 and (et.monitor_status = 0 or et.monitor_status is null ))
+        </if>
+    </select>
+
+
+    <select id="data" resultType="Map">
+        SELECT
+        sr.id,
+        sr.repeat_name "repeatName",
+        sr.org_id "orgId",
+        sr.src_ip "srcIp",
+        sr.src_name "srcName",
+        sr.dev_ip "devIp",
+        sr.dev_port "devPort",
+        sr.dest_ip "destIp",
+        sr.peer_name "peerName",
+        (CASE
+        WHEN sr.dest_name IS NULL THEN
+        ''
+        ELSE
+        sr.dest_name
+        END) "destName",
+        sr.peer_ip "peerIp",
+        sr.peer_port "peerPort",
+        sr.snmp_task_code "taskCode",
+        sr.be_thr_value "beThrValue",
+        sr.de_thr_value "deThrValue",
+        sr.lr_de_thr_value "lrDeThrValue",
+        sr.lr_de_continue_num "lrDeContinueNum",
+        sr.lr_de_reach_per "lrDeReachPer",
+        sr.status status,
+        sr.sens sens,
+        sr.delay_threshold "delayThreshold",
+        sr.show_dev_ip as "showDevIp",
+        sr.show_src_ip as "showSrcIp",
+        sr.show_peer_ip as "showPeerIp",
+        sr.show_dest_ip as "showDestIp"
+        FROM snmp_repeat sr
+        WHERE sr.delete_flag = 0 and sr.hide_flag = 0
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryPeerIpNames" resultType="Map">
+        select
+        tosdbi.dev_ip AS "peerIp",
+        tosdbi.sysname AS "peerName"
+        from
+        snmp_dev_base_info tosdbi
+        where
+        1=1
+        <if test="peerIps != null and peerIps.size() &gt; 0">
+            and tosdbi.dev_ip in
+            <foreach close=")" collection="peerIps" index="" item="peerIp" open="(" separator=",">
+                #{peerIp}
+            </foreach>
+        </if>
+    </select>
+
+    <!--获取snmp监测趋势数据列表-->
+    <select id="verify" parameterType="com.wdkj.plugs.model.bo.SnmpRepeatQuery" resultMap="BaseResultMap">
+        SELECT
+        sr.*
+        FROM snmp_repeat sr
+        WHERE sr.hide_flag = 0
+        <if test="repeatQuery.srcIp != ''  and repeatQuery.srcIp != null">
+            AND sr.src_ip = #{repeatQuery.srcIp}
+        </if>
+        <if test="repeatQuery.destIp != '' and repeatQuery.destIp != null">
+            AND sr.dest_ip = #{repeatQuery.destIp}
+        </if>
+        <if test="repeatQuery.devIp != '' and repeatQuery.devIp != null">
+            AND sr.dev_ip = #{repeatQuery.devIp}
+        </if>
+        <if test="orgId!=null">
+            and sr.org_id = #{orgId}
+        </if>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and sr.creator_id = #{creatorId}
+        </if>
+        <if test="repeatQuery.id != ''  and repeatQuery.id != null">
+            AND sr.id != #{repeatQuery.id}
+        </if>
+    </select>
+
+
+    <!--获取snmp监测趋势数据列表-->
+    <select id="importDataVerify" resultType="com.wdkj.plugs.model.po.SnmpRepeatImportDataVerify">
+        SELECT
+        sr.id, sr.dev_ip as "devIp", sr.src_ip as "srcIp", sr.peer_ip as "peerIp", sr.dest_ip as "destIp" ,
+        org_id as "orgId"
+        FROM snmp_repeat sr
+        WHERE sr.hide_flag = 0
+        <if test="orgId!=null">
+            and sr.org_id = #{orgId}
+        </if>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and sr.creator_id = #{creatorId}
+        </if>
+    </select>
+
+    <update id="updateAlarmConfig">
+        UPDATE snmp_repeat
+        SET be_thr_value = #{snmpRepeatQuery.beThrValue},
+        de_thr_value = #{snmpRepeatQuery.deThrValue},
+        lr_de_thr_value = #{snmpRepeatQuery.lrDeThrValue},
+        lr_de_continue_num = #{snmpRepeatQuery.lrDeContinueNum},
+        lr_de_reach_per = #{snmpRepeatQuery.lrDeReachPer},
+        last_update_ts = #{snmpRepeatQuery.lastUpdateTs}
+        <where>
+            <if test="snmpRepeatQuery.ids!=null and snmpRepeatQuery.ids!=''">
+                and id = any(string_to_array(#{snmpRepeatQuery.ids}, ','))
+            </if>
+            <if test="orgIds != null and orgIds.size() &gt; 0">
+                and org_id in
+                <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId!=null">
+                and creator_id = #{creatorId}
+            </if>
+        </where>
+    </update>
+
+    <update id="updateRepeatHide">
+    UPDATE snmp_repeat
+    SET hide_flag = #{hideFlag}
+    WHERE
+      id = any(string_to_array(#{ids}, ','))
+  </update>
+
+    <select id="getHideRepeatList" resultType="Map">
+        SELECT
+        sr.id,
+        sr.repeat_name "repeatName",
+        sr.org_id "orgId",
+        (SELECT (case sc.org_type when 2 then CONCAT(sc.org_name,'(department)') else sc.org_name end) "orgName" FROM
+        sys_org sc
+        WHERE sr.org_id = sc.id LIMIT 1) ,
+        (SELECT (CASE WHEN sd."operator" IS NULL THEN '' ELSE sd."operator" END ) "operator" FROM special_data sd WHERE
+        ((sr.src_ip = sd.special_A_ip AND sr.dest_ip = sd.special_Z_ip)
+        OR (sr.src_ip = sd.special_Z_ip AND sr.dest_ip = sd.special_A_ip)) LIMIT 1),
+        sr.src_ip "srcIp",
+        sr.src_name "srcName",
+        sr.dev_ip "devIp",
+        sr.dev_name "devName",
+        sr.dev_port "devPort",
+        sr.dest_ip "destIp",
+        (CASE WHEN sr."dest_name" IS NULL THEN '' ELSE sr."dest_name" END ) "destName",
+        sr.peer_ip "peerIp",
+        sr.peer_name "peerName",
+        sr.peer_port "peerPort",
+        sr.snmp_task_code "taskCode",
+        sr.status status,
+        sr.show_dev_ip as "showDevIp",
+        sr.show_src_ip as "showSrcIp",
+        sr.show_peer_ip as "showPeerIp",
+        sr.show_dest_ip as "showDestIp"
+        FROM snmp_repeat sr
+        WHERE sr.hide_flag = 1 AND sr.delete_flag = 0
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and sr.org_id in
+            <foreach close=")" collection="orgIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        <if test="creatorId!=null">
+            and sr.creator_id = #{creatorId}
+        </if>
+        <if test="snmpRepeatQuery.data != '' and snmpRepeatQuery.data != null">
+            AND (sr.repeat_name LIKE CONCAT('%',#{snmpRepeatQuery.data},'%')
+            OR sr.show_src_ip LIKE CONCAT('%',#{snmpRepeatQuery.data},'%')
+            OR sr.show_dest_ip LIKE CONCAT('%',#{snmpRepeatQuery.data},'%')
+            OR sr.src_name LIKE CONCAT('%',#{snmpRepeatQuery.data},'%')
+            OR sr.dest_name LIKE CONCAT('%',#{snmpRepeatQuery.data},'%')
+            OR sr.show_dev_ip LIKE CONCAT('%',#{snmpRepeatQuery.data},'%')
+            OR sr.snmp_task_code LIKE CONCAT('%',#{snmpRepeatQuery.data},'%')
+            OR sr.show_peer_ip LIKE CONCAT('%',#{snmpRepeatQuery.data},'%'))
+        </if>
+        ORDER BY sr.create_time ASC
+    </select>
+
+    <select id="getSnmpRepeatById" parameterType="Integer" resultMap="BaseResultMap">
+SELECT
+      sr.id,
+      sr.dev_id,
+      sr.repeat_name,
+      sr.org_id,
+       (case so.org_type when 2 then CONCAT(so.org_name,'(department)') else so.org_name end) org_name,
+      sr.dev_ip,
+      sr.src_ip,
+      sr.dest_ip,
+      sr.src_name,
+      sr.dest_name,
+      sr.peer_ip,
+      sr.peer_name,
+      sr.peer_port,
+      sr.be_thr_value,
+      sr.de_thr_value,
+      sr.lr_de_thr_value,
+      sr.lr_de_continue_num,
+      sr.lr_de_reach_per,
+      sr.show_dev_ip,
+      sr.show_src_ip,
+      sr.show_peer_ip,
+      sr.show_dest_ip,
+      sr.gether_id,
+	  (SELECT er.id from engine_route er WHERE sr.id = er.biz_data_id and er."status" = 1 and er.data_source = 1) as link_id
+    FROM
+      snmp_repeat sr
+      LEFT JOIN sys_org so ON sr.org_id = so.id
+    WHERE
+      sr.id =  #{id}
+      AND sr.delete_flag = 0
+      AND sr.hide_flag = 0
+  </select>
+
+    <select id="selectByById" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from snmp_repeat
+        where id = #{id,jdbcType=BIGINT}
+        AND delete_flag = 0
+        AND hide_flag = 0
+    </select>
+
+    <select id="getSnmpTask" parameterType="integer" resultType="com.wdkj.plugs.model.po.SnmpTask">
+    SELECT
+      st.rate_type "rateType",
+      st.rate,
+      st.rate_unit "rateUnit",
+      st.operation_type "operationType"
+    FROM
+      snmp_task st
+    WHERE
+      st.dev_id = #{devId}
+  </select>
+
+    <select id="getRepeatState" resultMap="BaseResultMap">
+    SELECT id,
+           delete_flag
+    FROM snmp_repeat
+    WHERE id = any(string_to_array(#{ids}, ','))
+  </select>
+    <select id="getSpecialDataBySnmpCode" resultType="java.lang.Integer">
+        select id from special_data sd
+        <where>
+            <if test="codeList != null and codeList.size() &gt; 0">
+                and sd.snmp_repeat_code in
+                <foreach close=")" collection="codeList" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="getRepeatCodeList" resultType="java.lang.String">
+    SELECT snmp_task_code
+    FROM snmp_repeat
+    WHERE id = any(string_to_array(#{ids}, ','))
+  </select>
+
+    <select id="selectSpecialDataAllByRepeatIds" resultType="java.lang.Integer">
+        select count(id) from special_data
+        <where>
+            delete_flag = 0
+            <if test="ids != null and ids.size() &gt; 0">
+                and snmp_repeat_id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+
+    <update id="updatePeerSnmpRepeat" parameterType="com.wdkj.plugs.model.po.SnmpRepeat">
+        UPDATE snmp_repeat
+        <set>
+            <if test="peerName != null">
+                peer_name = #{peerName,jdbcType=VARCHAR},
+            </if>
+            <if test="peerIp != null">
+                peer_ip = #{peerIp,jdbcType=VARCHAR},
+            </if>
+            <if test="peerPort != null">
+                peer_port = #{peerPort,jdbcType=VARCHAR},
+            </if>
+            <if test="devFactory != null">
+                peer_factory = #{devFactory,jdbcType=VARCHAR},
+            </if>
+            <if test="destName != null">
+                dest_name = #{destName,jdbcType=VARCHAR},
+            </if>
+            <if test="lrDeThrValue != null">
+                lr_de_thr_value = #{lrDeThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="deThrValue != null">
+                de_thr_value = #{deThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="beThrValue != null">
+                be_thr_value = #{beThrValue,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeContinueNum != null">
+                lr_de_continue_num = #{lrDeContinueNum,jdbcType=INTEGER},
+            </if>
+            <if test="lrDeReachPer != null">
+                lr_de_reach_per = #{lrDeReachPer,jdbcType=INTEGER},
+            </if>
+            <!--<if test="showDevIp != null">
+                show_dev_ip = #{showDevIp,jdbcType=VARCHAR},
+            </if>
+            <if test="showSrcIp != null">
+                show_src_ip = #{showSrcIp,jdbcType=VARCHAR},
+            </if>-->
+            <if test="showPeerIp != null">
+                show_peer_ip = #{showPeerIp,jdbcType=VARCHAR},
+            </if>
+            <!--<if test="showDestIp != null">
+                show_dest_ip = #{showDestIp,jdbcType=VARCHAR},
+            </if>-->
+        </set>
+        WHERE
+        src_ip = #{srcIp}
+        <if test="devName != null">
+            AND peer_name IS NULL
+        </if>
+        <if test="devIp != null">
+            AND peer_ip IS NULL
+        </if>
+        <if test="devPort != null">
+            AND peer_port IS NULL
+        </if>
+        <if test="devFactory != null">
+            AND dest_name IS NULL
+        </if>
+        <if test="srcName != null">
+            AND peer_factory IS NULL
+        </if>
+    </update>
+    <update id="removeBindWithSpecial">
+        update special_data set snmp_repeat_code='',snmp_repeat_id=''
+        <where>
+            <if test="codeList != null and codeList.size() &gt; 0">
+                and snmp_repeat_code in
+                <foreach close=")" collection="codeList" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </update>
+    <update id="updateSpecialBysnmpIds">
+        update special_data set
+        snmp_repeat_code=null,
+        snmp_repeat_id=null,
+        state = (
+        CASE WHEN (display_id is null and dial_config_id is null ) THEN 0 ELSE state END
+        )
+        where 1=1
+        <if test="ids != null and ids.size() > 0 ">
+            and snmp_repeat_id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </update>
+
+    <select id="getRepeatStateById" resultType="int">
+    select status from snmp_repeat WHERE id = #{id}
+  </select>
+
+    <delete id="deletePhyLinkData">
+        DELETE FROM phy_link_data
+        WHERE route_type = 1
+        <if test="routeIds != null and routeIds.size() &gt; 0">
+            and route_id in
+            <foreach close=")" collection="routeIds" index="" item="routeId" open="(" separator=",">
+                #{routeId}
+            </foreach>
+        </if>
+    </delete>
+
+    <select id="selectByName" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from snmp_repeat
+        where id != #{id,jdbcType=BIGINT} and repeat_name = #{repeatName}
+    </select>
+
+    <select id="queryDashboard" parameterType="java.lang.Integer" resultType="java.lang.String">
+        SELECT name FROM dashboard_aggregation_indicator WHERE object_id = #{id} limit 1
+    </select>
+
+    <update id="updateDashboard">
+        UPDATE dashboard_aggregation_indicator SET name = #{name} WHERE object_id = #{id}
+    </update>
+
+    <select id="querySnmpDevInfoByDeviceId" resultType="java.lang.Integer">
+        SELECT id from	 snmp_dev_info WHERE dev_id = #{deviceId} and del_flag = 0 limit 1
+    </select>
+
+    <select id="queryGroups" resultType="com.wdkj.plugs.model.po.Group">
+        SELECT id,name FROM group_info where delete_flag = 0
+    </select>
+    <select id="getSpecialBysnmpIds" resultType="com.wdkj.plugs.model.po.SpecialData">
+        select id,snmp_repeat_code snmpRepeatCode,snmp_repeat_id snmpRepeatId,state from special_data
+        where 1=1
+        <if test="ids != null and ids.size() > 0 ">
+            and snmp_repeat_id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getMsgConfigCon" resultType="map">
+        SELECT id,
+        snmp_task_ids 	as	"snmpTaskIds"
+        FROM message_config_condition
+        WHERE #{id} = any (string_to_array(snmp_task_ids,','))
+    </select>
+
+    <update id="updateMsgConById">
+        update message_config_condition
+        set snmp_task_ids=#{snmpTaskIds}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteMsgConById">
+        delete from message_config_condition WHERE id = #{id}
+    </delete>
+
+
+    <!--查询默认值-->
+    <select id="getCodeTableListByParentType" resultType="com.wdkj.plugs.core.model.po.CodeTable">
+        select *
+        FROM sys_code_table
+        WHERE status = 1 and parent_type = #{parentType}
+    </select>
+
+    <select id="getDevPortInfo" resultType="map">
+        SELECT
+            t2.if_ip destIp,
+            t2.if_name destPortName,
+            t2.device_name destName
+        FROM
+            snmp_dev_port t1
+            INNER JOIN (
+            SELECT
+                sdp.ID,
+                sdp.if_ip,
+                sdp.if_name,
+                d.device_name,
+                MIN ( sdp.ID ) OVER ( PARTITION BY sdp.if_ip ) AS minId
+            FROM
+                snmp_dev_port sdp
+                LEFT JOIN device d ON sdp.dev_id = d.ID
+            WHERE
+                sdp.if_ip IS NOT NULL
+            ) t2 ON t1.ID = t2.minId and t1."id" = t2.id;
+
+    </select>
+
+    <select id="getDevPortInfoTemp" resultType="map">
+        SELECT
+            sdp.if_ip AS destIp,
+            sdp.if_name AS destPortName,
+            d.device_name AS destName
+        FROM snmp_dev_port sdp
+        LEFT JOIN device d ON sdp.dev_id = d.ID
+        INNER JOIN (
+            /* 获取每个IP对应的最小ID */
+            SELECT if_ip, MIN(ID) AS min_id
+            FROM snmp_dev_port
+            WHERE if_ip IS NOT NULL
+            GROUP BY if_ip
+        ) t ON sdp.id = t.min_id
+        WHERE sdp.if_ip IS NOT NULL
+    </select>
+    <select id="getDevPortInfoTempByDestIps" resultType="map">
+        SELECT
+        sdp.if_ip AS destIp,
+        sdp.if_name AS destPortName,
+        d.device_name AS destName
+        FROM snmp_dev_port sdp
+        LEFT JOIN device d ON sdp.dev_id = d.ID
+        INNER JOIN (
+        /* 获取每个IP对应的最小ID - 使用 EXISTS 替代 IN */
+        SELECT if_ip, MIN(ID) AS min_id
+        FROM snmp_dev_port
+        WHERE if_ip IS NOT NULL
+        <if test="destIps != null and destIps.size() > 0">
+            AND EXISTS (
+            SELECT 1 FROM (
+            VALUES
+            <foreach collection="destIps" item="destIp" separator=",">
+                (#{destIp})
+            </foreach>
+            ) AS ip_list(ip)
+            WHERE ip = if_ip
+            )
+        </if>
+        GROUP BY if_ip
+        ) t ON sdp.id = t.min_id
+        WHERE sdp.if_ip IS NOT NULL
+    </select>
+
+
+    <delete id="deleteRepeatAlarm">
+        delete from engine_alarm where id in (select alarm_id from engine_alarm_derive where biz_data_id in
+        <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+        and data_source = 1 )
+    </delete>
+
+    <delete id="deleteRepeatAlarmDerive">
+        delete from engine_alarm_derive where biz_data_id in
+        <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+        and data_source = 1
+    </delete>
+
+    <delete id="deleteRepeatAlarmHistory">
+        delete from engine_alarm_history where id in (select alarm_id from engine_alarm_derive_history where biz_data_id
+        in
+        <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+        and data_source = 1 )
+    </delete>
+
+    <delete id="deleteRepeatAlarmDeriveHistory">
+        delete from engine_alarm_derive_history where biz_data_id in
+        <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+            #{item}
+        </foreach>
+        and data_source = 1
+    </delete>
+
+
+    <!-- "status" IS '1已启动、2已暂停、3删除中'  -->
+    <!--     查询运行状态 开始-->
+    <select id="selectSpecialIdByEventState" resultType="com.wdkj.plugs.model.po.SnmpTaskRunStatePo">
+
+        SELECT
+        sr.id as "taskId",
+        et."runState"
+        FROM snmp_repeat sr
+        left join (
+        SELECT
+        biz_data_id AS "taskId",
+        CASE
+        MIN ("type" )
+        WHEN '1' THEN
+        3
+        WHEN '2' THEN
+        2
+        WHEN '3' THEN
+        2 ELSE 0
+        END "runState"
+        FROM
+        engine_event
+        WHERE
+        "status" = 1
+        AND data_source = 1
+        GROUP BY
+        biz_data_id
+        ) et on sr.id = et."taskId"
+        -- 运行状态条件
+        <where>
+            sr.delete_flag = 0
+            <if test="ids != null and ids.size() &gt; 0">
+                and sr.id in
+                <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="runState != null and runState == 1 ">
+                and "runState" is null and sr.status = 1
+            </if>
+            <if test="runState != null and runState == 2 ">
+                and "runState" = 2
+            </if>
+            <if test="runState != null and runState == 3 ">
+                and "runState" = 3
+            </if>
+            <if test="runState != null and runState == 4 ">
+                and sr.status != 1 and "runState" is null
+            </if>
+
+        </where>
+    </select>
+
+    <select id="findSysOrgByOrgIds" resultType="com.wdkj.plugs.model.vo.OrgVo">
+        SELECT
+        sc.id,
+        CASE
+        sc.org_type
+        WHEN 2 THEN
+        CONCAT ( sc.org_name, '(department)' )
+        ELSE sc.org_name
+        END name
+        FROM
+        sys_org sc
+        <where>
+            sc.is_delete = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and sc.id in
+                <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="getDeviceDataList" resultType="com.wdkj.plugs.model.po.device.Device">
+        select
+        dev.id, dev.device_code deviceCode,dev.device_ip deviceIp,dev.show_device_ip as "showDeviceIp",
+        CASE WHEN
+        dev.device_name IS NULL or dev.device_name = '' THEN
+        (SELECT sysname from snmp_dev_base_info where dev_id =dev.id ORDER BY create_ts desc limit 1 )
+        ELSE dev.device_name
+        END AS deviceName
+        from device dev
+        where del_flag = 0
+        and gether_code = #{getherCode}
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and dev.org_id in
+            <foreach close=")" collection="orgIds" index="" item="orgId" open="(" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+        order BY create_time desc
+    </select>
+    <select id="getSysgetherCodeById" resultType="java.lang.String">
+        SELECT gether_code from device where id = #{devId}
+    </select>
+    <select id="queryRouteIdBySnmpIds" resultType="java.lang.Integer">
+        SELECT id from engine_route
+        WHERE data_source = 1
+        <if test="ids != null and ids.size() &gt; 0">
+            and biz_data_id in
+            <foreach close=")" collection="ids" index="" item="id" open="(" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getDeviceInfoByDeviceIp" resultType="java.lang.String">
+        select device_ip from device where del_flag = 0
+        <if test="ips != null and ips.size() &gt; 0">
+            and device_ip in
+            <foreach close=")" collection="ips" index="" item="ip" open="(" separator=",">
+                #{ip}
+            </foreach>
+        </if>
+        <if test="orgIds != null and orgIds.size() &gt; 0">
+            and org_id in
+            <foreach close=")" collection="orgIds" index="" item="orgId" open="(" separator=",">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <update id="updateDeleteStateByIds">
+        update snmp_repeat set delete_flag = 1 , status = 3
+        where 1=1
+        <if test="taskIds != null and taskIds.size() &gt; 0">
+            and id in
+            <foreach close=")" collection="taskIds" index="" item="taskId" open="(" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </update>
+
+
+    <!--   type：类型（1：拨测  2：中继 3：专线 ，4 设备 ， 5：采集任务）-->
+    <insert id="batchInsertCleanTaskExcute">
+        insert into clean_task_excute (task_id,"type","status",excute_time)
+        values
+        <foreach collection="taskIds" item="taskId" separator=",">
+            ( #{taskId},2,0,#{nowTime})
+        </foreach>
+    </insert>
+
+
+    <insert id="batchUpdateCleanTaskExcute">
+        update clean_task_excute
+        set status =1 ,excute_time = #{nowTime}
+        where status =0 and type = 2
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </insert>
+
+
+    <delete id="clearExtractSnmpQualityData">
+        delete from extract_snmp_quality_data
+        where 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and task_id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </delete>
+
+</mapper>

@@ -1,0 +1,2286 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.nodequality.dao.mysql.INodeQualityDao">
+
+
+    <!--查询所有任务数 20220902注释-->
+    <!--     <select id="getTaskNumberAll" resultType="java.lang.Integer" parameterType="java.util.List"> -->
+    <!--         SELECT COUNT(DISTINCT probe_ip,pre_ip,cur_ip) FROM node_route_data -->
+    <!--         <where> -->
+    <!--             <if test="orgIds != null and orgIds.size() > 0"> -->
+    <!--                 and org_id IN -->
+    <!--                 <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")"> -->
+    <!--                     #{item} -->
+    <!--                 </foreach> -->
+    <!--             </if> -->
+    <!--         </where> -->
+    <!--     </select> -->
+    <select id="getLinkEventIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id linkId,string_agg(id, ',') eventIds FROM (
+        SELECT link_id ,id FROM engine_event t
+        <where>
+            data_source in (0,4)
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+              ]]>
+        </where>
+        UNION ALL
+        SELECT link_id ,id FROM engine_event_history_dial
+        <where>
+            data_source in (0,4)
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+              ]]>
+        </where>
+        )
+        group by link_id
+    </select>
+
+
+    <select id="getLinkRealTimeEventIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id linkId,string_agg(id, ',') eventIds FROM (
+        SELECT link_id ,id FROM engine_event t
+        <where>
+            data_source in (0,4)
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+              ]]>
+        </where>
+        )
+        group by link_id
+    </select>
+
+    <select id="getLinkHistoryEventIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id linkId,string_agg(id, ',') eventIds FROM (
+        SELECT link_id ,id FROM engine_event_history_dial
+        <where>
+            data_source in (0,4)
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+              ]]>
+        </where>
+        )
+        group by link_id
+    </select>
+
+
+    <select id="getLinkEngineEventIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id as "linkId",
+        id as "eventIds"
+        FROM engine_event t
+        where
+        data_source = 0
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[
+             and
+             (
+            (start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+              ]]>
+    </select>
+
+    <select id="getLinkEngineEventHistoryIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id as "linkId",
+        id as "eventIds"
+        FROM engine_event_history_dial
+        where
+        data_source = 0
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[
+             and
+             (
+            (start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+              ]]>
+    </select>
+
+
+    <select id="getLinkEngineEventIdListMap" resultType="java.util.Map">
+        SELECT link_id as "linkId",
+        id as "eventIds"
+        FROM engine_event t
+        where
+        data_source = 0
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[
+             and
+             (
+            (start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+              ]]>
+    </select>
+
+    <select id="getLinkEngineEventHistoryIdListMap" resultType="java.util.Map">
+        SELECT link_id as "linkId",
+        id as "eventIds"
+        FROM engine_event_history_dial
+        where
+        data_source = 0
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[
+             and
+             (
+            (start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+              ]]>
+    </select>
+
+
+    <select id="getLinkAlarmIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id linkId,string_agg(id, ',') eventIds FROM (
+        SELECT link_id ,id FROM engine_alarm_derive t
+        <where>
+            data_source = 0
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (alarm_start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (alarm_start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+            and link_id is not null
+              ]]>
+        </where>
+        UNION ALL
+        SELECT link_id ,id FROM engine_alarm_derive_history_dial
+        <where>
+            data_source = 0
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (alarm_start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (alarm_start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+            and link_id is not null
+              ]]>
+        </where>
+        )
+        group by link_id
+    </select>
+
+    <select id="getLinkRealTimeAlarmIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id linkId,string_agg(id, ',') eventIds FROM (
+        SELECT link_id ,id FROM engine_alarm_derive t
+        <where>
+            data_source = 0
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (alarm_start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (alarm_start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+            and link_id is not null
+              ]]>
+        </where>
+        )
+        group by link_id
+    </select>
+
+    <select id="getLinkHistoryAlarmIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id linkId,string_agg(id, ',') eventIds FROM (
+        SELECT link_id ,id FROM engine_alarm_derive_history_dial
+        <where>
+            data_source = 0
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (alarm_start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (alarm_start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+            and link_id is not null
+              ]]>
+        </where>
+        )
+        group by link_id
+    </select>
+
+
+    <select id="getLinkEngineAlarmIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id as "linkId",id as "eventIds" FROM engine_alarm_derive t
+        <where>
+            data_source = 0
+            and alarm_type in (1,2,3)
+            and recoveryed in (0,1)
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (alarm_start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (alarm_start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+            and link_id is not null
+              ]]>
+        </where>
+    </select>
+
+
+    <select id="getLinkEngineAlarmHistoryIdList" resultType="com.wdkj.plugs.model.vo.VLinkEventIdsInfo">
+        SELECT link_id as "linkId" ,id as "eventIds" FROM engine_alarm_derive_history_dial
+        <where>
+            data_source = 0
+            and alarm_type in (1,2,3)
+            and recoveryed in (0,1)
+            <if test="orgIdList != null and orgIdList.size() > 0">
+                and org_id IN
+                <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <![CDATA[
+             and
+             (
+            (alarm_start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (alarm_start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+            and link_id is not null
+              ]]>
+        </where>
+    </select>
+
+
+    <select id="getTaskNumberAll" resultType="java.lang.Integer" parameterType="java.util.List">
+        <!--SELECT
+			COUNT(DISTINCT node_event_data_id)
+		FROM
+			node_and_task
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id IN
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>-->
+        SELECT
+        COUNT( DISTINCT id )
+        FROM
+        engine_link
+        <where>
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND org_id IN
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <!--查询相关机构下的任务id-->
+    <select id="getTaskIds" resultType="java.lang.Integer" parameterType="java.util.List">
+        SELECT id FROM sys_dial_config
+        <where>
+            parent_Id=0 and is_paisheng != 1
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id IN
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <!--任务分析事件列表-->
+    <select id="getTaskEventList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "recoveryType",
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "devIp",
+        "taskType",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "eventType",
+        "createTs"
+        from(
+        (
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ee.type as "eventType",
+        ee.create_time "createTs"
+        from
+        engine_event ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id
+        WHERE
+        link.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        union all(
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ee.type as "eventType",
+        ee.create_time "createTs"
+        from
+        engine_event_history_dial ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id
+        WHERE
+        link.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <!--
+    <select id="getTaskEngineEventList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "recoveryType",
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "devIp",
+        "taskType",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "eventType",
+        "startTsLong",
+        "createTs"
+        from(
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.start_time as "startTsLong",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ee.type as "eventType",
+        ee.create_time "createTs"
+        from
+        engine_event ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ee.biz_data_id = sdc.id
+        WHERE
+        link.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+    -->
+    <select id="getTaskEngineEventList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "recoveryType",
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "eventType",
+        "startTsLong",
+        "createTs",
+        "bizDataId"
+        from(
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.start_time as "startTsLong",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        ee.type as "eventType",
+        ee.create_time "createTs",
+        ee.biz_data_id as "bizDataId"
+        from
+        engine_event ee
+        WHERE
+        ee.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTimeLong != null and nodeQualityEventListQuery.startTimeLong != ''">
+            <![CDATA[  AND  ee.last_active_time > #{nodeQualityEventListQuery.startTimeLong} ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTimeLong != null and nodeQualityEventListQuery.endTimeLong != ''">
+            <![CDATA[  AND ee.start_time < #{nodeQualityEventListQuery.endTimeLong} ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getTaskEngineEventHistoryList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "recoveryType",
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "eventType",
+        "startTsLong",
+        "createTs",
+        "bizDataId"
+        from(
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.start_time as "startTsLong",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ee.rel_id as "linkId",
+        ee.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ee."status" as "status",
+        ee.cause_type as "eventCauseType",
+        ee.type as "eventType",
+        ee.create_time "createTs",
+        ee.biz_data_id as "bizDataId"
+        from
+        engine_event_history_dial ee
+        WHERE
+        ee.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="nodeQualityEventListQuery.startTimeLong != null and nodeQualityEventListQuery.startTimeLong != ''">
+            <![CDATA[  AND  ee.last_active_time > #{nodeQualityEventListQuery.startTimeLong} ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTimeLong != null and nodeQualityEventListQuery.endTimeLong != ''">
+            <![CDATA[  AND ee.start_time < #{nodeQualityEventListQuery.endTimeLong} ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ee.type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ee.type in (2,3)
+        </if>
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ee.id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="getTaskAlarmtList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "devIp",
+        "taskType",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "eventType",
+        "createTs",
+        "recoveryType"
+        from(
+        (
+        select
+        to_char(to_timestamp(ead.alarm_start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs"
+        from
+        engine_alarm_derive ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        link.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        union all(
+        select
+        to_char(to_timestamp(ead.alarm_start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs"
+        from
+        engine_alarm_derive_history_dial ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event_history_dial ee on ee.id = ead.event_id
+        WHERE
+        link.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <!--
+    <select id="getTaskEngineAlarmtList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "devIp",
+        "taskType",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "eventType",
+        "createTs",
+        "startTsLong",
+        "recoveryType"
+        from(
+        select
+        to_char(to_timestamp(ead.alarm_start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.alarm_start_time as "startTsLong",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs"
+        from
+        engine_alarm_derive ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        link.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+    -->
+    <select id="getTaskEngineAlarmtList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "eventType",
+        "createTs",
+        "startTsLong",
+        "recoveryType",
+        "bizDataId"
+        from(
+        select
+        to_char(to_timestamp(ead.alarm_start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.alarm_start_time as "startTsLong",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs",
+        ead.biz_data_id as "bizDataId"
+        from
+        engine_alarm_derive ead
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTimeLong != null and nodeQualityEventListQuery.startTimeLong != ''">
+            <![CDATA[  AND  ee.last_active_time > #{nodeQualityEventListQuery.startTimeLong} ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTimeLong != null and nodeQualityEventListQuery.endTimeLong != ''">
+            <![CDATA[  AND ee.start_time < #{nodeQualityEventListQuery.endTimeLong} ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND ead.biz_data_id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="findDialTaskConfigTypesByTaskId" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        SELECT
+        sdc.id as "taskId",
+        sdc.dest_mac as "destMac",
+        sdc.config_type as "taskType"
+        FROM sys_dial_config sdc
+        WHERE
+        1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findEngineRouteByTaskId" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        SELECT
+        link.id as "linkId",
+        link.dev_ip as "devIp",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp"
+        FROM engine_route link
+        WHERE
+        1=1
+        and link.data_source in(0,4)
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND link.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <!--
+    <select id="getTaskEngineAlarmtHistoryList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "devIp",
+        "taskType",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "eventType",
+        "createTs",
+        "startTsLong",
+        "recoveryType"
+        from(
+        select
+        to_char(to_timestamp(ead.alarm_start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.alarm_start_time as "startTsLong",
+        link.dev_ip as "devIp",
+        sdc.config_type as "taskType",
+        link.data_source as "dataSource",
+        link.show_source_ip as "sourceIp",
+        link.show_dest_ip as "destIp",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs"
+        from
+        engine_alarm_derive_history ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT JOIN sys_dial_config sdc ON ead.biz_data_id = sdc.id
+        left join engine_event_history ee on ee.id = ead.event_id
+        WHERE
+        link.data_source in(0,4)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="nodeQualityEventListQuery.startTime != null and nodeQualityEventListQuery.startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{nodeQualityEventListQuery.startTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTime != null and nodeQualityEventListQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{nodeQualityEventListQuery.endTime}) ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null  and nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+        </if>
+        <if test="nodeQualityEventListQuery.eventType !=null and nodeQualityEventListQuery.eventType == 0">
+            and ead.alarm_type in (2,3)
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND sdc.id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+    -->
+
+    <select id="getTaskEngineAlarmtHistoryList" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "errorIp",
+        "preFurthestIp",
+        "linkId",
+        id,
+        "logTracertId",
+        "status",
+        "eventCauseType",
+        "eventType",
+        "createTs",
+        "startTsLong",
+        "recoveryType",
+        "bizDataId"
+        from(
+        select
+        to_char(to_timestamp(ead.alarm_start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        ee.duration_time as "durationOfTime",
+        ee.last_active_time as "lastActiveTs",
+        ee.ip as "errorIp",
+        ee.pre_furthest_ip as "preFurthestIp",
+        ead.rel_id as "linkId",
+        ead.id as id,
+        ee.recovery_type as "recoveryType",
+        ee.log_tracert_id as "logTracertId",
+        ead.recoveryed as "status",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.alarm_start_time as "startTsLong",
+        ead.alarm_type as "eventType",
+        ead.create_time "createTs",
+        ead.biz_data_id as "bizDataId"
+        from
+        engine_alarm_derive_history_dial ead
+        inner join engine_event_history_dial ee on ee.id = ead.event_id
+        WHERE
+        ead.data_source = 0
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in('0','1')
+        <if test="nodeQualityEventListQuery.startTimeLong != null">
+            <![CDATA[  AND  ee.last_active_time > #{nodeQualityEventListQuery.startTimeLong} ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.endTimeLong != null">
+            <![CDATA[  AND ee.start_time < #{nodeQualityEventListQuery.endTimeLong} ]]>
+        </if>
+        <if test="nodeQualityEventListQuery.eventType != null">
+            <if test="nodeQualityEventListQuery.eventType != 0">
+            and ead.alarm_type = #{nodeQualityEventListQuery.eventType}
+            </if>
+            <if test="nodeQualityEventListQuery.eventType == 0">
+                and ead.alarm_type in (2,3)
+            </if>
+        </if>
+        <if test="alarmtIds != null and alarmtIds.size() > 0">
+            AND ead.id in
+            <foreach collection="alarmtIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="nodeQualityEventListQuery.taskIds != null and nodeQualityEventListQuery.taskIds.size() > 0">
+            AND ead.biz_data_id in
+            <foreach collection="nodeQualityEventListQuery.taskIds" item="taskId" index="" open="(" separator=","
+                     close=")">
+                #{taskId}
+            </foreach>
+        </if>
+        )
+        <choose>
+            <when test="nodeQualityEventListQuery.fieldName != null and nodeQualityEventListQuery.fieldName != ''
+	                 and nodeQualityEventListQuery.orderBy != null and nodeQualityEventListQuery.orderBy != ''">
+                ORDER BY ${nodeQualityEventListQuery.fieldName} ${nodeQualityEventListQuery.orderBy}
+            </when>
+            <otherwise>
+                ORDER BY "startTs" desc
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <!--任务故障分析事件列表-->
+    <select id="getFaultTaskList" resultType="com.wdkj.plugs.model.vo.VTaskEventInfo">
+        SELECT
+        startTs,
+        durationOfTime as durationOfTime,
+        lastActiveTs as lastActiveTs,
+        errorIp as errorIp,
+        extraFlag as extraFlag,
+        linkId as linkId,
+        id as id,
+        logTracertId as logTracertId,
+        status as status,
+        eventCauseType as eventCauseType,
+        devIp as devIp,
+        taskType as taskType,
+        dataSource as dataSource,
+        INET_NTOA(sourceIp) as sourceIp,
+        INET_NTOA(destIp) as destIp,
+        eventType as eventType,
+        create_ts as createTs
+        FROM
+        (
+        SELECT
+        tr.fault_starttime as startTs,
+        event.last_active_ts - event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip_list as errorIp,
+        event.extra_flag as extraFlag,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        1 as eventType,
+        event.create_ts
+        FROM log_broken_event event
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id = link.biz_data_id and link.data_source in(0,4)
+        JOIN report_2_broken_event rbe ON event.id = rbe.event_id
+        JOIN tencent_report tr ON rbe.report_id = tr.id
+        <where>
+            <if test="taskEventListQuery.taskId != null">
+                AND link.biz_data_id = #{taskEventListQuery.taskId}
+            </if>
+            <if test="taskEventListQuery.startTime != null and taskEventListQuery.startTime != ''">
+                <![CDATA[  AND event.last_active_ts > UNIX_TIMESTAMP(#{taskEventListQuery.startTime}) ]]>
+            </if>
+            <if test="taskEventListQuery.endTime != null and taskEventListQuery.endTime != ''">
+                <![CDATA[  AND start_ts <= UNIX_TIMESTAMP(#{taskEventListQuery.endTime}) ]]>
+            </if>
+            <if test="taskEventListQuery.creatorId != null">
+                sdc.creator_id = #{taskEventListQuery.creatorId}
+            </if>
+        </where>
+
+        UNION ALL
+
+        SELECT
+        tr.fault_starttime as startTs,
+        event.last_active_ts - event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip as errorIp,
+        null as extraFlag,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        2 as eventType,
+        event.create_ts
+        FROM log_degradation_event event
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id and link.data_source in(0,4)
+        JOIN report_2_degradation_event rbe ON event.id = rbe.event_id
+        JOIN tencent_report tr ON rbe.report_id = tr.id
+        <where>
+            <if test="taskEventListQuery.taskId != null">
+                AND link.biz_data_id = #{taskEventListQuery.taskId}
+            </if>
+            <if test="taskEventListQuery.startTime != null and taskEventListQuery.startTime != ''">
+                <![CDATA[  AND event.last_active_ts > UNIX_TIMESTAMP(#{taskEventListQuery.startTime}) ]]>
+            </if>
+            <if test="taskEventListQuery.endTime != null and taskEventListQuery.endTime != ''">
+                <![CDATA[  AND start_ts <= UNIX_TIMESTAMP(#{taskEventListQuery.endTime}) ]]>
+            </if>
+            <if test="taskEventListQuery.creatorId != null">
+                sdc.creator_id = #{taskEventListQuery.creatorId}
+            </if>
+        </where>
+
+        UNION ALL
+
+        SELECT
+        tr.fault_starttime as startTs,
+        event.last_active_ts - event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip as errorIp,
+        null as extraFlag,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        3 as eventType,
+        event.create_ts
+        FROM log_lose_de_event event
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id and link.data_source in(0,4)
+        JOIN report_2_lose_degradation_event rbe ON event.id = rbe.event_id
+        JOIN tencent_report tr ON rbe.report_id = tr.id
+        <where>
+            <if test="taskEventListQuery.taskId != null">
+                AND link.biz_data_id = #{taskEventListQuery.taskId}
+            </if>
+            <if test="taskEventListQuery.startTime != null and taskEventListQuery.startTime != ''">
+                <![CDATA[  AND event.last_active_ts > UNIX_TIMESTAMP(#{taskEventListQuery.startTime}) ]]>
+            </if>
+            <if test="taskEventListQuery.endTime != null and taskEventListQuery.endTime != ''">
+                <![CDATA[  AND start_ts <= UNIX_TIMESTAMP(#{taskEventListQuery.endTime}) ]]>
+            </if>
+            <if test="taskEventListQuery.creatorId != null">
+                sdc.creator_id = #{taskEventListQuery.creatorId}
+            </if>
+        </where>
+        ) temp
+        <where>
+            <if test="taskEventListQuery.eventType == 1">
+                and temp.eventType = 1
+            </if>
+            <if test="taskEventListQuery.eventType == 2  or taskEventListQuery.eventType == 3">
+                and (temp.eventType = 2 or temp.eventType = 3)
+            </if>
+            <if test="taskEventListQuery.linkId != null">
+                and temp.linkId = #{taskEventListQuery.linkId}
+            </if>
+        </where>
+        <if test="taskEventListQuery.orderStr != null and taskEventListQuery.orderStr != ''">
+            ORDER BY ${taskEventListQuery.orderStr}
+        </if>
+    </select>
+
+
+    <!--查询所有未删除中继信息-->
+    <select id="getSnmpReatInfo" resultType="com.wdkj.plugs.model.po.SnmpRepeat">
+        SELECT
+            id as id,
+            repeat_name as repeatName,
+            dev_ip as devIp,
+            dev_name as devName,
+            dev_port as devPort,
+            src_ip as srcIp,
+            dev_factory as devFactory,
+            src_name as srcName,
+            peer_ip as peerIp,
+            peer_name as peerName,
+            peer_port as peerPort,
+            peer_factory as peerFactory,
+            dest_ip as destIp,
+            dest_name as destName,
+            create_time as createTime,
+            update_time as updateTime,
+            operator as operator,
+            org_id as orgId
+        FROM snmp_repeat
+        WHERE
+            delete_flag = 0
+    </select>
+
+    <!--查询专线资料信息-->
+    <select id="getSpecialData" resultType="com.wdkj.plugs.model.po.SpecialData">
+        SELECT
+        special_A_ip as specialAIp,
+        special_Z_ip as specialZIp,
+        special_Z_equipment as specialZEquipment,
+        special_Z_ip_name as specialZIpName
+        FROM special_data
+        <where>
+            delete_flag = 0
+        </where>
+    </select>
+
+    <!--查询拨测任务信息-->
+    <select id="getDialConfig" resultType="java.util.HashMap">
+        SELECT
+            dest_ip as ip,
+            dest_ip_name as name
+        FROM sys_dial_config
+        WHERE
+            parent_Id = 0
+    </select>
+
+    <!--根据id获取路径拓扑信息-->
+    <select id="getTopologyByTracertId" parameterType="java.lang.Integer"
+            resultType="com.wdkj.plugs.model.po.LogEventRoute">
+        SELECT
+        id as id,
+        trace_data as traceData
+        FROM log_event_route
+        <where>
+            <if test="tracertId != null">
+                and id = #{tracertId}
+            </if>
+        </where>
+    </select>
+
+    <!--节点名称查询-->
+    <select id="getNodesName" resultType="com.wdkj.plugs.model.po.BizIpRPort">
+        SELECT
+            ip as ip,
+            port as port,
+            "name" as "name",
+            alias as alias
+        FROM biz_ip_r_port
+    </select>
+    <!-- 获取链路信息 -->
+    <select id="getLinkById" resultType="com.wdkj.plugs.model.po.Link">
+        SELECT SL.id,
+               SL.source_ip sourceIp,
+               SL.dest_ip destIp,
+               SL.last_manage_user_id lastManageUserId,
+               SL.sys_client_and_linktype_id sysClientAndLinktypeId,
+               SL.create_ts createTs,
+               SL.last_report_ts lastReportTs,
+               SL.last_update_ts lastUpdateTs,
+               SL.route_path routePath,
+               SL.org_id orgId,
+               SL.trace_type traceType,
+               SL.unblocked,
+               SL.reached as reached,
+               SL.untrust_nodes untrustNodes
+        FROM sys_link SL
+        WHERE SL.id = #{linkId}
+    </select>
+
+
+    <select id="findEngineLinkByLinkIds" resultType="com.wdkj.plugs.model.vo.EngineLinkVo">
+        select
+        el.id linkId,
+        string_agg(DISTINCT el.current_node_ip,',') currentNodeIp,
+        string_agg(DISTINCT el.next_node_ip,',') nextNodeIp,
+        string_agg(DISTINCT er.show_source_ip,',')  sourceIp,
+        string_agg(DISTINCT er.show_dest_ip,',')  destIp
+        from engine_link el
+        left join engine_link_route elr on el.id = elr.link_id
+        left join engine_route er on er.id = elr.route_id
+        where
+        <if test="routeIds != null and routeIds.size() > 0">
+            el.id IN
+            <foreach collection="routeIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by el.id
+    </select>
+
+    <select id="findEngineLinkByLinkIdsOptimize" resultType="com.wdkj.plugs.model.vo.EngineLinkVo">
+        select
+        el.id linkId,
+        string_agg(DISTINCT el.current_node_ip,',') currentNodeIp,
+        string_agg(DISTINCT el.next_node_ip,',') nextNodeIp,
+        string_agg(DISTINCT er.show_source_ip,',')  sourceIp,
+        string_agg(DISTINCT er.show_dest_ip,',')  destIp
+        from engine_link el
+        left join engine_link_route elr on el.id = elr.link_id
+        left join engine_route er on er.id = elr.route_id
+        where
+        <if test="linkIds != null and linkIds.size() > 0">
+            el.id IN
+            <foreach collection="linkIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by el.id
+    </select>
+
+    <select id="findEngineLink" resultType="com.wdkj.plugs.model.vo.EngineLinkVo">
+        select
+            el.id linkId,
+            string_agg(DISTINCT el.current_node_ip,',') currentNodeIp,
+            string_agg(DISTINCT el.next_node_ip,',') nextNodeIp,
+            string_agg(DISTINCT er.probe_ip,',')  sourceIp
+        from engine_link el
+                 left join engine_link_route elr on el.id = elr.link_id
+                 left join engine_route er on er.id = elr.route_id
+        group by el.id
+    </select>
+
+    <select id="findAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        link.dest_ip as "destIp"
+        from
+        engine_event ee
+        LEFT JOIN engine_route link ON ee.rel_id = link.id
+        WHERE
+        link.data_source in(0,4)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime} ]]>
+        </if>
+    </select>
+
+    <select id="findNewAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+            ee.start_time as "startTsLong",
+            ee.recovery_time AS "lastActiveTsLong",
+            ee.id as id,
+            ee.type as "eventType",
+            ee.rel_id as "linkId",
+            ee.duration_time "durationOfTime",
+            ee.biz_data_id as taskId
+        from
+            engine_event ee
+        WHERE
+            ee.data_source = 0
+          AND ee.type in(1,2,3)
+          AND ee."status" in(0,1)
+        <![CDATA[
+          and
+            (
+                (start_time >= #{startTime} AND start_time < #{endTime})
+                    OR
+                (start_time < #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+
+        ]]>
+
+    </select>
+
+
+    <select id="findHistoryAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+            ee.start_time as "startTsLong",
+            ee.recovery_time AS "lastActiveTsLong",
+            ee.id as id,
+            ee.type as "eventType",
+            ee.rel_id as "linkId",
+            ee.duration_time "durationOfTime",
+            biz_data_id as taskId
+        from
+            engine_event_history_dial ee
+        WHERE
+            ee.data_source = 0
+          AND ee.type in(1,2,3)
+          AND ee."status" in(0,1)
+          and
+                 <![CDATA[(
+                (start_time >= #{startTime} AND start_time < #{endTime})
+                    OR
+                (start_time < #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+
+        ]]>
+    </select>
+
+    <select id="findEngineAlarmDeriveData" resultType="com.wdkj.plugs.model.vo.VNodeQualityAlarmEventInfo">
+        select
+        string_agg(ead.id,',') as alarmIds,
+        ead.event_id eventId
+        from
+        engine_alarm_derive ead
+        WHERE
+        ead.alarm_type in(1,2,3)
+        and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        AND ead.event_id > 0
+        <if test="eventIds != null and eventIds.size() > 0">
+            and ead.event_id IN
+            <foreach collection="eventIds" item="eventId" index="" open="(" separator="," close=")">
+                #{eventId}
+            </foreach>
+        </if>
+        GROUP BY ead.event_id
+    </select>
+
+    <select id="findHistoryEngineAlarmDeriveData" resultType="com.wdkj.plugs.model.vo.VNodeQualityAlarmEventInfo">
+        select
+        string_agg(ead.id,',') as alarmIds,
+        ead.event_id eventId
+        from
+        engine_alarm_derive_history_dial ead
+        WHERE
+        ead.alarm_type in(1,2,3)
+        and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        AND ead.event_id > 0
+        <if test="eventIds != null and eventIds.size() > 0">
+            and ead.event_id IN
+            <foreach collection="eventIds" item="eventId" index="" open="(" separator="," close=")">
+                #{eventId}
+            </foreach>
+        </if>
+        GROUP BY ead.event_id
+    </select>
+
+    <select id="findEngineEventData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.id as "eventId",
+        ee.start_time as "startTsLong",
+        ee.recovery_time AS "lastActiveTsLong",
+        ee.type "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time as "durationOfTime",
+        ee.biz_data_id as "taskId"
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 0
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+
+    </select>
+
+    <select id="findHistoryEngineEventData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.id as "eventId",
+        ee.start_time as "startTsLong",
+        ee.recovery_time AS "lastActiveTsLong",
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id as "taskId"
+        from
+        engine_event_history_dial ee
+        WHERE
+        ee.data_source = 0
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+    </select>
+
+    <select id="findAllAlarmEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.start_time as "startTsLong",
+        ee.recovery_time AS "lastActiveTsLong",
+        ead.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id taskId
+        from
+        (
+        select
+        id,alarm_type,
+        recoveryed,event_id
+        from
+        engine_alarm_derive ead
+        where ead.alarm_type in(1,2,3) and ead.data_source = 0
+        UNION ALL
+        select
+        id,alarm_type,
+        recoveryed,event_id
+        from
+        engine_alarm_derive_history_dial ead
+        where ead.alarm_type in(1,2,3) and ead.data_source = 0
+        ) ead
+        left join (
+        select
+        ee.id,
+        ee.start_time,
+        ee.recovery_time,
+        ee.type,
+        ee.rel_id,
+        ee.duration_time,
+        ee.biz_data_id
+        from engine_event ee
+        WHERE
+        ee.data_source = 0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime} ]]>
+        </if>
+        UNION ALL
+        select
+        ee.id,
+        ee.start_time,
+        ee.recovery_time,
+        ee.type,
+        ee.rel_id,
+        ee.duration_time,
+        ee.biz_data_id
+        from engine_event_history_dial ee
+        WHERE
+        ee.data_source = 0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and  ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime} ]]>
+        </if>
+        ) ee on ee.id = ead.event_id
+        WHERE
+        ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+    </select>
+
+    <select id="findAllEventRealTimeAndHistoryByTime" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.id as "eventId",
+        ee.start_time as "startTsLong",
+        ee.recovery_time AS "lastActiveTsLong",
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id taskId
+        from (
+        select
+        ee.id,
+        ee.start_time,
+        ee.recovery_time,
+        ee.type,
+        ee.rel_id,
+        ee.duration_time,
+        ee.biz_data_id
+        from engine_event ee
+        WHERE
+        ee.data_source = 0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime} ]]>
+        </if>
+        UNION ALL
+        select
+        ee.id,
+        ee.start_time,
+        ee.recovery_time,
+        ee.type,
+        ee.rel_id,
+        ee.duration_time,
+        ee.biz_data_id
+        from engine_event_history_dial ee
+        WHERE
+        ee.data_source = 0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and  ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime} ]]>
+        </if>
+        ) ee
+
+    </select>
+
+
+    <select id="findAllEventRealTimeByTime" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.id as "eventId",
+        ee.start_time as "startTsLong",
+        ee.recovery_time AS "lastActiveTsLong",
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time as "durationOfTime",
+        ee.biz_data_id as taskId
+        from engine_event ee
+        WHERE
+        ee.data_source = 0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime} ]]>
+        </if>
+    </select>
+
+    <select id="findAllEventHistoryByTime" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ee.id as "eventId",
+        ee.start_time as "startTsLong",
+        ee.recovery_time AS "lastActiveTsLong",
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time as "durationOfTime",
+        ee.biz_data_id as taskId
+        from engine_event_history_dial ee
+        WHERE
+        ee.data_source = 0
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND ee.start_time < #{endTime} ]]>
+        </if>
+    </select>
+
+    <select id="findAllAlarmRealTimeAndHistoryByTime" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id as "eventId"
+        from
+        (
+        select
+        id,alarm_type,
+        recoveryed,event_id
+        from
+        engine_alarm_derive ead
+        where ead.alarm_type in(1,2,3) and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        UNION ALL
+        select
+        id,alarm_type,
+        recoveryed,event_id
+        from
+        engine_alarm_derive_history_dial ead
+        where ead.alarm_type in(1,2,3) and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        ) ead
+    </select>
+
+    <select id="findAllAlarmRealTimeByTime" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+            id ,event_id as "eventId"
+        from
+            engine_alarm_derive ead
+        where ead.alarm_type in(1,2,3) and ead.data_source = 0
+          AND ead.recoveryed in('0','1')
+    </select>
+
+    <select id="findAllAlarmRealTimeByTimeMap" resultType="java.util.Map">
+        select
+            id ,event_id as "eventId"
+        from
+            engine_alarm_derive ead
+        where ead.alarm_type in(1,2,3) and ead.data_source = 0
+          AND ead.recoveryed in('0','1')
+    </select>
+
+    <select id="findAllAlarmHistoryByTime" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+            id ,event_id as "eventId"
+        from
+            engine_alarm_derive_history_dial ead
+        where ead.alarm_type in(1,2,3) and ead.data_source = 0
+          AND ead.recoveryed in('0','1')
+    </select>
+
+    <select id="findAllAlarmHistoryByTimeMap" resultType="java.util.Map">
+        select
+            id ,event_id as "eventId"
+        from
+            engine_alarm_derive_history_dial ead
+        where ead.alarm_type in(1,2,3) and ead.data_source = 0
+          AND ead.recoveryed in('0','1')
+    </select>
+
+
+    <select id="findTaskIdsByOrgIds" resultType="Integer" parameterType="com.wdkj.plugs.model.bo.NodeQualityListQuery">
+
+        SELECT
+        sdc.id id,
+        sdc.task_num as "taskNum",
+        sdc.source_ip as "sourceIp",
+        sdc.dest_ip as "destIp",
+        sdc.dest_ip_name as "destIpName"
+        FROM sys_dial_config sdc
+        WHERE sdc.parent_Id = 0 AND sdc.is_paisheng =0
+        <if test="orgIds != null and orgIds.size() > 0">
+            AND sdc.org_id IN
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getAllEventIds" resultType="Integer" parameterType="com.wdkj.plugs.model.bo.NodeQualityListQuery">
+        SELECT id FROM engine_event e
+        where
+        (<![CDATA[ e.recovery_time > #{startTime} ]]>
+        <![CDATA[AND (e.start_time <= #{endTime} or e.status = 1)   ]]>)
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id IN
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getAllAlarmIds" resultType="Integer" parameterType="com.wdkj.plugs.model.bo.NodeQualityListQuery">
+        SELECT id FROM engine_alarm_derive e
+        where
+        (<![CDATA[ e.recovery_time > #{startTime} ]]>
+        <![CDATA[AND (e.alarm_start_time <= #{endTime} or e.status = 1)   ]]>)
+        <if test="taskIds != null and taskIds.size() > 0">
+            and biz_data_id IN
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findEngineAlarmDeriveDataStr" resultType="java.lang.String">
+        SELECT string_agg(eventId || '_' || id, ',') AS alarm_id_str from (
+        select
+        ead.event_id as eventId,
+        string_agg(ead.id,'|') as id
+
+        from
+        engine_alarm_derive ead
+        WHERE
+        ead.alarm_type in(1,2,3)
+        and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        AND ead.event_id > 0
+        <if test="eventIds != null and eventIds.size() > 0">
+            and ead.event_id IN
+            <foreach collection="eventIds" item="eventId" index="" open="(" separator="," close=")">
+                #{eventId}
+            </foreach>
+        </if>
+        GROUP BY ead.event_id
+        )t
+    </select>
+
+    <select id="findHistoryEngineAlarmDeriveDataStr" resultType="java.lang.String">
+        SELECT string_agg(eventId || '_' || id, ',') AS alarm_id_str from (
+        select
+        ead.event_id eventId,
+        string_agg(ead.id,'|') as id
+        from
+        engine_alarm_derive_history_dial ead
+        WHERE
+        ead.alarm_type in(1,2,3)
+        and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        AND ead.event_id > 0
+        <if test="eventIds != null and eventIds.size() > 0">
+            and ead.event_id IN
+            <foreach collection="eventIds" item="eventId" index="" open="(" separator="," close=")">
+                #{eventId}
+            </foreach>
+        </if>
+        GROUP BY ead.event_id
+        ) t
+    </select>
+
+
+    <select id="findEngineAlarmDeriveDataMapByEventIdStr" resultType="java.util.Map">
+        select
+        ead.event_id as "eventId",
+        ead.id as "id"
+        from
+        engine_alarm_derive ead
+        WHERE
+        ead.alarm_type in(1,2,3)
+        and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds != ''">
+            and ead.event_id = any (string_to_array(#{eventIds},','))
+        </if>
+    </select>
+
+    <select id="findHistoryEngineAlarmDeriveDataMapByEventIdStr" resultType="java.util.Map">
+        select
+        ead.event_id "eventId",
+        ead.id as "id"
+        from
+        engine_alarm_derive_history_dial ead
+        WHERE
+        ead.alarm_type in(1,2,3)
+        and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds != ''">
+            and ead.event_id = any (string_to_array(#{eventIds},','))
+        </if>
+    </select>
+
+
+    <select id="findEngineAlarmDeriveDataMap" resultType="java.util.Map">
+        select
+        ead.event_id as "eventId",
+        ead.id as "id"
+        from
+        engine_alarm_derive ead
+        WHERE
+        ead.alarm_type in(1,2,3)
+        and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        AND ead.event_id > 0
+        <if test="eventIds != null and eventIds.size() > 0">
+            and ead.event_id IN
+            <foreach collection="eventIds" item="eventId" index="" open="(" separator="," close=")">
+                #{eventId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findHistoryEngineAlarmDeriveDataMap" resultType="java.util.Map">
+        select
+        ead.event_id "eventId",
+        ead.id as "id"
+        from
+        engine_alarm_derive_history_dial ead
+        WHERE
+        ead.alarm_type in(1,2,3)
+        and ead.data_source = 0
+        AND ead.recoveryed in(0,1)
+        AND ead.event_id > 0
+        <if test="eventIds != null and eventIds.size() > 0">
+            and ead.event_id IN
+            <foreach collection="eventIds" item="eventId" index="" open="(" separator="," close=")">
+                #{eventId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findEngineEventDataMap" resultType="java.util.Map">
+        select
+        ee.id as "eventId",
+        ee.start_time as "startTsLong",
+        ee.recovery_time AS "lastActiveTsLong",
+        ee.type "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time as "durationOfTime",
+        ee.biz_data_id as "taskId"
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 0
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+    </select>
+    <select id="findHistoryEngineEventDataMap" resultType="java.util.Map">
+        select
+        ee.id as "eventId",
+        ee.start_time as "startTsLong",
+        ee.recovery_time AS "lastActiveTsLong",
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id as "taskId"
+        from
+        engine_event_history_dial ee
+        WHERE
+        ee.data_source = 0
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+
+    </select>
+
+
+    <select id="getLinkEngineAlarmIdListMap" resultType="java.util.Map">
+        SELECT link_id as "linkId",
+        id as "eventIds"
+        FROM engine_alarm_derive t
+        where
+        data_source = 0
+        and alarm_type in (1,2,3)
+        and recoveryed in (0,1)
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[
+             and
+             (
+            (alarm_start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (alarm_start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+            and link_id is not null
+              ]]>
+    </select>
+
+    <select id="getLinkEngineAlarmHistoryIdListMap" resultType="java.util.Map">
+        SELECT link_id as "linkId" ,
+        id as "eventIds"
+        FROM engine_alarm_derive_history_dial
+        where
+        data_source = 0
+        and alarm_type in (1,2,3)
+        and recoveryed in (0,1)
+        <if test="orgIdList != null and orgIdList.size() > 0">
+            and org_id IN
+            <foreach collection="orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <![CDATA[
+             and
+             (
+            (alarm_start_time BETWEEN #{startTime} AND #{endTime})
+            OR
+            (alarm_start_time <= #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+            and link_id is not null
+              ]]>
+    </select>
+    <select id="findNewAllEngineEventByIdsMap" resultType="java.util.Map">
+        select
+            ee.start_time as "startTsLong",
+            ee.recovery_time AS "lastActiveTsLong",
+            ee.id as "id",
+            ee.type as "eventType",
+            ee.rel_id as "linkId",
+            ee.duration_time "durationOfTime",
+            ee.biz_data_id as "taskId"
+        from
+            engine_event ee
+        WHERE
+            ee.data_source = 0
+          AND ee.type in(1,2,3)
+          AND ee."status" in(0,1)
+        <![CDATA[
+          and
+            (
+                (start_time >= #{startTime} AND start_time < #{endTime})
+                    OR
+                (start_time < #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+
+        ]]>
+    </select>
+    <select id="findHistoryAllEngineEventByIdsMap" resultType="java.util.Map">
+        select
+            ee.start_time as "startTsLong",
+            ee.recovery_time AS "lastActiveTsLong",
+            ee.id as "id",
+            ee.type as "eventType",
+            ee.rel_id as "linkId",
+            ee.duration_time "durationOfTime",
+            biz_data_id as "taskId"
+        from
+            engine_event_history_dial ee
+        WHERE
+            ee.data_source = 0
+          AND ee.type in(1,2,3)
+          AND ee."status" in(0,1)
+          and
+                 <![CDATA[(
+                (start_time >= #{startTime} AND start_time < #{endTime})
+                    OR
+                (start_time < #{endTime} AND (recovery_time IS NULL OR recovery_time >= #{endTime})))
+
+        ]]>
+    </select>
+
+
+    <select id="getCountTotalLinkIds" resultType="Integer">
+        SELECT
+        COUNT(DISTINCT link_id ) as totalLinkIds
+        FROM
+        engine_link_route
+        <where>
+            <if test="query.orgIdList != null and query.orgIdList.size() > 0">
+                AND org_id IN
+                <foreach collection="query.orgIdList" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+</mapper>

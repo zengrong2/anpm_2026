@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.probetask.dao.SysDialConfigExtendMapper">
+
+
+    <resultMap id="BaseResultMap" type="com.wdkj.plugs.model.to.SysDialConfigImportResult">
+        <result column="id" property="id" jdbcType="INTEGER"></result>
+        <result column="config_type" property="configType" jdbcType="INTEGER"></result>
+        <result column="dest_ip" property="destIp" jdbcType="VARCHAR"></result>
+        <result column="dest_mac" property="destMac" jdbcType="VARCHAR"></result>
+        <result column="dest_port" property="destPort" jdbcType="INTEGER"></result>
+        <result column="org_id" property="orgId" jdbcType="INTEGER"></result>
+        <result column="source_ip" property="sourceIp" jdbcType="VARCHAR"></result>
+        <result column="source_port" property="sourcePort" jdbcType="INTEGER"></result>
+        <result column="tos" property="tosValue" jdbcType="INTEGER"></result>
+        <result column="session_path_track" property="sessionPathTrack" jdbcType="INTEGER"></result>
+    </resultMap>
+
+
+    <select id="queryAllGroup" resultType="com.wdkj.plugs.model.po.Group">
+        select id,name, org_id as "orgId" from group_info where delete_flag = 0
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="orgId" index="" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+    </select>
+    <select id="queryAllDialConfig" resultMap="BaseResultMap">
+        select id,config_type,dest_ip,dest_mac,dest_port,org_id,source_ip,source_port,tos,session_path_track
+        from  sys_dial_config
+        where parent_Id = 0 and is_paisheng = 0
+    </select>
+
+    <select id="queryAllDialConfigOrg" resultType="com.wdkj.plugs.model.to.SysDialConfigOrgResult">
+        select id,org_id as "orgId"
+        from  sys_dial_config
+        where parent_Id = 0 and is_paisheng = 0
+    </select>
+    <select id="queryGetherAll" resultType="com.wdkj.plugs.model.po.SysGether">
+
+        SELECT ip,org_id as "orgId",code,name
+        FROM sys_gether
+        WHERE type = 1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="getProbeIpListByOrgId" resultType="java.lang.String">
+        SELECT ip
+        FROM sys_gether
+        WHERE type = 1
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getProbeIpListByAuthorizedOrgId" resultType="java.lang.String">
+        SELECT ip
+        FROM sys_gether
+        WHERE type = 1
+        <if test="orgId != null and orgId > 0">
+            and #{orgId} = any(string_to_array(authorized_org_ids, ','))
+        </if>
+    </select>
+
+
+
+    <select id="findOwnAndBranchOrgIdByTreeNumber" resultType="Integer">
+        SELECT so.id FROM sys_org so where so.is_delete=0 and so.tree_number like CONCAT(#{treeNumber},'%')
+    </select>
+
+    <select id="getOrgTreeNumberByOrgId" resultType="String">
+        SELECT so.tree_number FROM sys_org so where so.is_delete=0 and so.id = #{orgId} limit 1
+    </select>
+
+
+    <insert id="insertGroup" parameterType="com.wdkj.plugs.model.po.Group" useGeneratedKeys="true" keyProperty="id"
+            keyColumn="id">
+    insert into group_info (name,remarks,delete_flag,create_time,creator_id,org_id)
+    values(#{record.name},#{record.remarks},#{record.deleteFlag},#{record.createTime},#{record.creatorId},#{record.orgId})
+  </insert>
+
+    <insert id="insertNetDeviceType" parameterType="com.wdkj.plugs.model.po.SysDataTable" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        INSERT INTO sys_data_table("key", "value", "lable", "status") VALUES (#{record.key}, #{record.value}, #{record.lable}, #{record.status});
+    </insert>
+
+
+    <update id="updateNetDeviceType" parameterType="com.wdkj.plugs.model.po.SysDataTable">
+        update sys_data_table
+        <set>
+            <if test="record.value != null">
+                "value" = #{record.value}
+            </if>
+        </set>
+        where id = #{record.id}
+    </update>
+
+
+    <select id="queryNetDeviceTypeCode" resultType="java.lang.String">
+        SELECT
+        "value"
+        FROM
+        sys_data_table
+        WHERE
+        "key" = #{key}
+        <if test="lable != null">
+            and lable = #{lable}
+        </if>
+    </select>
+    <select id="getGetherListByAuthorizedOrgId" resultType="com.wdkj.plugs.model.po.SysGether">
+        SELECT ip,code,name,id,type
+        FROM sys_gether
+        WHERE type = 1
+        <if test="orgId != null and orgId > 0">
+            and #{orgId} = any(string_to_array(authorized_org_ids, ','))
+        </if>
+    </select>
+
+
+</mapper>

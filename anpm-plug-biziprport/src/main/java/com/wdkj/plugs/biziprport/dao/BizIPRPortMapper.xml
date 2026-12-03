@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.biziprport.dao.IBizIPRPortDao">
+
+	<resultMap id="resultMap"
+		type="com.wdkj.plugs.model.po.BizIpRPort">
+		<result column="id" property="id" />
+		<result column="ip" property="ip" />
+		<result column="port" property="port" />
+		<result column="name" property="name" />
+		<result column="alias" property="alias" />
+		<result column="num" property="num" />
+		<result column="org_id" property="orgId" />
+	</resultMap>
+
+    <select id="query"   resultMap="resultMap">
+		select * from  biz_ip_r_port 
+		<where>
+			<if test="ipList != null and ipList.size>0">
+			  and ip in
+			  <foreach collection="ipList" item="item" index="" open="(" separator="," close=")">
+                  #{item}
+              </foreach>
+			</if>
+		</where>
+	</select>
+	
+	<select id="findByIp"   resultMap="resultMap" >
+		select * from  biz_ip_r_port where ip=#{ip}
+	</select>
+	
+	<select id="findByIpAndOrgId"   resultMap="resultMap" >
+		select * from  biz_ip_r_port where ip = #{ip} and org_id = #{orgId}
+	</select>
+	
+	<update id="update" parameterType="com.wdkj.plugs.model.po.BizIpRPort">
+		update biz_ip_r_port
+		<set>
+			<if test="port != null">
+				port=#{port,jdbcType=VARCHAR},
+			</if>
+			<if test="name != null">
+				name=#{name,jdbcType=VARCHAR},
+			</if>
+			<if test="alias != null">
+				alias=#{alias,jdbcType=VARCHAR},
+			</if>
+		</set>
+		where ip = #{ip,jdbcType=VARCHAR} and org_id = #{orgId}
+	</update>
+	
+	<insert id="save" parameterType="com.wdkj.plugs.model.po.BizIpRPort" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+		insert into biz_ip_r_port
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="ip != null">
+				ip,
+			</if>
+			<if test="port != null">
+				port,
+			</if>
+			<if test="name != null">
+				name,
+			</if>
+			<if test="alias != null">
+				alias,
+			</if>
+			<if test="num != null">
+				num,
+			</if>
+			<if test="orgId != null">
+				org_id,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			
+			<if test="ip != null">
+				#{ip,jdbcType=VARCHAR},
+			</if>
+			<if test="port != null">
+				#{port,jdbcType=VARCHAR},
+			</if>
+			<if test="name != null">
+				#{name,jdbcType=VARCHAR},
+			</if>
+			<if test="alias != null">
+				#{alias,jdbcType=VARCHAR},
+			</if>
+			<if test="num != null">
+				#{num,jdbcType=VARCHAR},
+			</if>
+			<if test="orgId != null">
+				#{orgId},
+			</if>
+		</trim>
+	</insert>
+
+</mapper>

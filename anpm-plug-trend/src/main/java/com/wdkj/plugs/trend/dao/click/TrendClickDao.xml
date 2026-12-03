@@ -1,0 +1,1738 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.trend.dao.click.ITrendClickDao">
+
+
+    <sql id="SQL_CREATE_TS_WHERE">
+        <choose>
+            <when test="level == 0">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+                ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00') ASC
+            </when>
+            <when test="level == 1">
+                GROUP BY formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00')
+                ORDER BY formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00') ASC
+            </when>
+            <when test="level == 2">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+                ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00') ASC
+            </when>
+            <when test="level == 4">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+                ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') ASC
+            </when>
+            <otherwise>
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+                ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') ASC
+            </otherwise>
+        </choose>
+    </sql>
+
+    <!--节点对丢包率与时延-->
+    <!--<select id="getNodesDelayAndLosePointCount" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM
+        (
+        <foreach collection="linkIdTableNameListMap.entrySet()" index="key" item="value" separator="union all">
+            SELECT
+            <choose>
+                <when test="level == 0">
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d 00:00:00') "time"
+                </when>
+                <when test="level == 1">
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:00:00') "time"
+                </when>
+                <when test="level == 2">
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:00') "time"
+                </when>
+                <when test="level == 4">
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S') "time"
+                </when>
+                <otherwise>
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S') "time"
+                </otherwise>
+            </choose>
+            FROM ${key}
+            WHERE
+            <if test="value != null and value.size() >0">
+                route_id in
+                <foreach collection="value" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            <if test="nodeIp != null and nodeIp != ''">
+                &lt;!&ndash; AND cur_ip = IPv4StringToNum(#{nodeIp})&ndash;&gt;
+                AND cur_ip = #{nodeIp}
+            </if>
+            <if test="preNodeIp != null and preNodeIp != ''">
+                &lt;!&ndash; AND pre_ip = IPv4StringToNum(#{preNodeIp})&ndash;&gt;
+                AND pre_ip = #{preNodeIp}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND create_ts >= toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+            <choose>
+                <when test="level == 0">
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d 00:00:00')
+                    ORDER BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d 00:00:00') ASC
+                </when>
+                <when test="level == 1">
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:00:00')
+                    ORDER BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:00:00') ASC
+                </when>
+                <when test="level == 2">
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:00')
+                    ORDER BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:00') ASC
+                </when>
+                <when test="level == 4">
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S')
+                    ORDER BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S') ASC
+                </when>
+                <otherwise>
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S')
+                    ORDER BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S') ASC
+                </otherwise>
+            </choose>
+        </foreach>
+        ) temp
+    </select>-->
+    <select id="getNodesDelayAndLosePointCount" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM
+        (
+        <foreach collection="delayLoseTableNameListMap.entrySet()" index="key" item="value" separator="union all">
+            SELECT
+            <choose>
+                <when test="levelType == 4">
+                    toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second) +#{levelDuration})
+                </when>
+                <when test="levelType == 1">
+                    toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute) +#{levelDuration}*60)
+                </when>
+                <when test="levelType == 2">
+                    toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+                </when>
+                <when test="levelType == 3">
+                    toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+                </when>
+            </choose> as "time"
+            FROM ${key}
+            WHERE
+            <if test="value.routeIds != null and value.routeIds.size() >0">
+                route_id in
+                <foreach collection="value.routeIds" item="routeId" index="index" open="(" close=")" separator=",">
+                    #{routeId}
+                </foreach>
+            </if>
+            <!--<if test="value.destIp != null and value.destIp != ''">
+                AND cur_ip = #{value.destIp}
+            </if>-->
+            <if test="value.destIps != null and value.destIps.size() >0">
+                AND cur_ip in
+                <foreach collection="value.destIps" item="destIp" index="index" open="(" close=")" separator=",">
+                    #{destIp}
+                </foreach>
+            </if>
+            <if test="preNodeIp != null and preNodeIp != ''">
+                AND pre_ip = #{preNodeIp}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND create_ts >= toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+            GROUP BY "time"
+            ORDER BY "time" ASC
+        </foreach>
+        ) temp
+    </select>
+
+
+    <!--节点对丢包率与时延-->
+    <!--<select id="getNodesDelayAndLosePoints" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendDelayAndLosePointInfo">
+        SELECT
+        <choose>
+            <when test="level == 1">
+                formatDateTime(date_sub(toDateTime("time"),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as "time"
+            </when>
+            <otherwise>
+                "time"
+            </otherwise>
+        </choose>
+        ,
+        ROUND(delay,2) as delay,ROUND(loseRate,2) as loseRate
+        FROM
+        (
+        <foreach collection="linkIdTableNameListMap.entrySet()" index="key" item="value" separator=" union all">
+            SELECT
+            ROUND(avg(IF(delay&lt;=0,NULL,delay)),2) as delay,
+            <choose>
+                <when test="level == 0">
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d 00:00:00') "time",
+                </when>
+                <when test="level == 1">
+                    formatDateTime(toDateTime(create_ts-1),'%Y-%m-%d %H:00:00') "time",
+                </when>
+                <when test="level == 2">
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:00') "time",
+                </when>
+                <when test="level == 4">
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S') "time",
+                </when>
+                <otherwise>
+                    formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S') "time",
+                </otherwise>
+            </choose>
+            ROUND(avg(lose_rate)/100 ,2) as loseRate
+            FROM ${key}
+            WHERE
+            <if test="value != null and value.size() >0">
+                route_id in
+                <foreach collection="value" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            <if test="nodeIp != null and nodeIp != ''">
+                &lt;!&ndash; AND cur_ip = IPv4StringToNum(#{nodeIp})&ndash;&gt;
+                AND cur_ip = #{nodeIp}
+            </if>
+            <if test="preNodeIp != null and preNodeIp != ''">
+                &lt;!&ndash; AND pre_ip = IPv4StringToNum(#{preNodeIp})&ndash;&gt;
+                AND pre_ip = #{preNodeIp}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND create_ts > toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            /* 这里不能等于 ， 因为 后台数据在查询的时候 ， 结束时间加了 一秒钟*/
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+            <choose>
+                <when test="level == 0">
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d 00:00:00')
+                </when>
+                <when test="level == 1">
+                    GROUP BY formatDateTime(toDateTime(create_ts-1),'%Y-%m-%d %H:00:00')
+                </when>
+                <when test="level == 2">
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:00')
+                </when>
+                <when test="level == 4">
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S')
+                </when>
+                <otherwise>
+                    GROUP BY formatDateTime(toDateTime(create_ts),'%Y-%m-%d %H:%M:%S')
+                </otherwise>
+            </choose>
+        </foreach>
+        ) temp
+        ORDER BY temp.time
+        <if test="pageNo != null and pageSize != null">
+            limit #{pageNo}, #{pageSize}
+        </if>
+    </select>-->
+    <select id="getNodesDelayAndLosePoints" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendDelayAndLosePointInfo">
+        SELECT
+        "time",
+        ROUND(delay,2) as delay,ROUND(loseRate,2) as loseRate
+        FROM
+        (
+        <foreach collection="delayLoseTableNameListMap.entrySet()" index="key" item="value" separator=" union all">
+            SELECT
+            ROUND(avg(IF(delay&lt;=0,NULL,delay)),2) as delay,
+            <choose>
+                <when test="levelType == 4">
+                    toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second) +#{levelDuration})
+                </when>
+                <when test="levelType == 1">
+                    toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute) +#{levelDuration}*60)
+                </when>
+                <when test="levelType == 2">
+                    toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+                </when>
+                <when test="levelType == 3">
+                    toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+                </when>
+            </choose> as "time",
+            ROUND(avg(lose_rate)/100 ,2) as loseRate
+            FROM ${key}
+            WHERE
+            <if test="value.routeIds != null and value.routeIds.size() >0">
+                route_id in
+                <foreach collection="value.routeIds" item="routeId" index="index" open="(" close=")" separator=",">
+                    #{routeId}
+                </foreach>
+            </if>
+            <!--<if test="value.destIp != null and value.destIp != ''">
+                AND cur_ip = #{value.destIp}
+            </if>-->
+            <if test="value.destIps != null and value.destIps.size() >0">
+                AND cur_ip in
+                <foreach collection="value.destIps" item="destIp" index="index" open="(" close=")" separator=",">
+                    #{destIp}
+                </foreach>
+            </if>
+            <if test="preNodeIp != null and preNodeIp != ''">
+                AND pre_ip = #{preNodeIp}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND create_ts > toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            /* 这里不能等于 ， 因为 后台数据在查询的时候 ， 结束时间加了 一秒钟*/
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+            GROUP BY "time"
+            ORDER BY "time" ASC
+        </foreach>
+        ) temp
+        ORDER BY temp.time
+        <if test="pageNo != null and pageSize != null">
+            limit #{pageNo}, #{pageSize}
+        </if>
+    </select>
+
+
+    <!-- 获取节点趋势图（小时粒度数据） -->
+    <!--<select id="getNodesDelayAndLosePointsByHour" resultType="com.wdkj.plugs.model.vo.VTrendDelayAndLosePointInfo">
+        SELECT
+        <choose>
+            <when test="level == 1">
+                formatDateTime(date_sub(toDateTime("time"),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as "time"
+            </when>
+            <otherwise>
+                "time"
+            </otherwise>
+        </choose>
+        ,
+        ROUND(delay,2) as delay,ROUND(loseRate,2) as loseRate
+        FROM
+        (
+        SELECT
+        ROUND(avg(IF(t.delay&lt;=0,NULL,delay)),2) as delay,
+        ROUND(avg(t.lose_rate)/100 ,2) as loseRate,
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+            </when>
+            <when test="level == 1">
+                formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00')
+            </when>
+            <when test="level == 2">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+            </when>
+            <when test="level == 4">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            </otherwise>
+        </choose>
+        as "time"
+        FROM (
+        <foreach collection="linkIdTableNameListMap.entrySet()" index="key" item="value" separator=" union all">
+            SELECT
+            delay,
+            create_ts,
+            lose_rate
+            FROM ${key}
+            WHERE
+            <if test="value != null and value.size() >0">
+                route_id in
+                <foreach collection="value" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            <if test="nodeIp != null and nodeIp != ''">
+                &lt;!&ndash; AND cur_ip = IPv4StringToNum(#{nodeIp})&ndash;&gt;
+                AND cur_ip = #{nodeIp}
+            </if>
+            <if test="preNodeIp != null and preNodeIp != ''">
+                &lt;!&ndash; AND pre_ip = IPv4StringToNum(#{preNodeIp}) &ndash;&gt;
+                AND pre_ip = #{preNodeIp}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND create_ts > toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+        </foreach>
+        ) t
+        <choose>
+            <when test="level == 0">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+            </when>
+            <when test="level == 1">
+                GROUP BY formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00')
+            </when>
+            <when test="level == 2">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+            </when>
+            <when test="level == 4">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            </when>
+            <otherwise>
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            </otherwise>
+        </choose>
+        ) temp
+    </select>-->
+    <select id="getNodesDelayAndLosePointsByHour" resultType="com.wdkj.plugs.model.vo.VTrendDelayAndLosePointInfo">
+        SELECT
+        "time",
+        ROUND(delay,2) as delay,ROUND(loseRate,2) as loseRate
+        FROM
+        (
+        SELECT
+        ROUND(avg(IF(t.delay&lt;=0,NULL,delay)),2) as delay,
+        ROUND(avg(t.lose_rate)/100 ,2) as loseRate,
+        <choose>
+            <when test="levelType == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second) +#{levelDuration})
+            </when>
+            <when test="levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute) +#{levelDuration}*60)
+            </when>
+            <when test="levelType == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose> as "time"
+        FROM (
+        <foreach collection="delayLoseTableNameListMap.entrySet()" index="key" item="value" separator=" union all">
+            SELECT
+            delay,
+            create_ts,
+            lose_rate
+            FROM ${key}
+            WHERE
+            <if test="value.routeIds != null and value.routeIds.size() >0">
+                route_id in
+                <foreach collection="value.routeIds" item="routeId" index="index" open="(" close=")" separator=",">
+                    #{routeId}
+                </foreach>
+            </if>
+            <!--<if test="value.destIp != null and value.destIp != ''">
+                AND cur_ip = #{value.destIp}
+            </if>-->
+            <if test="value.destIps != null and value.destIps.size() >0">
+                AND cur_ip in
+                <foreach collection="value.destIps" item="destIp" index="index" open="(" close=")" separator=",">
+                    #{destIp}
+                </foreach>
+            </if>
+            <if test="preNodeIp != null and preNodeIp != ''">
+                AND pre_ip = #{preNodeIp}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND create_ts > toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+        </foreach>
+        ) t
+        GROUP BY "time"
+        ORDER BY "time" ASC
+        ) temp
+    </select>
+
+    <!--获取链路时延-->
+    <select id="getLinkDelayPointCount" parameterType="com.wdkj.plugs.model.bo.TrendQuery" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM
+        (
+        SELECT "key"
+        FROM(
+        SELECT t.avg_delay as avg_delay,
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00') "key"
+            </when>
+            <when test="level == 1">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:00:00') "key"
+            </when>
+            <when test="level == 2">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00') "key"
+            </when>
+            <when test="level == 4">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') "key"
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') "key"
+            </otherwise>
+        </choose>
+        FROM ${tableName} t
+        WHERE
+        <choose>
+            <when test="level != 4">
+                <![CDATA[ t.avg_delay > 0 ]]>
+            </when>
+            <otherwise>
+                1=1
+            </otherwise>
+        </choose>
+        <if test="linkIds != null and linkIds.size() >0">
+            and t.route_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND t.create_ts > toUnixTimestamp(#{startTime})]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND t.create_ts <= toUnixTimestamp(#{endTime})]]>
+        </if>
+        ) temp
+        -- GROUP BY temp.key
+        <choose>
+            <when test="level == 0">
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d 00:00:00')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d 00:00:00') ASC
+            </when>
+            <when test="level == 1">
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:00:00')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:00:00') ASC
+            </when>
+            <when test="level == 2">
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:00')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:00') ASC
+            </when>
+            <when test="level == 4">
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:%S')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:%S') ASC
+            </when>
+            <otherwise>
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:%S')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:%S') ASC
+            </otherwise>
+        </choose>
+        ) temp
+    </select>
+
+    <!--获取链路时延-->
+    <select id="getLinkDelayPoints" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendPointInfo">
+        SELECT ROUND(avg_delay,2) as "value",
+        <choose>
+            <when test="level == 1">
+                formatDateTime(date_sub(toDateTime("key"),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as "key"
+            </when>
+            <otherwise>
+                "key"
+            </otherwise>
+        </choose>
+
+        FROM(
+        SELECT
+        <![CDATA[ avg(IF(t.avg_delay <= 0,NULL,t.avg_delay))  ]]> as avg_delay,
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+            </when>
+            <when test="level == 1">
+                formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00')
+            </when>
+            <when test="level == 2">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+            </when>
+            <when test="level == 4">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            </otherwise>
+        </choose>
+        as "key"
+        FROM ${tableName} t
+        WHERE
+        <choose>
+            <when test="level != 4">
+                <![CDATA[ t.avg_delay > 0 ]]>
+            </when>
+            <otherwise>
+                1=1
+            </otherwise>
+        </choose>
+        <if test="linkIds != null and linkIds.size() >0">
+            and t.route_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND t.create_ts > toUnixTimestamp(#{startTime})]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND t.create_ts <= toUnixTimestamp(#{endTime})]]>
+        </if>
+        <choose>
+            <when test="level == 0">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+                ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00') ASC
+            </when>
+            <when test="level == 1">
+                GROUP BY formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00')
+                ORDER BY formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00') ASC
+            </when>
+            <when test="level == 2">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+                ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00') ASC
+            </when>
+            <when test="level == 4">
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+                ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') ASC
+            </when>
+            <otherwise>
+                GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+                ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') ASC
+            </otherwise>
+        </choose>
+        ) temp
+
+        <if test="pageNo != null and pageSize != null">
+            limit #{pageNo}, #{pageSize}
+        </if>
+    </select>
+
+
+    <!--链路丢包趋势点数-->
+    <select id="getLinkLosePointCount" parameterType="com.wdkj.plugs.model.bo.TrendQuery" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM
+        (
+        SELECT "key"
+        FROM(
+        <foreach collection="linkIdTableNameListMap.entrySet()" index="key" item="value" separator="union all">
+            SELECT
+            <choose>
+                <when test="level == 0">
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+                </when>
+                <when test="level == 1">
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:00:00')
+                </when>
+                <when test="level == 2">
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+                </when>
+                <when test="level == 4">
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+                </when>
+                <otherwise>
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+                </otherwise>
+            </choose>
+            as "key",
+            CAST(t.lose_rate/100 AS DECIMAL(5,2)) as "value"
+            FROM ${key} t
+            WHERE
+            <if test="value != null and value.size() >0">
+                t.route_id in
+                <foreach collection="value" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            <if test="nodeIp != null and nodeIp != ''">
+                <!-- AND t.cur_ip = IPv4StringToNum(#{nodeIp})-->
+                AND t.cur_ip = #{nodeIp}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND t.create_ts > toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND t.create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+        </foreach>
+        )temp
+        <!--  GROUP BY temp.key
+         ORDER BY temp.key ASC -->
+        <choose>
+            <when test="level == 0">
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d 00:00:00')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d 00:00:00') ASC
+            </when>
+            <when test="level == 1">
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:00:00')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:00:00') ASC
+            </when>
+            <when test="level == 2">
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:00')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:00') ASC
+            </when>
+            <when test="level == 4">
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:%S')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:%S') ASC
+            </when>
+            <otherwise>
+                GROUP BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:%S')
+                ORDER BY formatDateTime(toDateTime(temp.key),'%Y-%m-%d %H:%M:%S') ASC
+            </otherwise>
+        </choose>
+        )temp1
+
+    </select>
+
+    <!--链路丢包趋势-->
+    <!--<select id="getLinkLosePoints" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendDelayAndLosePointInfo">
+        SELECT
+        <choose>
+            <when test="level == 1">
+                formatDateTime(date_sub(toDateTime("time"),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as "time",
+            </when>
+            <otherwise>
+                "time",
+            </otherwise>
+        </choose>
+
+        ROUND(delay,2) as delay,
+        ROUND(loseRate,2) as loseRate
+        FROM
+        (
+        <foreach collection="linkIdTableNameListMap.entrySet()" index="key" item="value" separator="union all">
+            SELECT
+            <choose>
+                <when test="level == 0">
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+                </when>
+                <when test="level == 1">
+                    formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00')
+                </when>
+                <when test="level == 2">
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+                </when>
+                <when test="level == 4">
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+                </when>
+                <otherwise>
+                    formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+                </otherwise>
+            </choose>
+            as "time",
+            round(avg(if(t.abs_delay &lt; 0 ,null,t.abs_delay)),2) delay,
+            CAST(avg(t.abs_lose_rate)/100 AS DECIMAL(5,2)) as loseRate
+            FROM ${key} t
+            WHERE
+            <if test="value != null and value.size() >0">
+                t.route_id in
+                <foreach collection="value" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+
+            <if test="nodeIp != null and nodeIp != ''">
+                AND t.cur_ip = #{nodeIp}
+    </if>
+    <if test="startTime != null and startTime != ''">
+        <![CDATA[ AND t.create_ts > toUnixTimestamp(#{startTime}) ]]>
+    </if>
+    <if test="endTime != null and endTime != ''">
+        <![CDATA[ AND t.create_ts <= toUnixTimestamp(#{endTime}) ]]>
+    </if>
+    <choose>
+        <when test="level == 0">
+            GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+            ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00') ASC
+        </when>
+        <when test="level == 1">
+            GROUP BY formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00')
+            ORDER BY formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00') ASC
+        </when>
+        <when test="level == 2">
+            GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+            ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00') ASC
+        </when>
+        <when test="level == 4">
+            GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') ASC
+        </when>
+        <otherwise>
+            GROUP BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            ORDER BY formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S') ASC
+        </otherwise>
+    </choose>
+</foreach>
+)temp
+        <if test="pageNo != null and pageSize != null">
+            limit #{pageNo}, #{pageSize}
+        </if>
+    </select>-->
+
+    <select id="getLinkLosePoints" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendDelayAndLosePointInfo">
+        SELECT
+        "time",
+        ROUND(delay,2) as delay,
+        ROUND(loseRate,2) as loseRate
+        FROM
+        (
+        <foreach collection="delayLoseTableNameListMap.entrySet()" index="key" item="value" separator="union all">
+            SELECT
+            <choose>
+                <when test="levelType == 4">
+                    toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second) +#{levelDuration})
+                </when>
+                <when test="levelType == 1">
+                    toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute) +#{levelDuration}*60)
+                </when>
+                <when test="levelType == 2">
+                    toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+                </when>
+                <when test="levelType == 3">
+                    toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+                </when>
+            </choose> as "time",
+            round(avg(if(t.abs_delay &lt; 0 ,null,t.abs_delay)),2) delay,
+            CAST(avg(t.abs_lose_rate)/100 AS DECIMAL(5,2)) as loseRate
+            FROM ${key} t
+            WHERE
+            <if test="value != null and value.routeIds != null and value.routeIds.size() >0">
+                t.route_id in
+                <foreach collection="value.routeIds" item="routeId" index="index" open="(" close=")" separator=",">
+                    #{routeId}
+                </foreach>
+            </if>
+
+            <!--<if test="value != null and value.destIp != null and value.destIp != ''">
+                AND t.cur_ip = #{value.destIp}
+            </if>-->
+            <if test="value != null and value.destIps != null and value.destIps.size() >0">
+                AND t.cur_ip in
+                <foreach collection="value.destIps" item="destIp" index="index" open="(" close=")" separator=",">
+                    #{destIp}
+                </foreach>
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND t.create_ts > toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND t.create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+            GROUP BY "time"
+            ORDER BY "time" ASC
+        </foreach>
+        )temp
+        <if test="pageNo != null and pageSize != null">
+            limit #{pageNo}, #{pageSize}
+        </if>
+    </select>
+
+
+    <!-- 专门查询小时粒度，如果有多条链路数据的单独查询方式 -->
+    <!--<select id="getLinkLosePointsByHour" resultType="com.wdkj.plugs.model.vo.VTrendDelayAndLosePointInfo">
+        SELECT
+        <choose>
+            <when test="level == 1">
+                formatDateTime(date_sub(toDateTime("time"),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as "time"
+            </when>
+            <otherwise>
+                "time"
+            </otherwise>
+        </choose>
+        ,ROUND(delay,
+        2) as delay,
+        ROUND(loseRate,
+        2) as loseRate
+        FROM
+        (
+        SELECT
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d 00:00:00')
+            </when>
+            <when test="level == 1">
+                formatDateTime(toDateTime(t.create_ts-1),'%Y-%m-%d %H:00:00')
+            </when>
+            <when test="level == 2">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:00')
+            </when>
+            <when test="level == 4">
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(t.create_ts),'%Y-%m-%d %H:%M:%S')
+            </otherwise>
+        </choose>
+        as "time",
+        round(avg(if(t.abs_delay &lt; 0 , null, t.abs_delay)), 2) delay,
+        CAST(avg(t.lose_rate)/ 100 AS DECIMAL(5,2)) as loseRate
+        FROM (
+        <foreach collection="linkIdTableNameListMap.entrySet()" index="key" item="value" separator="union all">
+            SELECT
+            t.create_ts,
+            t.abs_delay,
+            t.lose_rate
+            FROM ${key} t
+            WHERE
+            <if test="value != null and value.size() >0">
+                t.route_id in
+                <foreach collection="value" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+
+            <if test="nodeIp != null and nodeIp != ''">
+                AND t.cur_ip = #{nodeIp}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                <![CDATA[ AND t.create_ts > toUnixTimestamp(#{startTime}) ]]>
+            </if>
+            <if test="endTime != null and endTime != ''">
+                <![CDATA[ AND t.create_ts <= toUnixTimestamp(#{endTime}) ]]>
+            </if>
+        </foreach>
+
+        ) t
+        <include refid="SQL_CREATE_TS_WHERE"/>
+        ) temp
+
+        <if test="pageNo != null and pageSize != null">
+            limit #{pageNo}, #{pageSize}
+        </if>
+    </select>-->
+
+    <select id="getLinkLosePointsByHour" resultType="com.wdkj.plugs.model.vo.VTrendDelayAndLosePointInfo">
+    SELECT
+        "time",
+        ROUND(delay,
+        2) as delay,
+        ROUND(loseRate,
+        2) as loseRate
+        FROM
+        (
+        SELECT
+        <choose>
+        <when test="levelType == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second) +#{levelDuration})
+        </when>
+        <when test="levelType == 1">
+            toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute) +#{levelDuration}*60)
+        </when>
+        <when test="levelType == 2">
+            toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+        </when>
+        <when test="levelType == 3">
+            toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+        </when>
+        </choose> as "time",
+        round(avg(if(t.abs_delay &lt; 0 , null, t.abs_delay)), 2) delay,
+        CAST(avg(t.abs_lose_rate)/ 100 AS DECIMAL(5,2)) as loseRate
+    FROM (
+    <foreach collection="delayLoseTableNameListMap.entrySet()" index="key" item="value" separator="union all">
+        SELECT
+        t.create_ts,
+        t.abs_delay,
+        t.abs_lose_rate
+        FROM ${key} t
+        WHERE
+        <if test="value != null and value.routeIds != null and value.routeIds.size() >0">
+            t.route_id in
+            <foreach collection="value.routeIds" item="routeId" index="index" open="(" close=")" separator=",">
+                #{routeId}
+            </foreach>
+        </if>
+        <!--<if test="value != null and value.destIp != null and value.destIp != ''">
+            AND t.cur_ip = #{value.destIp}
+        </if>-->
+        <if test="value != null and value.destIps != null and value.destIps.size() >0">
+            AND t.cur_ip in
+            <foreach collection="value.destIps" item="destIp" index="index" open="(" close=")" separator=",">
+                #{destIp}
+            </foreach>
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND t.create_ts > toUnixTimestamp(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND t.create_ts <= toUnixTimestamp(#{endTime}) ]]>
+        </if>
+    </foreach>
+    ) t
+    GROUP BY "time"
+    ORDER BY "time" ASC
+    ) temp
+    <if test="pageNo != null and pageSize != null">
+        limit #{pageNo}, #{pageSize}
+    </if>
+    </select>
+
+
+    <!--获取可用率优良率小时点-->
+    <select id="getHourPoint" parameterType="com.wdkj.plugs.model.bo.TrendQuery" resultType="java.lang.String">
+        SELECT dateHour
+        FROM
+        <foreach collection="trendQuery.linkIdTableNameMap.entrySet()" index="key" item="value" separator=" union all "
+                 open="(" close=") aa">
+            SELECT formatDateTime(toDateTime(create_ts), '%Y-%m-%d %H:00:00') AS dateHour
+            FROM ${key}
+            <where>
+                route_id = #{value}
+                <if test="trendQuery.startTime != null and trendQuery.startTime != ''">
+                    <![CDATA[ and create_ts >= toUnixTimestamp(#{trendQuery.startTime}) ]]>
+                </if>
+                <if test="trendQuery.endTime != null and trendQuery.endTime != ''">
+                    <![CDATA[ and create_ts <= toUnixTimestamp(#{trendQuery.endTime}) ]]>
+                </if>
+                <if test="trendQuery.preNodeIp != null and trendQuery.preNodeIp != ''">
+                    <!-- and pre_ip = IPv4StringToNum(#{trendQuery.preNodeIp})-->
+                    and pre_ip = #{trendQuery.preNodeIp}
+                </if>
+                <if test="trendQuery.nodeIp != null and trendQuery.nodeIp != ''">
+                    <!-- and cur_ip = IPv4StringToNum(#{trendQuery.nodeIp}) -->
+                    and cur_ip = #{trendQuery.nodeIp}
+                </if>
+            </where>
+        </foreach>
+        group by dateHour
+        order by dateHour
+
+    </select>
+
+
+    <!--流量总点数-->
+    <select id="getDataPointCount" parameterType="com.wdkj.plugs.model.bo.TrendQuery" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM
+        ${snmpFlowTableName} flow
+        WHERE flow.flow_into >= 0
+        <if test="interfaceId != null and interfaceId != ''">
+            and flow.interface_id = #{interfaceId}
+        </if>
+        <if test="devId != null">
+            AND flow.dev_id = #{devId}
+        </if>
+        <if test="snmpDevInfoCreateTime != null ">
+            AND flow.create_ts > toUnixTimestamp(#{snmpDevInfoCreateTime})
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND flow.create_ts > toUnixTimestamp(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND flow.create_ts <= toUnixTimestamp(#{endTime}) ]]>
+        </if>
+    </select>
+
+
+    <!--流量数据-->
+    <!--levelType： 1分钟，2小时，3天,4秒  -->
+    <select id="getDataPoints" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendDataPointInfo">
+        select key,
+        devId,orgId,inData,outData
+        from(
+        SELECT
+
+        <choose>
+            <when test="levelType == 4">
+                toDateTime(toStartOfInterval(toDateTime(flow.create_ts -1),INTERVAL #{levelDuration} Second) +#{levelDuration})
+            </when>
+            <when test="levelType == 1">
+                toDateTime(toStartOfInterval(toDateTime(flow.create_ts -1),INTERVAL #{levelDuration} minute) +#{levelDuration}*60)
+            </when>
+            <when test="levelType == 2">
+                toDateTime(formatDateTime(date_sub(toDateTime(flow.create_ts -1),INTERVAL -#{levelDuration} hour),'%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="levelType == 3">
+                toDateTime(formatDateTime(date_sub(toDateTime(flow.create_ts -1),INTERVAL 0 day),'%Y-%m-%d 00:00:00'))
+            </when>
+        </choose>
+        as "key",
+        flow.dev_id devId,
+        flow.org_id orgId,
+        CAST(avg(flow_into_speed) AS DECIMAL(20,2)) as inData,
+        CAST(avg(flow_out_speed) AS DECIMAL(20,2))as outData
+        FROM
+        ${snmpFlowTableName} flow
+        WHERE
+        flow.flow_into >= 0
+        <if test="orgId != null and orgId != ''">
+            and flow.org_id = #{orgId}
+        </if>
+        <if test="interfaceId != null and interfaceId != ''">
+            and flow.interface_id = #{interfaceId}
+        </if>
+        <if test="devId != null">
+            AND flow.dev_id = #{devId}
+        </if>
+        <if test="snmpDevInfoCreateTime != null ">
+            AND flow.create_ts > toUnixTimestamp(#{snmpDevInfoCreateTime})
+        </if>
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND flow.create_ts > toUnixTimestamp(#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND flow.create_ts <= toUnixTimestamp(#{endTime}) ]]>
+        </if>
+        GROUP BY "key",flow.dev_id,flow.interface_id,flow.org_id
+        ORDER BY "key" ASC
+        <if test="pageNo != null and pageSize != null">
+            limit #{pageNo}, #{pageSize}
+        </if>
+        )
+    </select>
+
+        <!--<select id="getGoodUsablePointsHour" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+                resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">
+            select
+            <choose>
+                <when test="level == 1">
+                    formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as time,
+                </when>
+                <otherwise>
+                    "dataTime" as time ,
+                </otherwise>
+            </choose>
+            brokenDuration,
+            degradationDuration from (
+            SELECT
+            t.broken_event_time brokenDuration,
+            t.degradation_event_time degradationDuration,
+            dataTime
+            FROM (
+            SELECT
+            <choose>
+                <when test="level == 0">
+                    formatDateTime(toDateTime(report_ts),'%Y-%m-%d 00:00:00') dataTime,
+                </when>
+                <when test="level == 1">
+                    formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dataTime,
+                </when>
+                <when test="level == 2">
+                    formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:00') dataTime,
+                </when>
+                <when test="level == 4">
+                    formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+                </when>
+                <otherwise>
+                    formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+                </otherwise>
+            </choose>
+            sum(run_time) run_time
+            FROM
+            link_run_time
+            WHERE 1=1
+            <if test="linkIds != null and linkIds.size() >0">
+                AND link_id in
+                <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            AND report_ts > toUnixTimestamp(#{startTime})
+            AND report_ts &lt;= toUnixTimestamp(#{endTime})
+            GROUP BY dataTime
+
+            )r LEFT JOIN (
+            SELECT
+            <choose>
+                <when test="level == 0">
+                    formatDateTime(toDateTime(report_end_ts),'%Y-%m-%d 00:00:00') dataTime,
+                </when>
+                <when test="level == 1">
+                    formatDateTime(toDateTime(report_end_ts-1),'%Y-%m-%d %H:00:00') dataTime,
+                </when>
+                <when test="level == 2">
+                    formatDateTime(toDateTime(report_end_ts),'%Y-%m-%d %H:%M:00') dataTime,
+                </when>
+                <when test="level == 4">
+                    formatDateTime(toDateTime(report_end_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+                </when>
+                <otherwise>
+                    formatDateTime(toDateTime(report_end_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+                </otherwise>
+            </choose>
+            sum(broken_event_time) broken_event_time,
+            sum(degradation_event_time) degradation_event_time
+            FROM
+            link_event_data le
+            WHERE
+            <if test="linkIds != null and linkIds.size() >0">
+                link_id in
+                <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                    #{linkId}
+                </foreach>
+            </if>
+            AND report_end_ts > toUnixTimestamp(#{startTime})
+            AND report_end_ts &lt;= toUnixTimestamp(#{endTime})
+            GROUP BY dataTime
+            )t ON t.dataTime = r.dataTime)
+            order by time asc
+        </select>-->
+
+
+    <!--<select id="getGoodUsablePointsHour" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">
+        select
+        <choose>
+            <when test="level == 1">
+                formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as time,
+            </when>
+            <otherwise>
+                "dataTime" as time ,
+            </otherwise>
+        </choose>
+        brokenDuration,
+        (delayDegradationDuration+packDegradationDuration) degradationDuration
+        from (
+        SELECT
+        sum(if (run_time>0 and error_type = 1 and recover_flag = 0, run_time ,null)) AS brokenDuration,
+        sum(if (run_time>0 and error_type in(2,4) and delay_recover_flag = 0, run_time ,0)) AS delayDegradationDuration,
+        sum(if (run_time>0 and error_type in(3,4) and pack_recover_flag = 0, run_time ,0)) AS packDegradationDuration,
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d 00:00:00') dataTime
+            </when>
+            <when test="level == 1">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dataTime
+            </when>
+            <when test="level == 2">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:00') dataTime
+            </when>
+            <when test="level == 4">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime
+            </otherwise>
+        </choose>
+        FROM
+        task_run_time
+        WHERE
+        (recover_flag=0 OR delay_recover_flag=0 or pack_recover_flag=0)
+        <if test="linkIds != null and linkIds.size() >0">
+            AND route_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        AND report_ts > toUnixTimestamp(#{startTime})
+        AND report_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY dataTime
+        )
+        order by time asc
+    </select>-->
+
+    <select id="getGoodUsablePointsHour" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">
+        select
+        <choose>
+            <when test="level == 1">
+                formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as time,
+            </when>
+            <otherwise>
+                "dataTime" as time ,
+            </otherwise>
+        </choose>
+        bokenTotalTime brokenDuration,
+        degradationTotalTime degradationDuration
+        from (
+        SELECT
+--         route_id AS routeId,
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS bokenTotalTime,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationTotalTime,
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d 00:00:00') dataTime
+            </when>
+            <when test="level == 1">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dataTime
+            </when>
+            <when test="level == 2">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:00') dataTime
+            </when>
+            <when test="level == 4">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime
+            </otherwise>
+        </choose>
+        FROM
+        (
+        SELECT
+--         route_id ,
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+        FROM
+        task_run_time
+        WHERE
+        report_ts > toUnixTimestamp(#{startTime})
+        AND report_ts &lt;= toUnixTimestamp(#{endTime})
+        <if test="linkIds != null and linkIds.size() >0">
+            AND route_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        GROUP BY
+--         route_id,
+        report_ts
+        ) t
+        WHERE
+        (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag = 0)
+        GROUP BY
+--         t.route_id,
+        dataTime
+        )
+        ORDER BY
+        time ASC
+    </select>
+
+
+    <select id="getGoodUsablePointsHourTemp" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">
+        select
+        <choose>
+            <when test="level == 1">
+                formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as time,
+            </when>
+            <otherwise>
+                "dataTime" as time ,
+            </otherwise>
+        </choose>
+        bokenTotalTime brokenDuration,
+        degradationTotalTime degradationDuration
+        from (
+        SELECT
+        sum(if (run_time>0 and (has (error_types,1)) and recover_flag = 0 , run_time ,0)) AS bokenTotalTime,
+        SUM (IF( run_time > 0 AND
+        ((has ( error_types, 2 ) and delay_recover_flag = 0) or
+        (has(error_types,3) and pack_recover_flag = 0) or
+        (has(error_types,4) and (pack_recover_flag = 0 or
+        delay_recover_flag = 0) )), run_time, 0 )) AS degradationTotalTime,
+        <choose>
+            <when test="level == 0">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d 00:00:00') dataTime
+            </when>
+            <when test="level == 1">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dataTime
+            </when>
+            <when test="level == 2">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:00') dataTime
+            </when>
+            <when test="level == 4">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime
+            </otherwise>
+        </choose>
+        FROM
+        (
+        SELECT
+        report_ts ,
+        groupUniqArray(error_type) error_types,
+        sum(run_time) run_time ,
+        MAX(recover_flag) recover_flag,
+        MAX(delay_recover_flag) delay_recover_flag,
+        MAX(pack_recover_flag) pack_recover_flag
+        FROM
+        task_run_time
+        WHERE
+        report_ts > #{startTimeLong}
+        AND report_ts &lt;= #{endTimeLong}
+        <if test="linkIds != null and linkIds.size() >0">
+            AND route_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        GROUP BY
+        report_ts
+        ) t
+        WHERE
+        (recover_flag=0 OR delay_recover_flag=0 OR pack_recover_flag = 0)
+        GROUP BY
+        dataTime
+        )
+        ORDER BY
+        time ASC
+    </select>
+
+
+    <!--    <select id="getGoodUsablePointsHour" parameterType="com.wdkj.plugs.model.bo.TrendQuery"-->
+<!--            resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">-->
+<!--        select formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as-->
+<!--        time,brokenDuration,-->
+<!--        degradationDuration from (-->
+<!--        SELECT-->
+<!--        t.broken_event_time brokenDuration,-->
+<!--        t.degradation_event_time degradationDuration,-->
+<!--        dataTime-->
+<!--        FROM (-->
+<!--        SELECT-->
+<!--        formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dataTime,-->
+<!--        sum(run_time) run_time-->
+<!--        FROM-->
+<!--        link_run_time-->
+<!--        WHERE 1=1-->
+<!--        <if test="linkIds != null and linkIds.size() >0">-->
+<!--            AND link_id in-->
+<!--            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+<!--                #{linkId}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        AND report_ts > toUnixTimestamp(#{startTime})-->
+<!--        AND report_ts &lt;= toUnixTimestamp(#{endTime})-->
+<!--        GROUP BY dataTime-->
+
+<!--        )r LEFT JOIN (-->
+<!--        SELECT-->
+<!--        formatDateTime(toDateTime(report_end_ts-1),'%Y-%m-%d %H:00:00') dataTime,-->
+<!--        sum(broken_event_time) broken_event_time,-->
+<!--        sum(degradation_event_time) degradation_event_time-->
+<!--        FROM-->
+<!--        link_event_data le-->
+<!--        WHERE-->
+<!--        <if test="linkIds != null and linkIds.size() >0">-->
+<!--            link_id in-->
+<!--            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+<!--                #{linkId}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        AND report_end_ts > toUnixTimestamp(#{startTime})-->
+<!--        AND report_end_ts &lt;= toUnixTimestamp(#{endTime})-->
+<!--        GROUP BY dataTime-->
+<!--        )t ON t.dataTime = r.dataTime)-->
+<!--        order by time asc-->
+<!--    </select>-->
+
+    <select id="getGoodUsablePointsDay" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">
+        SELECT
+        t.broken_event_time brokenDuration,
+        t.degradation_event_time degradationDuration,
+        dataTime as "time"
+        FROM (
+        SELECT
+        formatDateTime(toDateTime(report_end_ts),'%F') as dataTime,
+        sum(broken_event_time) broken_event_time,
+        sum(degradation_event_time) degradation_event_time
+        FROM
+        link_event_data le
+        WHERE
+        <if test="linkIds != null and linkIds.size() >0">
+            link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        AND report_end_ts > toUnixTimestamp(#{startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY dataTime
+        )t LEFT JOIN (
+        SELECT
+        formatDateTime(toDateTime(report_ts),'%F') as dataTime,
+        sum(run_time) run_time
+        FROM
+        link_run_time
+        WHERE 1=1
+        <if test="linkIds != null and linkIds.size() >0">
+            AND link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        AND report_ts > toUnixTimestamp(#{startTime})
+        AND report_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY dataTime
+        )r ON t.dataTime = r.dataTime
+    </select>
+
+    <select id="getGoodUsablePointsHourNew" parameterType="com.wdkj.plugs.model.bo.TrendQuery" resultType="map">
+        SELECT
+        formatDateTime(toDateTime(report_end_ts),'%Y-%m-%d %H:%M:%S') time,
+        broken_event_time broken_event_time,
+        degradation_event_time degradation_event_time
+        FROM
+        link_event_data le
+        WHERE
+        report_end_ts > toUnixTimestamp(#{startTime})
+        AND report_end_ts &lt;= toUnixTimestamp(#{endTime})
+        <if test="linkIds != null and linkIds.size() >0">
+            and link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+    </select>
+
+<!--    <select id="getRunTime" parameterType="com.wdkj.plugs.model.bo.TrendQuery"-->
+<!--            resultType="com.wdkj.plugs.model.vo.VRunTime">-->
+<!--        select formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dataTime,runTime-->
+<!--        from (-->
+<!--        SELECT-->
+<!--        <choose>-->
+<!--            <when test="queryType != null and queryType == 1">-->
+<!--                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dataTime,-->
+<!--            </when>-->
+<!--            <otherwise>-->
+<!--                formatDateTime(toDateTime(report_ts-1),'%F') dataTime,-->
+<!--            </otherwise>-->
+<!--        </choose>-->
+<!--        sum(run_time) runTime-->
+<!--        FROM-->
+<!--        link_run_time-->
+<!--        WHERE 1=1-->
+<!--        <if test="trendQuery.linkIds != null and trendQuery.linkIds.size() >0">-->
+<!--            and link_id in-->
+<!--            <foreach collection="trendQuery.linkIds" item="linkId" index="index" open="(" close=")" separator=",">-->
+<!--                #{linkId}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        AND report_ts>toUnixTimestamp(#{trendQuery.startTime})-->
+<!--        AND report_ts&lt;=toUnixTimestamp(#{trendQuery.endTime})-->
+<!--        GROUP BY dataTime-->
+<!--        ) ORDER BY dataTime asc-->
+<!--    </select>-->
+
+    <!--<select id="getRunTime" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VRunTime">
+       select
+        <choose>
+            <when test="trendQuery.level == 1">
+                formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dataTime,
+            </when>
+            <otherwise>
+                "dataTime" as dataTime ,
+            </otherwise>
+        </choose>
+        runTime
+        from (
+        SELECT
+        <choose>
+            <when test="trendQuery.level == 0">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d 00:00:00') dataTime,
+            </when>
+            <when test="trendQuery.level == 1">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dataTime,
+            </when>
+            <when test="trendQuery.level == 2">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:00') dataTime,
+            </when>
+            <when test="trendQuery.level == 4">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+            </otherwise>
+        </choose>
+        sum(run_time) runTime
+        FROM
+        link_run_time
+        WHERE
+        report_ts>toUnixTimestamp(#{trendQuery.startTime})
+        AND report_ts&lt;=toUnixTimestamp(#{trendQuery.endTime})
+        <if test="trendQuery.linkIds != null and trendQuery.linkIds.size() >0">
+            and link_id in
+            <foreach collection="trendQuery.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        GROUP BY dataTime
+        ) ORDER BY dataTime asc
+    </select>-->
+
+    <select id="getRunTime" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VRunTime">
+        select
+        <choose>
+            <when test="trendQuery.level == 1">
+                formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dataTime,
+            </when>
+            <otherwise>
+                "dataTime" as dataTime ,
+            </otherwise>
+        </choose>
+        runTime
+        from (
+        SELECT
+        <choose>
+            <when test="trendQuery.level == 0">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d 00:00:00') dataTime,
+            </when>
+            <when test="trendQuery.level == 1">
+                formatDateTime(toDateTime(report_ts-1),'%Y-%m-%d %H:00:00') dataTime,
+            </when>
+            <when test="trendQuery.level == 2">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:00') dataTime,
+            </when>
+            <when test="trendQuery.level == 4">
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+            </when>
+            <otherwise>
+                formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+            </otherwise>
+        </choose>
+        sum(run_time) runTime
+        FROM
+        task_run_time
+        WHERE
+        replenish_flag = 0
+        AND report_ts > #{trendQuery.startTimeLong}
+        AND report_ts &lt;= #{trendQuery.endTimeLong}
+        <if test="trendQuery.linkIds != null and trendQuery.linkIds.size() >0">
+            and route_id in
+            <foreach collection="trendQuery.linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        GROUP BY dataTime
+        ) ORDER BY dataTime asc
+    </select>
+
+    <!--<select id="getRunTimeList" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VRunTime">
+        SELECT
+        formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+        run_time runTime
+        FROM
+        link_run_time
+        WHERE
+        report_ts>toUnixTimestamp(#{startTime})
+        AND report_ts&lt;=toUnixTimestamp(#{endTime})
+        <if test="linkIds != null and linkIds.size() >0">
+            and link_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        ORDER BY dataTime
+    </select>-->
+    <select id="getRunTimeList" parameterType="com.wdkj.plugs.model.bo.TrendQuery"
+            resultType="com.wdkj.plugs.model.vo.VRunTime">
+        SELECT
+        formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:%M:%S') dataTime,
+        run_time runTime
+        FROM
+        task_run_time
+        WHERE
+        replenish_flag = 0
+        AND report_ts>toUnixTimestamp(#{startTime})
+        AND report_ts&lt;=toUnixTimestamp(#{endTime})
+        <if test="linkIds != null and linkIds.size() >0">
+            and route_id in
+            <foreach collection="linkIds" item="linkId" index="index" open="(" close=")" separator=",">
+                #{linkId}
+            </foreach>
+        </if>
+        ORDER BY dataTime
+    </select>
+
+
+    <!-- level: 3 秒，2 分钟，1 小时，0 天 ， levelDuration:具体的时长 -->
+    <sql id="BASE_FLOW_DATE_TIME_SQL">
+        <choose>
+            <when test="level == 3 or level == 4">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} Second) +#{levelDuration})
+            </when>
+            <when test="level == 2">
+                toDateTime(toStartOfInterval(toDateTime(create_ts -1),INTERVAL #{levelDuration} minute) +#{levelDuration}*60)
+            </when>
+            <when test="level == 1">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL -#{levelDuration} hour),
+                '%Y-%m-%d %H:00:00'))
+            </when>
+            <when test="level == 0">
+                toDateTime(formatDateTime(date_sub(toDateTime(create_ts -1),INTERVAL 0 day),
+                '%Y-%m-%d 00:00:00'))
+            </when>
+        </choose> as "keyTs"
+    </sql>
+
+
+    <select id="getSpecialFlowTrend" resultType="com.wdkj.plugs.model.vo.VSpecialFlowVo">
+        select *,
+        "keyTs" as "key"
+        from (
+        SELECT
+        round(avg(if(flow_into_speed=-1,null,flow_into_speed)),2) intoSpeed,
+        round(avg(if(flow_out_speed=-1,null,flow_out_speed)),2) outSpeed,
+        <include refid="BASE_FLOW_DATE_TIME_SQL"/>
+        FROM
+        special_bandwidth_rate
+        WHERE special_id = #{specialId}
+        AND( flow_into_speed != -1
+        OR flow_out_speed != -1)
+        AND create_ts > toUnixTimestamp(#{startTime})
+        AND create_ts &lt;= toUnixTimestamp(#{endTime})
+        GROUP BY "keyTs" ORDER BY "keyTs"
+        ) le
+    </select>
+
+
+    <select id="getOldRunTimeDataList" resultType="com.wdkj.plugs.model.vo.VRunTime">
+        select
+        formatDateTime(date_sub(toDateTime(dataTime),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as dataTime,
+        runTime
+        from (
+        SELECT
+        formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:00:00') dataTime,
+        sum(run_time) runTime
+        FROM
+        task_run_time_hour
+        WHERE
+        task_type  = #{trendQuery.dataSource}
+        <if test = "trendQuery.taskIds !=null and trendQuery.taskIds.size() >0 " >
+            AND task_id IN
+            <foreach collection = "trendQuery.taskIds" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{trendQuery.startTimeLong} ]]>
+        <![CDATA[ AND report_ts < #{trendQuery.endTimeLong} ]]>
+        GROUP BY
+        dataTime
+        ) t
+
+    </select>
+
+
+    <select id="getOldGoodUsablePointsHourTemp" resultType="com.wdkj.plugs.model.vo.VTrendGoodAndUsablePointInfo">
+        select
+        formatDateTime(date_sub(toDateTime(time),INTERVAL -1 hour),'%Y-%m-%d %H:00:00') as time,
+        brokenDuration,
+        degradationDuration
+        from (
+        SELECT
+        formatDateTime(toDateTime(report_ts),'%Y-%m-%d %H:00:00') time,
+        sum(broken_duration) brokenDuration ,
+        sum(degradation_duration) degradationDuration
+        FROM
+        task_run_time_hour
+        WHERE
+        task_type  = #{trendQuery.dataSource}
+        <if test = "trendQuery.taskIds !=null and trendQuery.taskIds.size() >0 " >
+            AND task_id IN
+            <foreach collection = "trendQuery.taskIds" item = "item" index = "" open = "(" separator= ","  close= ")" >
+                #{item}
+            </foreach >
+        </if>
+        <![CDATA[ AND report_ts >= #{trendQuery.startTimeLong} ]]>
+        <![CDATA[ AND report_ts < #{trendQuery.endTimeLong} ]]>
+        GROUP BY
+        time
+        ) t
+    </select>
+
+</mapper>

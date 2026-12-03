@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wdkj.plugs.messageservemail.dao.DingDingDao">
+
+    <sql id="baseData">
+        id,name,org_id orgId,agent_id agentId,app_key appKey,app_secret appSecret,test_phone testPhone,create_time createTime, creator_id creatorId,del_flag delFlag
+    </sql>
+
+    <select id="list" resultType="com.wdkj.plugs.model.po.ServeDingDing">
+        select
+        a.id,
+        a.name,
+        a.agent_id agentId,
+        a.org_id orgId,
+        s.org_name orgName,
+        a.agent_id agentId,
+        a.app_key  appKey,
+        a.app_secret appSecret,
+        a.test_phone testPhone,
+        a.create_time createTime
+        FROM
+        message_serve_dingding a
+        LEFT JOIN sys_org s on s.id = a.org_id
+        <where>
+            a.del_flag = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="creatorId != null and creatorId != ''">
+                and a.creator_id = #{creatorId}
+            </if>
+            <if test="keyWords != null and keyWords != ''">
+                and (
+                a.name LIKE  CONCAT('%',#{keyWords},'%')
+                or CONCAT(a.agent_id) like CONCAT('%',#{keyWords},'%')
+                )
+            </if>
+        </where>
+        order BY a.create_time desc
+    </select>
+
+    <insert id="addServeDingDing">
+        insert into message_serve_dingding
+        (
+            name,
+            org_id,
+            agent_id,
+            app_key,
+            app_secret,
+            test_phone,
+            create_time,
+            creator_id,
+            del_flag)
+        values
+        (
+            #{name},
+            #{orgId},
+            #{agentId},
+            #{appKey},
+            #{appSecret},
+            #{testPhone},
+            now(),
+            #{creatorId},
+            0)
+    </insert>
+
+    <update id="update">
+        UPDATE message_serve_dingding
+        SET
+            "name" = #{name},
+            "agent_id" = #{agentId},
+            "app_key" = #{appKey},
+            "app_secret" = #{appSecret},
+            "test_phone" = #{testPhone}
+        WHERE
+            "id" = #{id}
+    </update>
+
+    <delete id="delete">
+        UPDATE message_serve_dingding
+        SET "del_flag" = 1
+        WHERE
+        "id" in
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getServeDingDingByOrOrgId" resultType="com.wdkj.plugs.model.po.ServeDingDing">
+        select
+        <include refid="baseData"/>
+        from
+        message_serve_dingding
+        where
+        del_flag = 0
+        and org_id = #{orgId}
+    </select>
+
+    <select id="getServeDingDingById" resultType="com.wdkj.plugs.model.po.ServeDingDing">
+        select
+        <include refid="baseData"/>
+        from message_serve_dingding
+        where del_flag = 0 and id = #{id}
+    </select>
+
+</mapper>

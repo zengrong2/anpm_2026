@@ -1,0 +1,740 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.alarm.list.dao.mysql.engine.FaultExtMapper">
+
+
+    <!-- 告警关联 任务关联 -->
+    <resultMap id="ProbeTaskAlarmResultMap" type="com.wdkj.plugs.model.po.alarm.ProbeTaskAlarmPo">
+        <id property="id" column="id" jdbcType="INTEGER"/>
+        <result property="taskNum" column="task_num" jdbcType="VARCHAR"/>
+        <result property="dialInterval" column="dial_interval" jdbcType="INTEGER"/>
+        <result property="orgId" column="org_id" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <resultMap id="EngineAlarmExtResultMap" type="com.wdkj.plugs.model.po.alarm.EngineAlarmExtPO">
+        <result property="alarmId" column="alarm_id" jdbcType="VARCHAR"/>
+        <result property="alarmDeriveId" column="alarm_derive_id" jdbcType="INTEGER"/>
+        <result property="alarmDeriveIds" column="alarm_derive_ids" jdbcType="VARCHAR"/>
+        <result property="errorIps" column="alarm_ip" jdbcType="VARCHAR"/>
+        <result property="linkIds" column="rel_id" jdbcType="VARCHAR"/>
+        <result property="eventIds" column="event_id" jdbcType="VARCHAR"/>
+        <result property="bizDataId" column="biz_data_id" jdbcType="VARCHAR"/>
+        <result property="linkNum" column="link_num" jdbcType="INTEGER"/>
+        <result property="alarmDesc" column="alarm_desc" jdbcType="VARCHAR"/>
+        <result property="errorIpsDetail" column="alarm_ip_details" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="EngineAlarmProResultMap" type="com.wdkj.plugs.model.po.alarm.EngineAlarmProPo">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="alarmStartTime" column="alarm_start_time" jdbcType="INTEGER"/>
+        <result property="recoveryTime" column="recovery_time" jdbcType="INTEGER"/>
+        <result property="createTime" column="create_time" jdbcType="INTEGER"/>
+        <result property="recoveryed" column="recoveryed" jdbcType="INTEGER"/>
+        <result property="dataSource" column="data_source" jdbcType="INTEGER"/>
+        <result property="dealStatus" column="deal_status" jdbcType="INTEGER"/>
+        <result property="faultCauseType" column="alarm_cause_type" jdbcType="INTEGER"/>
+        <result property="operator" column="operator" jdbcType="INTEGER"/>
+        <result property="isSpecialLine" column="is_special_line" jdbcType="INTEGER"/>
+        <result property="faultType" column="alarm_type" jdbcType="INTEGER"/>
+        <result property="errorIps" column="alarm_ip" jdbcType="VARCHAR"/>
+        <result property="faultDesc" column="alarm_desc" jdbcType="VARCHAR"/>
+        <result property="errorIpsDetail" column="alarm_ip_details" jdbcType="VARCHAR"/>
+        <result property="faultIpName" column="alarm_ip_name" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <resultMap id="ProbeSysDialTaskDestIpNameResultMap"
+               type="com.wdkj.plugs.model.po.alarm.ProbeSysDialTaskDestIpNamePo">
+        <id property="id" column="id" jdbcType="INTEGER"/>
+        <result property="destIp" column="dest_ip" jdbcType="VARCHAR"/>
+        <result property="destIpName" column="dest_ip_name" jdbcType="VARCHAR"/>
+        <result property="getherName" column="gether_name" jdbcType="VARCHAR"/>
+        <result property="getherIp" column="gether_ip" jdbcType="VARCHAR"/>
+    </resultMap>
+
+
+    <select id="findProbeTaskNumByBizDataId" resultMap="ProbeTaskAlarmResultMap">
+        SELECT id,task_num,org_id FROM sys_dial_config
+        <where>
+            <if test="bizDataId != null and bizDataId.size() > 0">
+                id in
+                <foreach collection="bizDataId" item="id" index="" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="selectExtByAlarmId" resultMap="EngineAlarmExtResultMap">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT id, ',' ) AS alarm_derive_ids ,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip ,
+        string_agg(DISTINCT rel_id,',') rel_id,
+        string_agg(DISTINCT biz_data_id,',') biz_data_id,
+        COUNT(DISTINCT rel_id) link_num
+        FROM
+        engine_alarm_derive
+        <where>
+            alarm_type != 4
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and alarm_id in
+                <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY alarm_id
+    </select>
+
+    <select id="selectEngineAlarmDeriveHistoryExtErrorIpsByAlarmId" resultMap="EngineAlarmExtResultMap">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip ,
+        string_agg ( DISTINCT event_id, ',' ) AS event_id ,
+        string_agg ( DISTINCT alarm_ip_details, ',' ) AS alarm_ip_details
+        FROM
+        engine_alarm_derive_history
+        where
+        1=1
+        <if test="alarmIds != null and alarmIds.size() > 0">
+            and alarm_id in
+            <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                #{alarmId}
+            </foreach>
+        </if>
+        GROUP BY alarm_id
+    </select>
+
+    <select id="selectEngineAlarmDeriveExtErrorIpsByAlarmId" resultMap="EngineAlarmExtResultMap">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip ,
+        string_agg ( DISTINCT event_id, ',' ) AS event_id ,
+        string_agg ( DISTINCT alarm_ip_details, ',' ) AS alarm_ip_details
+        FROM
+        engine_alarm_derive
+        where
+        1=1
+        <if test="alarmIds != null and alarmIds.size() > 0">
+            and alarm_id in
+            <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                #{alarmId}
+            </foreach>
+        </if>
+        GROUP BY alarm_id
+    </select>
+
+    <select id="selectExtErrorIpsByAlarmId" resultMap="EngineAlarmExtResultMap">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip ,
+        string_agg ( DISTINCT event_id, ',' ) AS event_id ,
+        string_agg ( DISTINCT alarm_ip_details, ',' ) AS alarm_ip_details
+        FROM
+        engine_alarm_derive
+        where
+        1=1
+        <if test="alarmIds != null and alarmIds.size() > 0">
+            and alarm_id in
+            <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                #{alarmId}
+            </foreach>
+        </if>
+        GROUP BY alarm_id
+        union all
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_ip, ',' ) AS alarm_ip ,
+        string_agg ( DISTINCT event_id, ',' ) AS event_id ,
+        string_agg ( DISTINCT alarm_ip_details, ',' ) AS alarm_ip_details
+        FROM
+        engine_alarm_derive_history
+        where
+        1=1
+        <if test="alarmIds != null and alarmIds.size() > 0">
+            and alarm_id in
+            <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                #{alarmId}
+            </foreach>
+        </if>
+        GROUP BY alarm_id
+    </select>
+
+
+    <select id="findProbeTaskByTaskNum" resultType="java.lang.Integer">
+        SELECT id FROM sys_dial_config
+        <where>
+            <if test="taskNum != null">
+                task_num like CONCAT('%',#{taskNum},'%')
+            </if>
+        </where>
+    </select>
+
+    <select id="findSnmpTaskByTaskNum" resultType="java.lang.Integer">
+        SELECT
+        id
+        FROM snmp_repeat
+        where hide_flag = 0 and status != 3
+        <if test="taskNum != null">
+            and snmp_task_code like CONCAT('%',#{taskNum},'%')
+        </if>
+    </select>
+    <select id="selectUrgentAlarmExtByAlarmId" resultMap="EngineAlarmExtResultMap">
+        SELECT
+        alarm_id,
+        string_agg ( DISTINCT alarm_derive_id, ',' ) AS alarm_derive_ids
+        FROM
+        engine_alarm_extend_urgent
+        <where>
+            <if test="alarmIds != null and alarmIds.size() > 0">
+                and alarm_id in
+                <foreach collection="alarmIds" item="alarmId" index="" open="(" separator="," close=")">
+                    #{alarmId}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY alarm_id
+    </select>
+
+    <select id="findEventIdByAlarmId" resultType="java.lang.Integer">
+        select distinct event_id from(
+        (
+        SELECT
+        distinct event_id
+        FROM
+        engine_alarm_derive
+        where 1=1
+        <if test="alarmId != null">
+            and alarm_id = #{alarmId}
+        </if>
+        <if test="recoveryed != null">
+            and recoveryed = #{recoveryed}
+        </if>
+        <if test="bizDataIds != null and bizDataIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="bizDataIds" item="bizDataId" index="" open="(" separator="," close=")">
+                #{bizDataId}
+            </foreach>
+        </if>
+        )
+        union all(
+        SELECT
+        distinct event_id
+        FROM
+        engine_alarm_derive_history
+        where 1=1
+        <if test="alarmId != null">
+            and alarm_id = #{alarmId}
+        </if>
+        <if test="recoveryed != null">
+            and recoveryed = #{recoveryed}
+        </if>
+        <if test="bizDataIds != null and bizDataIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="bizDataIds" item="bizDataId" index="" open="(" separator="," close=")">
+                #{bizDataId}
+            </foreach>
+        </if>
+        )
+        )
+    </select>
+
+    <select id="findEventIdByEngineAlarmDeriveAlarmId" resultType="java.lang.Integer">
+        SELECT
+        distinct event_id
+        FROM
+        engine_alarm_derive
+        where 1=1
+        <if test="alarmId != null">
+            and alarm_id = #{alarmId}
+        </if>
+        <if test="recoveryed != null">
+            and recoveryed = #{recoveryed}
+        </if>
+        <if test="bizDataIds != null and bizDataIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="bizDataIds" item="bizDataId" index="" open="(" separator="," close=")">
+                #{bizDataId}
+            </foreach>
+        </if>
+
+    </select>
+
+    <select id="findEventIdByEngineAlarmDeriveHistoryAlarmId" resultType="java.lang.Integer">
+        SELECT
+        distinct event_id
+        FROM
+        engine_alarm_derive_history
+        where 1=1
+        <if test="alarmId != null">
+            and alarm_id = #{alarmId}
+        </if>
+        <if test="recoveryed != null">
+            and recoveryed = #{recoveryed}
+        </if>
+        <if test="bizDataIds != null and bizDataIds.size() > 0">
+            and biz_data_id in
+            <foreach collection="bizDataIds" item="bizDataId" index="" open="(" separator="," close=")">
+                #{bizDataId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <update id="updateEngineAlarmClearFlagById">
+        UPDATE engine_alarm
+        set clean_flag = #{type}
+        where
+        id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        ;
+        UPDATE engine_alarm_history
+        set clean_flag = #{type}
+        where
+        id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+
+    <update id="updateEngineAlarmDeriveClearFlagById">
+        UPDATE engine_alarm_derive
+        set clean_flag = #{type}
+        where
+        alarm_id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        ;
+        UPDATE engine_alarm_derive_history
+        set clean_flag = #{type}
+        where
+        alarm_id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+    <update id="updateEngineRouteAlarmClearFlagById">
+        UPDATE engine_route_change
+        set clean_flag = #{type}
+        where
+        id in
+        <foreach collection="ids" item="item" index="" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+
+    <select id="getSpecialDataList" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmSpecialDataPO">
+        SELECT
+        DISTINCT
+        sd.id as "specialId",
+        sd.name as "specialName",
+        sd.special_Z_ip "specialZip",
+        sd.special_A_ip "specialAip",
+        sd.special_ip "specialIp",
+        sd.upstream_bandwidth "upstreamBandwidth",
+        sd.downstream_bandwidth "downstreamBandwidth"
+        FROM
+        special_data sd
+        where sd.delete_flag = 0
+        <if test="taskIds != null and taskIds.size() > 0">
+            and sd.id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getSpecialMatchFlowDataList" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmSpecialDataPO">
+        SELECT
+        special_id "specialId",
+        sm.dev_ip "devIp",
+        sm.interface_ip "interfaceIp"
+        FROM
+        special_match_flow sm
+    </select>
+
+
+    <select id="getSnmpDevPortDataList" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmSnmpDevPortDataPO">
+
+        SELECT
+            decPort.id as id,
+            decPort.dev_id as "devId"
+        FROM
+            snmp_dev_port decPort
+    </select>
+    <select id="getSnmpDevPortRelDataList" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmSnmpDevPortRelDataPO">
+        SELECT
+                sdp.if_name "ifName",
+                r.dev_inter_id "devInterId",
+                r.to_dev_inter_id "toDevInterId",
+                sdp.dev_id as "devId",
+                sdp1.dev_id as "toDevId",
+                (case when r.to_dev_id = 0 or r.to_dev_inter_id = 0 then r.to_if_name else sdp1.if_name end ) "toIfName"
+        from snmp_port_rel r
+         left join snmp_dev_port sdp ON (r.dev_inter_id = sdp.id)
+         left join snmp_dev_port sdp1 ON ( sdp1.id = r.to_dev_inter_id )
+    </select>
+    <select id="getDeviceDataList" resultType="com.wdkj.plugs.model.po.alarm.EngineAlarmDeviceDataPO">
+           SELECT
+            dev.id,
+            dev.device_name as "deviceName",
+            dev.device_ip as "devIp"
+        FROM
+            device dev
+            WHERE dev.del_flag = 0
+    </select>
+
+    <select id="findTaskDialIntervalByTaskIds" resultMap="ProbeTaskAlarmResultMap">
+        SELECT id,dial_interval from sys_dial_config WHERE is_paisheng = 0 and parent_Id = 0
+        <if test="taskIds != null and taskIds.size() > 0">
+            and id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+    <select id="queryTaskNumCode" resultMap="ProbeTaskAlarmResultMap">
+        SELECT id,task_num from sys_dial_config WHERE 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="querySysDialTaskDestIpNameByTaskId" resultMap="ProbeSysDialTaskDestIpNameResultMap">
+
+        SELECT id,dest_ip,dest_ip_name from sys_dial_config WHERE 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getSysDialConfigTaskByTaskId" resultMap="ProbeSysDialTaskDestIpNameResultMap">
+        SELECT task.*,gether.ip as gether_ip,gether."name" as gether_name
+        FROM ( SELECT id, dest_ip, dest_ip_name,gether_code FROM sys_dial_config WHERE id = #{taskId} ) task
+        LEFT JOIN sys_gether gether ON task.gether_code = gether."code"
+    </select>
+
+
+    <select id="getAlarmPro" resultMap="EngineAlarmProResultMap">
+        select * from (
+        (
+        SELECT
+        a.id,
+        a.alarm_start_time,
+        a.alarm_type,
+        a.is_special_line,
+        a.operator,
+        a.alarm_ip_details,
+        a.alarm_desc,
+        a.alarm_cause_type,
+        a.deal_status,
+        a.data_source,
+        a.recovery_time,
+        a.alarm_ip_name,
+        a.create_time,
+        a.recoveryed
+        FROM engine_alarm a
+        <where>
+            recoveryed in ( 0 ,1)
+            <if test="orgIds != null and orgIds.size() > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="dataSources != null and dataSources.size() > 0">
+                and a.data_source in
+                <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="faults != null and faults.size() > 0">
+                and a.alarm_type in
+                <foreach collection="faults" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND a.alarm_start_time > #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND a.alarm_start_time &lt;= #{endTime}
+            </if>
+            <if test="id !=null">
+                AND a.id>= #{id}
+            </if>
+            <if test="degminId != null">
+                AND a.id>= #{degminId}
+            </if>
+            <if test="brominId != null">
+                AND a.id>= #{brominId}
+            </if>
+        </where>
+        ORDER BY a.alarm_start_time desc
+        )
+        union all
+        (
+        SELECT
+        a.id,
+        a.alarm_start_time,
+        a.alarm_type,
+        a.is_special_line,
+        a.operator,
+        a.alarm_ip_details,
+        a.alarm_desc,
+        a.alarm_cause_type,
+        a.deal_status,
+        a.data_source,
+        a.recovery_time,
+        a.alarm_ip_name,
+        a.create_time,
+        a.recoveryed
+        FROM engine_alarm_history a
+        <where>
+            recoveryed in ( 0 ,1)
+            <if test="orgIds != null and orgIds.size() > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="dataSources != null and dataSources.size() > 0">
+                and a.data_source in
+                <foreach collection="dataSources" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="faults != null and faults.size() > 0">
+                and a.alarm_type in
+                <foreach collection="faults" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND a.alarm_start_time > #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND a.alarm_start_time &lt;= #{endTime}
+            </if>
+            <if test="id !=null">
+                AND a.id>= #{id}
+            </if>
+            <if test="degminId != null">
+                AND a.id>= #{degminId}
+            </if>
+            <if test="brominId != null">
+                AND a.id>= #{brominId}
+            </if>
+        </where>
+        ORDER BY a.alarm_start_time desc
+        )
+        ) a
+        ORDER BY a.recoveryed asc,a.alarm_start_time desc,id desc
+    </select>
+
+
+    <select id="getEngineAlarmDerivePro" resultMap="EngineAlarmProResultMap">
+        SELECT
+        a.id,
+        a.alarm_start_time,
+        a.alarm_type,
+        a.is_special_line,
+        a.operator,
+        a.alarm_ip_details,
+        a.alarm_desc,
+        a.alarm_cause_type,
+        a.deal_status,
+        a.data_source,
+        a.recovery_time,
+        a.alarm_ip_name,
+        a.create_time,
+        a.recoveryed
+        FROM engine_alarm a
+        <where>
+            recoveryed = 1
+            <if test="orgIds != null and orgIds.size() > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="faults != null and faults.size() > 0">
+                and a.alarm_type in
+                <foreach collection="faults" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND a.alarm_start_time > #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND a.alarm_start_time &lt;= #{endTime}
+            </if>
+            <if test="id !=null">
+                AND a.id> #{id}
+            </if>
+            <if test="degminId != null">
+                AND a.id> #{degminId}
+            </if>
+            <if test="brominId != null">
+                AND a.id> #{brominId}
+            </if>
+        </where>
+        ORDER BY a.alarm_start_time desc
+        limit 0,500
+    </select>
+
+
+    <select id="getEngineAlarmDeriveHistoryPro" resultMap="EngineAlarmProResultMap">
+        SELECT
+        a.id,
+        a.alarm_start_time,
+        a.alarm_type,
+        a.is_special_line,
+        a.operator,
+        a.alarm_ip_details,
+        a.alarm_desc,
+        a.alarm_cause_type,
+        a.deal_status,
+        a.data_source,
+        a.recovery_time,
+        a.alarm_ip_name,
+        a.create_time,
+        a.recoveryed
+        FROM engine_alarm_history a
+        <where>
+            recoveryed = 0
+            <if test="orgIds != null and orgIds.size() > 0">
+                and a.org_id in
+                <foreach collection="orgIds" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="faults != null and faults.size() > 0">
+                and a.alarm_type in
+                <foreach collection="faults" item="item" index="" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND a.alarm_start_time > #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND a.alarm_start_time &lt;= #{endTime}
+            </if>
+            <if test="id !=null">
+                AND a.id> #{id}
+            </if>
+            <if test="degminId != null">
+                AND a.id> #{degminId}
+            </if>
+            <if test="brominId != null">
+                AND a.id> #{brominId}
+            </if>
+        </where>
+        ORDER BY a.alarm_start_time desc
+        limit 0,100
+    </select>
+
+
+    <resultMap id="BaseEngineLinkRouteResult" type="com.wdkj.plugs.model.po.route.EngineLinkRoutePo">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="route_id" jdbcType="INTEGER" property="routeId"/>
+        <result column="dev_id" jdbcType="INTEGER" property="devId"/>
+        <result column="layer_flag" jdbcType="INTEGER" property="layerFlag"/>
+        <result column="normal_flag" jdbcType="INTEGER" property="normalFlag"/>
+        <result column="create_time" jdbcType="INTEGER" property="createTime"/>
+    </resultMap>
+
+    <resultMap id="BaseEngineLinkResult" type="com.wdkj.plugs.model.po.route.EngineLinkPo">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="link_id" jdbcType="INTEGER" property="linkId"/>
+        <result column="current_node_ip" jdbcType="VARCHAR" property="currentNodeIp"/>
+        <result column="next_node_ip" jdbcType="VARCHAR" property="nextNodeIp"/>
+        <result column="org_id" jdbcType="INTEGER" property="orgId"/>
+        <result column="probe_id" jdbcType="INTEGER" property="probeId"/>
+    </resultMap>
+
+
+    <!-- layer_flag: 0 是三层节点 ，1 是二层节点 -->
+    <select id="queryEngineLinkRouteDataByLinkId" resultMap="BaseEngineLinkRouteResult">
+        SELECT *
+        FROM engine_link_route
+        where route_id = #{routeId}
+        and layer_flag = 1
+        and dev_id > 0
+    </select>
+
+    <select id="queryEngineLinkDataByLinkId" resultMap="BaseEngineLinkResult">
+        SELECT *
+        FROM engine_link
+        <where>
+            <if test="linkIdAll != null and linkIdAll.size()>0">
+                and link_id IN
+                <foreach collection="linkIdAll" open="(" close=")" separator="," item="linkId">
+                    #{linkId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="queryEngineLinkRouteResultDataByRouteId"
+            resultType="com.wdkj.plugs.model.po.route.EngineLinkRouteResultPo">
+
+        SELECT
+        link.current_node_ip as "currIp" ,
+        link.next_node_ip as "ip" ,
+        rl.dev_id as "devId",
+        rl.link_id as "linkId",
+        rl.route_id as "routeId"
+        FROM engine_link_route rl
+        LEFT JOIN engine_link link on link.id =rl.link_id
+        where rl.layer_flag = 1
+        and rl.dev_id > 0
+        <if test="routeIds != null and routeIds.size() > 0">
+            and rl.route_id in
+            <foreach collection="routeIds" item="routeId" index="" open="(" separator="," close=")">
+                #{routeId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getSpecialDataRouteList" resultType="com.wdkj.plugs.model.po.alarm.EngineRoutePO">
+        SELECT
+        sm.id, sm.data_source as "dataSource" , sm.biz_data_id as "bizDataId"
+        FROM
+        engine_route sm
+        where sm.status = 1 and sm.data_source = 5
+        <if test="taskIdAll != null and taskIdAll.size() > 0">
+            and sd.id in
+            <foreach collection="taskIdAll" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="querySysDialTaskConfigTypeByTaskId"
+            resultType="com.wdkj.plugs.model.po.alarm.ProbeSysDialTaskConfigTypePo">
+        SELECT id,config_type as "configType" from sys_dial_config WHERE 1=1
+        <if test="taskIds != null and taskIds.size() > 0">
+            and id in
+            <foreach collection="taskIds" item="taskId" index="" open="(" separator="," close=")">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+</mapper>

@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.iconManage.dao.mysql.IconManageDao">
+
+    <select id="getPageList" parameterType="com.wdkj.plugs.model.bo.IconManageQuery" resultType="com.wdkj.plugs.model.vo.IconManageVo">
+        SELECT
+        im."id" ,
+        im."type" ,
+        im."name" ,
+        im."marks" ,
+        im."use_status" useStatus ,
+        im."default_status" defaultStatus,
+        im."normal_line_color" normalLineColor,
+        im."break_line_color" breakLineColor,
+        im."degradation_line_color" degradationLineColor,
+        im."fn_key" fnKey,
+        im."is_system_state" "systemState",
+        im."unknown_line_color" unknownLineColor
+        from icon_manage im
+        where
+            im.del_flag = 0
+            <if test="iconManageQuery.type != null">
+                AND  im."type" = #{iconManageQuery.type}
+            </if>
+            AND (im.default_current_skin = #{iconManageQuery.currentSkin} or im.default_current_skin is null)
+        ORDER BY im.create_time desc
+    </select>
+
+    <select id="findIconManageVoByType"  resultType="com.wdkj.plugs.model.vo.IconManageVo">
+        SELECT
+        im."id" ,
+        im."type" ,
+        im."name" ,
+        im."marks" ,
+        im."use_status" useStatus ,
+        im."default_status" defaultStatus,
+        im."normal_line_color" normalLineColor,
+        im."break_line_color" breakLineColor,
+        im."degradation_line_color" degradationLineColor,
+        im."unknown_line_color" unknownLineColor,
+        im.fn_key fnKey
+        from icon_manage im
+        where
+        im.del_flag = 0
+        <if test="type != null">
+            AND  im."type" = #{type}
+        </if>
+        AND (im.default_current_skin = #{currentSkin} or im.default_current_skin is null)
+        ORDER BY im.create_time desc
+    </select>
+    <select id="getUseStatusIconManageVoByType" resultType="com.wdkj.plugs.model.vo.IconManageVo">
+        SELECT
+        im."id" ,
+        im."type" ,
+        im."name" ,
+        im."marks" ,
+        im."use_status" useStatus ,
+        im."default_status" defaultStatus,
+        im."normal_line_color" normalLineColor,
+        im."break_line_color" breakLineColor,
+        im."degradation_line_color" degradationLineColor,
+        im."unknown_line_color" unknownLineColor
+        from icon_manage im
+        where
+        im.del_flag = 0
+        AND im."use_status"=1
+        <if test="type != null">
+            AND  im."type" = #{type}
+        </if>
+        AND (im."default_current_skin"= #{currentSkin} or im."default_current_skin" is null)
+        ORDER BY im.create_time desc
+        limit 1
+    </select>
+
+    <select id="getDefaultStatusIconManageVoByType" resultType="com.wdkj.plugs.model.vo.IconManageVo">
+        SELECT
+        im."id" ,
+        im."type" ,
+        im."name" ,
+        im."marks" ,
+        im."use_status" useStatus ,
+        im."default_status" defaultStatus,
+        im."normal_line_color" normalLineColor,
+        im."break_line_color" breakLineColor,
+        im."degradation_line_color" degradationLineColor,
+        im."unknown_line_color" unknownLineColor
+        from icon_manage im
+        where
+        im.del_flag = 0
+        and im.default_current_skin=#{currentSkin}
+        AND im."default_status"=1
+        <if test="type != null">
+            AND  im."type" = #{type}
+        </if>
+        ORDER BY im.create_time desc
+        limit 1
+    </select>
+
+    <select id="findIconManagIdeByName" resultType="Integer">
+        SELECT
+        im."id"
+        from icon_manage im
+        where
+        im.del_flag = 0
+        <if test="name != null">
+            AND  im."name" = #{name}
+        </if>
+        AND  im."type" = #{type}
+        ORDER BY im.create_time desc
+    </select>
+
+    <select id="getIconManageVoDetailById" resultType="com.wdkj.plugs.model.vo.IconManageVo">
+        SELECT
+        im."id" ,
+        im."type" ,
+        im."name" ,
+        im."marks" ,
+        im."use_status" useStatus ,
+        im."default_status" defaultStatus,
+        im."normal_line_color" normalLineColor,
+        im."break_line_color" breakLineColor,
+        im."degradation_line_color" degradationLineColor,
+        im."unknown_line_color" unknownLineColor,
+        im."fn_key" fnKey
+        from icon_manage im
+        where
+            im.del_flag = 0
+            and im.id =#{id}
+    </select>
+
+
+    <select id="findIconManageConfigureByIconManageId" resultType="com.wdkj.plugs.model.po.IconManageConfigure">
+        SELECT
+        imc."id" ,
+        imc."icon_manage_id" "iconManageId",
+        imc."type" ,
+        imc."device_type_id" "deviceTypeId",
+        imc."image",
+        imc.node_type "nodeType",
+        imc.name "name"
+        from icon_manage_configure imc
+        where
+            imc.del_flag = 0
+            and imc.icon_manage_id =#{iconManageId}
+    </select>
+
+
+    <select id="getIconManageConfigureByIconManageIdAndDeviceIdAndStatus" resultType="com.wdkj.plugs.model.po.IconManageConfigure">
+        SELECT
+        imc."id" ,
+        imc."icon_manage_id" "iconManageId",
+        imc."type" ,
+        imc."device_type_id" "deviceTypeId",
+        imc."image"
+        from icon_manage_configure imc
+        where
+            imc.del_flag = 0
+            and imc.icon_manage_id =#{iconManageConfigure.iconManageId}
+            and imc.device_type_id =#{iconManageConfigure.deviceTypeId}
+            and imc.type =#{iconManageConfigure.type}
+            and imc.node_type =#{iconManageConfigure.nodeType}
+    </select>
+
+    <select id="findDeviceType" resultType="com.wdkj.plugs.model.po.device.DeviceType">
+        SELECT
+        dt."id" ,
+        dt."name",
+        dt."code" ,
+        dt."show_code" "showCode",
+        dt."fn_key" fnKey
+        from device_type dt
+        <if test="keywords != null and keywords !=''">
+            where
+            (dt."name" LIKE concat('%',#{keywords},'%'))
+        </if>
+        order by builtin desc,id asc
+
+    </select>
+
+    <select id="findIconManageFixedType" resultType="com.wdkj.plugs.model.po.IconManageFixedType">
+        SELECT
+        imft."id" ,
+        imft."name",
+        imft."code" ,
+        imft."fn_key" "fnKey",
+        imft."type"
+        from icon_manage_fixed_type imft
+        where
+        imft.del_flag=0
+        AND imft.type = #{type}
+        <if test="keywords != null and keywords !=''">
+            AND (imft."name" LIKE concat('%',#{keywords},'%'))
+        </if>
+        order by imft."id"
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" parameterType="com.wdkj.plugs.model.po.IconManage" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into icon_manage
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="type != null">
+                type,
+            </if>
+            <if test="name != null">
+                name,
+            </if>
+            <if test="marks != null">
+                marks,
+            </if>
+            <if test="useStatus != null">
+                use_status,
+            </if>
+            <if test="defaultStatus != null">
+                default_status,
+            </if>
+            <if test="normalLineColor != null">
+                normal_line_color,
+            </if>
+            <if test="breakLineColor != null">
+                break_line_color,
+            </if>
+            <if test="degradationLineColor != null">
+                degradation_line_color,
+            </if>
+            <if test="unknownLineColor != null">
+                unknown_line_color,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="modifyTime != null">
+                modify_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="type != null">
+                #{type},
+            </if>
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="marks != null">
+                #{marks},
+            </if>
+            <if test="useStatus != null">
+                #{useStatus},
+            </if>
+            <if test="defaultStatus != null">
+                #{defaultStatus},
+            </if>
+            <if test="normalLineColor != null">
+                #{normalLineColor},
+            </if>
+            <if test="breakLineColor != null">
+                #{breakLineColor},
+            </if>
+            <if test="degradationLineColor != null">
+                #{degradationLineColor},
+            </if>
+            <if test="unknownLineColor != null">
+                #{unknownLineColor},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+            <if test="modifyTime != null">
+                #{modifyTime},
+            </if>
+        </trim>
+    </insert>
+
+
+    <!-- 新增 -->
+    <insert id="insertIconManageConfigure" parameterType="com.wdkj.plugs.model.po.IconManageConfigure" useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        insert into icon_manage_configure
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="iconManageId != null">
+                icon_manage_id,
+            </if>
+            <if test="type != null">
+                type,
+            </if>
+            <if test="deviceTypeId != null">
+                device_type_id,
+            </if>
+            <if test="image != null">
+                image,
+            </if>
+            <if test="name != null">
+                name,
+            </if>
+            <if test="creatorId != null">
+                creator_id,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="modifyTime != null">
+                modify_time,
+            </if>
+            <if test="nodeType != null">
+                node_type,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="iconManageId != null">
+                #{iconManageId},
+            </if>
+            <if test="type != null">
+                #{type},
+            </if>
+            <if test="deviceTypeId != null">
+                #{deviceTypeId},
+            </if>
+            <if test="image != null">
+                #{image},
+            </if>
+            <if test="name != null">
+                #{name},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+            <if test="modifyTime != null">
+                #{modifyTime},
+            </if>
+            <if test="nodeType != null">
+                #{nodeType},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 更新 -->
+    <update id="updateByPrimaryKey" parameterType="com.wdkj.plugs.model.po.IconManage">
+        update icon_manage
+        <set>
+            <if test="type != null">
+                "type" = #{type},
+            </if>
+            <if test="name != null">
+                "name" = #{name},
+            </if>
+            <if test="marks != null">
+                marks = #{marks},
+            </if>
+            <if test="useStatus != null">
+                "use_status" = #{useStatus},
+            </if>
+            <if test="defaultStatus != null">
+                default_status = #{defaultStatus},
+            </if>
+            <if test="normalLineColor != '' and normalLineColor != null">
+                normal_line_color = #{normalLineColor},
+            </if>
+            <if test="breakLineColor != '' and breakLineColor != null">
+                break_line_color = #{breakLineColor},
+            </if>
+            <if test="degradationLineColor != '' and degradationLineColor != null">
+                degradation_line_color = #{degradationLineColor},
+            </if>
+            <if test="unknownLineColor != '' and unknownLineColor != null">
+                unknown_line_color = #{unknownLineColor},
+            </if>
+            <if test="modifyTime != null">
+                modify_time = #{modifyTime},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 更新 -->
+    <update id="updateIconManageConfigure" parameterType="com.wdkj.plugs.model.po.IconManageConfigure">
+        update icon_manage_configure
+        <set>
+            <if test="iconManageId != null">
+                icon_manage_id = #{iconManageId},
+            </if>
+            <if test="type != null">
+                type = #{type},
+            </if>
+            <if test="deviceTypeId != null">
+                device_type_id = #{deviceTypeId},
+            </if>
+            <if test="image != null">
+                image = #{image},
+            </if>
+            <if test="name != null">
+                name = #{name},
+            </if>
+            <if test="modifyTime != null">
+                modify_time = #{modifyTime},
+            </if>
+            <if test="nodeType != null">
+                node_type = #{nodeType},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 更新 -->
+    <update id="updateIconManageUseStatusByType" >
+        update icon_manage
+        <set>
+            use_status = 0,
+        </set>
+        where type = #{type}
+        and use_status = #{useStatus}
+    </update>
+    <update id="updateIconManageUseStatusById" >
+        update icon_manage
+        <set>
+            <if test="useStatus != null">
+                use_status = #{useStatus},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 删除 -->
+    <delete id="deleteByIds">
+        delete from icon_manage
+        where
+        <if test="ids != null and ids.size() &gt; 0">
+            id in
+            <foreach close=")" collection="ids" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="deleteIconManageConfigureByIconManageIds">
+        delete from icon_manage_configure
+        where
+        <if test="iconManageIds != null and iconManageIds.size() &gt; 0">
+            icon_manage_id in
+            <foreach close=")" collection="iconManageIds" index="" item="item" open="(" separator=",">
+                #{item}
+            </foreach>
+        </if>
+    </delete>
+
+    <delete id="deleteIconManageConfigureByIconManageConfigureId">
+        delete from icon_manage_configure
+        where
+            id = #{iconManageConfigureId}
+    </delete>
+
+    <select id="findIconManageConfigureByIconManageIdAndDeviceTypeIdAndNodeType" resultType="com.wdkj.plugs.model.po.IconManageConfigure">
+        SELECT
+        imc."id" ,
+        imc."icon_manage_id" "iconManageId",
+        imc."type" ,
+        imc."device_type_id" "deviceTypeId",
+        imc."image",
+        imc.node_type "nodeType",
+        imc.name "name"
+        from icon_manage_configure imc
+        where
+            imc.del_flag = 0
+            and imc.icon_manage_id =#{iconManageId}
+            and imc.device_type_id =#{deviceTypeId}
+            and imc.node_type =#{dodeType}
+            and imc."image" is not null
+    </select>
+</mapper>

@@ -1,0 +1,1765 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wdkj.plugs.specquality.dao.mysql.ISpecqualityDao">
+    <resultMap id="specAnalysisInfo" type="com.wdkj.plugs.model.vo.VSpecqualityAnalysisInfo">
+        <result column="special_id" property="specialId" javaType="Integer"/>
+        <result column="link_ids" property="linkIds" javaType="String"/>
+        <result column="name" property="specialName" javaType="String"/>
+        <result column="special_A_ip" property="specialAIp" javaType="String"/>
+        <result column="special_Z_ip" property="specialZIp" javaType="String"/>
+        <result column="dev_A_ip" property="devAIp" javaType="String"/>
+        <result column="dev_Z_ip" property="devZIp" javaType="String"/>
+        <result column="display_id" property="displayId" javaType="String"/>
+        <result column="data_source" property="dataSource" javaType="Integer"/>
+        <result column="brokenCount" property="brokenCount" javaType="Long"/>
+        <result column="brokenAvgDuration" property="brokenAvgDuration" javaType="Long"/>
+        <result column="brokenTime" property="brokenDuration" javaType="Long"/>
+        <result column="sumDegrCount" property="degradationCount" javaType="Long"/>
+        <result column="degradationAvgDuration" property="degradationAvgDuration" javaType="Long"/>
+        <result column="totalDegradationTime" property="degradationDuration" javaType="Long"/>
+        <result column="useRate" property="useableRate" javaType="Double"/>
+        <result column="goodRate" property="goodRate" javaType="Double"/>
+        <result column="nrUseRate" property="nrUseRate" javaType="Double"/>
+        <result column="nrGoodRate" property="nrGoodRate" javaType="Double"/>
+        <result column="latestEventType" property="latestEventType" javaType="String"/>
+        <result column="latestTime" property="latestEventTime" javaType="String"/>
+        <result column="status" property="status" javaType="String"/>
+        <result column="operatorName" property="operatorName" javaType="String"/>
+        <result column="org_name" property="orgName" javaType="String"/>
+    </resultMap>
+
+    <select id="getSpecialId" resultType="integer">
+        SELECT
+        distinct sd.id
+        FROM
+        special_data sd
+        LEFT JOIN engine_route sl on sd.id = sl.biz_data_id
+        WHERE
+        sd.delete_flag = 0
+        and sl.data_source = 5
+        <![CDATA[ AND to_timestamp(sl.create_time) <= (#{query.endTime}) ]]>
+        <![CDATA[ AND to_timestamp(sl.report_time) >= (#{query.startTime}) ]]>
+        <if test="query.orgIdList != null and query.orgIdList.size() > 0">
+            AND sd.org_id in
+            <foreach collection="query.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.orgs != null and query.orgs.size() > 0">
+            AND sd.org_id in
+            <foreach collection="query.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.operator != null">
+            AND sd.operator = #{query.operator}
+        </if>
+        <if test="query.userId != null">
+            AND sd.creator_id = #{query.userId}
+        </if>
+    </select>
+
+    <select id="getSpecNumber" resultType="java.lang.Integer">
+        SELECT
+        count(distinct sd.id) "totalNum"
+        FROM
+        special_data sd
+        WHERE
+        sd.delete_flag = 0
+        <if test="query.orgIdList != null and query.orgIdList.size() > 0">
+            AND sd.org_id in
+            <foreach collection="query.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.orgs != null and query.orgs.size() > 0">
+            AND sd.org_id in
+            <foreach collection="query.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.operator != null">
+            AND sd.operator = #{query.operator}
+        </if>
+        <if test="query.userId != null">
+            AND sd.creator_id = #{query.userId}
+        </if>
+    </select>
+
+    <select id="getSpecialList" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisTop">
+    /*    case
+        when sd.operator = 1 then '中国移动'
+        when sd.operator = 2 then '中国联通'
+        when sd.operator = 3 then '中国电信'
+        when sd.operator = 4 then '中国广电'
+        when sd.operator = 5 then '国家电网'
+        else '其他'
+        end "operatorName",*/
+        SELECT
+        sd.id "specialId",
+        sd."name" "specialName",
+        sd.upstream_bandwidth "upstreamBandwidth",
+        sd.downstream_bandwidth "downstreamBandwidth",
+        sd.special_A_ip "specialAIp",
+        sd.special_Z_ip "specialZIp",
+        sd.dev_A_ip "devAIp",
+        sd.dev_Z_ip "devZIp",
+        sd.org_id "orgId",
+        sd.operator "operatorName",
+        (CASE
+        WHEN sd.snmp_repeat_id IS NOT NULL THEN
+        1
+        ELSE
+        0
+        END ) "dataSource",
+        sr.dev_ip "devIp"
+        FROM
+        special_data sd
+        LEFT JOIN snmp_repeat sr on sd.snmp_repeat_id = sr.id
+        LEFT JOIN v_special_engine_route_active_time link ON link.biz_data_id = sd.id
+        where
+        sd.delete_flag = 0
+        and link.data_source =5
+        <![CDATA[ AND link.create_time <= #{query.endTime} ]]>
+        <![CDATA[ AND link.report_time >= #{query.startTime} ]]>
+        <if test="query.orgIdList != null and query.orgIdList.size() > 0">
+            AND sd.org_id in
+            <foreach collection="query.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.orgs != null and query.orgs.size() > 0">
+            AND sd.org_id in
+            <foreach collection="query.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.operator != null">
+            AND sd.operator = #{query.operator}
+        </if>
+        <if test="query.userId != null">
+            AND sd.creator_id = #{query.userId}
+        </if>
+    </select>
+
+    <select id="getSpecialDataPageList" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisTop">
+        SELECT
+        sd.id "specialId",
+        sd."name" "specialName",
+        sd.upstream_bandwidth "upstreamBandwidth",
+        sd.downstream_bandwidth "downstreamBandwidth",
+        sd.special_A_ip "specialAIp",
+        sd.special_Z_ip "specialZIp",
+        sd.dev_A_ip "devAIp",
+        sd.dev_Z_ip "devZIp",
+
+        sd.show_special_A_ip "showSpecialAIp",
+        sd.show_special_Z_ip "showSpecialZIp",
+        sd.show_dev_A_ip "showDevAIp",
+        sd.show_dev_Z_ip "showDevZIp",
+
+        sd.org_id "orgId",
+        sd.operator "operatorName",
+        (CASE
+        WHEN sd.snmp_repeat_id IS NOT NULL THEN
+        1
+        ELSE
+        0
+        END ) "dataSource"
+        FROM
+        special_data sd
+        LEFT JOIN v_special_engine_route_active_time link ON link.biz_data_id = sd.id
+        where
+        sd.delete_flag = 0
+        and link.data_source =5
+        <![CDATA[ AND link.create_time <= #{query.endTime} ]]>
+        <![CDATA[ AND link.report_time >= #{query.startTime} ]]>
+        <if test="query.orgIdList != null and query.orgIdList.size() > 0">
+            AND sd.org_id in
+            <foreach collection="query.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.specialIds != null and query.specialIds.size() > 0">
+            AND  sd.id in
+            <foreach collection="query.specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.orgs != null and query.orgs.size() > 0">
+            AND sd.org_id in
+            <foreach collection="query.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.operator != null">
+            AND sd.operator = #{query.operator}
+        </if>
+        <if test="query.userId != null">
+            AND sd.creator_id = #{query.userId}
+        </if>
+    </select>
+
+
+    <select id="getSpecialDataPageListTemp" resultType="com.wdkj.plugs.model.vo.VSpecqualityAnalysisTop">
+        WITH
+        query1 AS (
+        SELECT
+        sd.id "specialId",
+        sd."name" "specialName",
+        sd.upstream_bandwidth "upstreamBandwidth",
+        sd.downstream_bandwidth "downstreamBandwidth",
+        sd.special_A_ip "specialAIp",
+        sd.special_Z_ip "specialZIp",
+        sd.dev_A_ip "devAIp",
+        sd.dev_Z_ip "devZIp",
+        sd.show_special_A_ip "showSpecialAIp",
+        sd.show_special_Z_ip "showSpecialZIp",
+        sd.show_dev_A_ip "showDevAIp",
+        sd.show_dev_Z_ip "showDevZIp",
+        sd.org_id "orgId",
+        sd.operator "operatorName",
+        CASE WHEN sd.snmp_repeat_id IS NOT NULL THEN 1 ELSE 0 END "dataSource"
+        FROM special_data sd
+        INNER JOIN engine_route link ON link.biz_data_id = sd.id
+        WHERE sd.delete_flag = 0
+        AND link.data_source = 5
+        <![CDATA[ AND link.create_time <= #{endTimeQuery} ]]>
+        <![CDATA[ AND link.report_time >= #{startTimeQuery} ]]>
+        <if test="query.orgIdList != null and query.orgIdList.size() > 0">
+            AND sd.org_id IN
+            <foreach collection="query.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.specialIds != null and query.specialIds.size() > 0">
+            AND sd.id IN
+            <foreach collection="query.specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.orgs != null and query.orgs.size() > 0">
+            AND sd.org_id IN
+            <foreach collection="query.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.operator != null">
+            AND sd.operator = #{query.operator}
+        </if>
+        <if test="query.userId != null">
+            AND sd.creator_id = #{query.userId}
+        </if>
+        ),
+        query2 AS (
+        SELECT
+        sd.id "specialId",
+        sd."name" "specialName",
+        sd.upstream_bandwidth "upstreamBandwidth",
+        sd.downstream_bandwidth "downstreamBandwidth",
+        sd.special_A_ip "specialAIp",
+        sd.special_Z_ip "specialZIp",
+        sd.dev_A_ip "devAIp",
+        sd.dev_Z_ip "devZIp",
+        sd.show_special_A_ip "showSpecialAIp",
+        sd.show_special_Z_ip "showSpecialZIp",
+        sd.show_dev_A_ip "showDevAIp",
+        sd.show_dev_Z_ip "showDevZIp",
+        sd.org_id "orgId",
+        sd.operator "operatorName",
+        CASE WHEN sd.snmp_repeat_id IS NOT NULL THEN 1 ELSE 0 END "dataSource"
+        FROM special_data sd
+        INNER JOIN special_task_run_status link ON link.task_id = sd.id
+        WHERE sd.delete_flag = 0
+        <![CDATA[ AND link.update_time <= #{query.endTime} ]]>
+        <![CDATA[ AND link.update_time >= #{query.startTime} ]]>
+        <if test="query.orgIdList != null and query.orgIdList.size() > 0">
+            AND sd.org_id IN
+            <foreach collection="query.orgIdList" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.specialIds != null and query.specialIds.size() > 0">
+            AND sd.id IN
+            <foreach collection="query.specialIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.orgs != null and query.orgs.size() > 0">
+            AND sd.org_id IN
+            <foreach collection="query.orgs" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.operator != null">
+            AND sd.operator = #{query.operator}
+        </if>
+        <if test="query.userId != null">
+            AND sd.creator_id = #{query.userId}
+        </if>
+        )
+        SELECT
+        "specialId",
+        MAX("specialName") AS "specialName",
+        MAX("upstreamBandwidth") AS "upstreamBandwidth",
+        MAX("downstreamBandwidth") AS "downstreamBandwidth",
+        MAX("specialAIp") AS "specialAIp",
+        MAX("specialZIp") AS "specialZIp",
+        MAX("devAIp") AS "devAIp",
+        MAX("devZIp") AS "devZIp",
+        MAX("showSpecialAIp") AS "showSpecialAIp",
+        MAX("showSpecialZIp") AS "showSpecialZIp",
+        MAX("showDevAIp") AS "showDevAIp",
+        MAX("showDevZIp") AS "showDevZIp",
+        MAX("orgId") AS "orgId",
+        MAX("operatorName") AS "operatorName",
+        MAX("dataSource") AS "dataSource"
+        FROM (
+        SELECT * FROM query1
+        UNION ALL
+        SELECT * FROM query2
+        ) combined
+        GROUP BY "specialId";
+    </select>
+
+
+    <select id="getSpecEventList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        SELECT
+        to_char(to_timestamp(startTs),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        durationOfTime as "durationOfTime",
+        lastActiveTs as "lastActiveTs",
+        errorIp as "errorIp",
+        preFurthestIp as "preFurthestIp",
+        linkId as "linkId",
+        id as id,
+        logTracertId as "logTracertId",
+        status as status,
+        eventCauseType as "eventCauseType",
+        devIp as "devIp",
+        taskType as "taskType",
+        dataSource as "dataSource",
+        INET_NTOA(sourceIp) as "sourceIp",
+        INET_NTOA(destIp) as "destIp",
+        eventType as "eventType",
+        create_ts as "createTs",
+        special_A_ip,
+        special_Z_ip,
+        operator
+        FROM (
+        SELECT
+        event.start_ts as startTs,
+        event.last_active_ts-event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip as errorIp,
+        (CASE
+        WHEN event.pre_furthest_ip>0 THEN
+        INET_NTOA(event.pre_furthest_ip)
+        ELSE
+        null
+        END) as preFurthestIp,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        1 as eventType,
+        event.create_ts,
+        sfd.special_A_ip,
+        sfd.special_Z_ip,
+        sfd.operator
+        FROM log_broken_event event
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN special_data sfd ON link.biz_data_id=sfd.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id and link.data_source in (0,4)
+        WHERE event.link_id in
+        <foreach collection="specqualityQuery.linkIds" index="" item="item" open="(" separator=","
+                 close=")">
+            #{item}
+        </foreach>
+        <if test="specqualityQuery.startTime != null and specqualityQuery.startTime != ''">
+            <![CDATA[  AND to_timestamp(event.last_active_ts) >= (#{specqualityQuery.startTime}) ]]>
+        </if>
+        <if test="specqualityQuery.endTime != null and specqualityQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(start_ts) < (#{specqualityQuery.endTime}) ]]>
+        </if>
+
+
+        UNION ALL
+
+        SELECT
+        event.start_ts as startTs,
+        event.last_active_ts-event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip as errorIp,
+        null as preFurthestIp,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        2 as eventType,
+        event.create_ts,
+        sfd.special_A_ip,
+        sfd.special_Z_ip,
+        sfd.operator
+        FROM log_degradation_event event
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN special_data sfd ON link.biz_data_id=sfd.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id and link.data_source in (0,4)
+        WHERE event.link_id in
+        <foreach collection="specqualityQuery.linkIds" index="" item="item" open="(" separator=","
+                 close=")">
+            #{item}
+        </foreach>
+        <if test="specqualityQuery.startTime != null and specqualityQuery.startTime != ''">
+            <![CDATA[  AND to_timestamp(event.last_active_ts) >= (#{specqualityQuery.startTime}) ]]>
+        </if>
+        <if test="specqualityQuery.endTime != null and specqualityQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(start_ts) < (#{specqualityQuery.endTime}) ]]>
+        </if>
+
+
+        UNION ALL
+
+        SELECT
+        event.start_ts as startTs,
+        event.last_active_ts-event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip as errorIp,
+        null as preFurthestIp,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        3 as eventType,
+        event.create_ts,
+        sfd.special_A_ip,
+        sfd.special_Z_ip,
+        sfd.operator
+        FROM log_lose_de_event event
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN special_data sfd ON link.biz_data_id=sfd.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id and link.data_source in(0,4)
+        WHERE event.link_id in
+        <foreach collection="specqualityQuery.linkIds" index="" item="item" open="(" separator=","
+                 close=")">
+            #{item}
+        </foreach>
+        <if test="specqualityQuery.startTime != null and specqualityQuery.startTime != ''">
+            <![CDATA[  AND to_timestamp(event.last_active_ts) >= (#{specqualityQuery.startTime}) ]]>
+        </if>
+        <if test="specqualityQuery.endTime != null and specqualityQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(start_ts) < (#{specqualityQuery.endTime}) ]]>
+        </if>
+
+        ) temp
+        <where>
+            <if test="specqualityQuery.eventType != null">
+                AND temp.eventType = #{specqualityQuery.eventType}
+            </if>
+            <if test="specqualityQuery.operator != null">
+                AND temp.operator = #{specqualityQuery.operator}
+            </if>
+        </where>
+        <if test="specqualityQuery.orderStr != null and specqualityQuery.orderStr != ''">
+            ORDER BY ${specqualityQuery.orderStr}
+        </if>
+    </select>
+
+    <select id="getSpecFaultList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        SELECT
+        to_char(to_timestamp(startTs),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        durationOfTime as "durationOfTime",
+        lastActiveTs as "lastActiveTs",
+        errorIp as "errorIp",
+        preFurthestIp as "preFurthestIp",
+        linkId as "linkId",
+        id as id,
+        logTracertId as "logTracertId",
+        status as status,
+        eventCauseType as "eventCauseType",
+        devIp as "devIp",
+        taskType as "taskType",
+        dataSource as "dataSource",
+        INET_NTOA(sourceIp) as "sourceIp",
+        INET_NTOA(destIp) as "destIp",
+        eventType as "eventType",
+        create_ts as "createTs",
+        special_A_ip,
+        special_Z_ip,
+        operator
+        FROM (
+        SELECT
+        event.start_ts as startTs,
+        event.last_active_ts-event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip as errorIp,
+        (CASE WHEN event.pre_furthest_ip>0 THEN INET_NTOA(event.pre_furthest_ip) ELSE NULL END) as preFurthestIp,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        1 as eventType,
+        event.create_ts,
+        sfd.special_A_ip,
+        sfd.special_Z_ip,
+        sfd.operator
+        FROM log_broken_event event inner join report_2_broken_event rbe on event.id = rbe.event_id
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN special_data sfd ON link.biz_data_id=sfd.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id and link.data_source in(0,4)
+        WHERE event.link_id in
+        <foreach collection="specqualityQuery.linkIds" index="" item="item" open="(" separator=","
+                 close=")">
+            #{item}
+        </foreach>
+        <if test="specqualityQuery.startTime != null and specqualityQuery.startTime != ''">
+            <![CDATA[  AND to_timestamp(event.last_active_ts) >= (#{specqualityQuery.startTime}) ]]>
+        </if>
+        <if test="specqualityQuery.endTime != null and specqualityQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(start_ts) < (#{specqualityQuery.endTime}) ]]>
+        </if>
+
+
+        UNION ALL
+
+        SELECT
+        event.start_ts as startTs,
+        event.last_active_ts-event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip as errorIp,
+        null as preFurthestIp,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        2 as eventType,
+        event.create_ts,
+        sfd.special_A_ip,
+        sfd.special_Z_ip,
+        sfd.operator
+        FROM log_degradation_event event inner join report_2_degradation_event rbe on event.id = rbe.event_id
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN special_data sfd ON link.biz_data_id=sfd.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id and link.data_source in(0,4)
+        WHERE event.link_id in
+        <foreach collection="specqualityQuery.linkIds" index="" item="item" open="(" separator=","
+                 close=")">
+            #{item}
+        </foreach>
+        <if test="specqualityQuery.startTime != null and specqualityQuery.startTime != ''">
+            <![CDATA[  AND to_timestamp(event.last_active_ts) >= (#{specqualityQuery.startTime}) ]]>
+        </if>
+        <if test="specqualityQuery.endTime != null and specqualityQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(start_ts) < (#{specqualityQuery.endTime}) ]]>
+        </if>
+
+
+        UNION ALL
+
+        SELECT
+        event.start_ts as startTs,
+        event.last_active_ts-event.start_ts as durationOfTime,
+        event.last_active_ts as lastActiveTs,
+        event.ip as errorIp,
+        null as preFurthestIp,
+        event.link_id as linkId,
+        event.id as id,
+        event.log_tracert_id as logTracertId,
+        event.status as status,
+        event.event_cause_type as eventCauseType,
+        INET_NTOA(link.dev_ip) as devIp,
+        sdc.config_type as taskType,
+        link.data_source as dataSource,
+        link.source_ip as sourceIp,
+        link.dest_ip as destIp,
+        3 as eventType,
+        event.create_ts,
+        sfd.special_A_ip,
+        sfd.special_Z_ip,
+        sfd.operator
+        FROM log_lose_de_event event inner join report_2_lose_degradation_event rbe on event.id = rbe.event_id
+        LEFT JOIN sys_link link ON event.link_id = link.id
+        LEFT JOIN special_data sfd ON link.biz_data_id=sfd.id
+        LEFT JOIN sys_dial_config sdc ON sdc.id=link.biz_data_id and link.data_source in(0,4)
+        WHERE event.link_id in
+        <foreach collection="specqualityQuery.linkIds" index="" item="item" open="(" separator=","
+                 close=")">
+            #{item}
+        </foreach>
+        <if test="specqualityQuery.startTime != null and specqualityQuery.startTime != ''">
+            <![CDATA[  AND to_timestamp(event.last_active_ts) >= (#{specqualityQuery.startTime}) ]]>
+        </if>
+        <if test="specqualityQuery.endTime != null and specqualityQuery.endTime != ''">
+            <![CDATA[  AND to_timestamp(start_ts) < (#{specqualityQuery.endTime}) ]]>
+        </if>
+
+        ) temp
+        <where>
+            <if test="specqualityQuery.eventType != null">
+                AND temp.eventType = #{specqualityQuery.eventType}
+            </if>
+            <if test="specqualityQuery.operator != null">
+                AND temp.operator = #{specqualityQuery.operator}
+            </if>
+        </where>
+        <if test="specqualityQuery.orderStr != null and specqualityQuery.orderStr != ''">
+            ORDER BY ${specqualityQuery.orderStr}
+        </if>
+    </select>
+
+
+    <select id="getFlowDev" resultType="com.wdkj.plugs.model.po.SpecialMatchFlow">
+        SELECT
+        special_id as "specialId",
+        string_agg(dev_ip,',') as "devIp",
+        string_agg(interface_ip,',') as "interfaceIp"
+        FROM
+        special_match_flow
+        <where>
+            (dev_ip is not null and interface_ip is not null)
+            <if test="specialIdAll != null and specialIdAll.size() > 0">
+                and special_id in
+                <foreach collection="specialIdAll" item="specialId" open="(" separator="," close=")">
+                    #{specialId}
+                </foreach>
+            </if>
+        </where>
+        group by special_id
+    </select>
+
+
+    <!-- 故障维度需要关联高告警表 -->
+    <!--<select id="getSpecialEventList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        SELECT
+        event.id AS id,
+        to_char ( to_timestamp ( event.start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.duration_time AS "durationOfTime",
+        event.last_active_time AS "lastActiveTs",
+        event.log_tracert_id AS "logTracertId",
+        event.status AS status,
+        event.cause_type AS "eventCauseType",
+        event.create_time AS "createTs",
+        event.type AS "eventType",
+        event.ip AS "errorIp",
+        event.pre_furthest_ip AS "preFurthestIp",
+        link.id AS "linkId",
+        link.dev_ip AS "devIp",
+        link.data_source AS "dataSource",
+        link.source_ip AS "sourceIp",
+        link.dest_ip AS "destIp",
+        link.biz_data_id as "task_id"
+        FROM
+        engine_event event
+        LEFT JOIN engine_route link ON event.rel_id = link.id
+        <where>
+            event.status in (0,1)
+            AND event.type in(1,2,3)
+            and link.data_source = 5
+            <if test="query.specialId != null">
+                and event.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and event.type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND event.type = #{query.eventType}
+            </if>
+        </where>
+        <if test="query.orderStr != null and query.orderStr != ''">
+            ORDER BY ${query.orderStr}
+        </if>
+
+    </select>-->
+    <select id="getSpecialEventList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        select
+        id,
+        "clickHouseEventId",
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "logTracertId",
+        status,
+        "eventCauseType",
+        "createTs",
+        "eventType",
+        "errorIp",
+        "preFurthestIp",
+        "recoveryType",
+        "linkId",
+        "devIp",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "taskId"
+        from(
+        (
+        SELECT
+        event.id AS id,
+        event.id as "clickHouseEventId",
+        to_char ( to_timestamp ( event.start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.duration_time AS "durationOfTime",
+        event.last_active_time AS "lastActiveTs",
+        event.log_tracert_id AS "logTracertId",
+        event.status AS status,
+        event.cause_type AS "eventCauseType",
+        event.create_time AS "createTs",
+        event.type AS "eventType",
+        event.start_time AS "alarmStartTimeSort",
+        case
+        WHEN
+        event.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        event.ip
+        end AS "errorIp",
+        event.pre_furthest_ip AS "preFurthestIp",
+        event.recovery_type AS  "recoveryType",
+        link.id AS "linkId",
+        link.show_dev_ip AS "devIp",
+        link.data_source AS "dataSource",
+        link.show_source_ip AS "sourceIp",
+        link.show_dest_ip AS "destIp",
+        link.biz_data_id as "taskId"
+        FROM
+        engine_event event
+        LEFT JOIN engine_route link ON event.rel_id = link.id
+        <where>
+            event.status in (0,1)
+            AND event.type in(1,2,3)
+            and link.data_source = 5
+            <if test="query.specialId != null">
+                and event.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and event.type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND event.type = #{query.eventType}
+            </if>
+        </where>
+        )
+        union all(
+        SELECT
+        event.id AS id,
+        event.id as "clickHouseEventId",
+        to_char ( to_timestamp ( event.start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.duration_time AS "durationOfTime",
+        event.last_active_time AS "lastActiveTs",
+        event.log_tracert_id AS "logTracertId",
+        event.status AS status,
+        event.cause_type AS "eventCauseType",
+        event.create_time AS "createTs",
+        event.type AS "eventType",
+        event.start_time AS "alarmStartTimeSort",
+        case
+        WHEN
+        event.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        event.ip
+        end AS "errorIp",
+        event.pre_furthest_ip AS "preFurthestIp",
+        event.recovery_type AS  "recoveryType",
+        link.id AS "linkId",
+        link.show_dev_ip AS "devIp",
+        link.data_source AS "dataSource",
+        link.show_source_ip AS "sourceIp",
+        link.show_dest_ip AS "destIp",
+        link.biz_data_id as "taskId"
+        FROM
+        engine_event_history_special event
+        LEFT JOIN engine_route link ON event.rel_id = link.id
+        <where>
+            event.status in (0,1)
+            AND event.type in(1,2,3)
+            and link.data_source = 5
+            <if test="query.specialId != null">
+                and event.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and event.type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND event.type = #{query.eventType}
+            </if>
+        </where>
+        )
+        )
+        <if test="query.orderStr != null and query.orderStr != ''">
+            ORDER BY ${query.orderStr}
+        </if>
+
+    </select>
+
+
+    <select id="getSpecialEngineEventList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        select
+        id,
+        "clickHouseEventId",
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "logTracertId",
+        status,
+        "eventCauseType",
+        "createTs",
+        "eventType",
+        "errorIp",
+        "preFurthestIp",
+        "recoveryType",
+        "linkId",
+        /*"devIp",*/
+        "dataSource",
+       /* "sourceIp",
+        "destIp",*/
+        "startTsLong",
+        "taskId"
+        from
+        (
+        SELECT
+        event.id AS id,
+        event.id as "clickHouseEventId",
+        to_char ( to_timestamp ( event.start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.start_time as  "startTsLong",
+        event.duration_time AS "durationOfTime",
+        event.last_active_time AS "lastActiveTs",
+        event.log_tracert_id AS "logTracertId",
+        event.status AS status,
+        event.cause_type AS "eventCauseType",
+        event.create_time AS "createTs",
+        event.type AS "eventType",
+        event.ip  AS "errorIp",
+       /* case
+        WHEN
+        event.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        event.ip
+        end AS "errorIp",*/
+        event.pre_furthest_ip AS "preFurthestIp",
+        event.recovery_type AS  "recoveryType",
+        event.rel_id AS "linkId",
+        event.biz_data_id as "taskId",
+        event.data_source AS "dataSource",
+        event.start_time "alarmStartTimeSort"
+/*        link.show_dev_ip AS "devIp",
+        link.show_source_ip AS "sourceIp",
+        link.show_dest_ip AS "destIp",*/
+
+        FROM
+        engine_event event
+        /*LEFT JOIN engine_route link ON event.rel_id = link.id*/
+        <where>
+            event.status in (0,1)
+            AND event.type in(1,2,3)
+            and event.data_source = 5
+            <if test="query.specialId != null">
+                and event.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and event.type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND event.type = #{query.eventType}
+            </if>
+        </where>
+        )
+        <if test="query.orderStr != null and query.orderStr != ''">
+            ORDER BY ${query.orderStr}
+        </if>
+
+    </select>
+
+    <select id="getSpecialEngineHistoryEventList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        select
+        id,
+        "clickHouseEventId",
+        "startTs",
+        "durationOfTime",
+        "lastActiveTs",
+        "logTracertId",
+        status,
+        "eventCauseType",
+        "createTs",
+        "eventType",
+        "errorIp",
+        "preFurthestIp",
+        "recoveryType",
+        "linkId",
+    /*    "devIp",*/
+        "dataSource",
+        /*"sourceIp",
+        "destIp",*/
+        "startTsLong",
+        "taskId"
+        from(
+        SELECT
+        event.id AS id,
+        event.id as "clickHouseEventId",
+        to_char ( to_timestamp ( event.start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.start_time as  "startTsLong",
+        event.duration_time AS "durationOfTime",
+        event.last_active_time AS "lastActiveTs",
+        event.log_tracert_id AS "logTracertId",
+        event.status AS status,
+        event.cause_type AS "eventCauseType",
+        event.create_time AS "createTs",
+        event.type AS "eventType",
+        event.ip AS "errorIp",
+        /*case
+        WHEN
+        event.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        event.ip
+        end AS "errorIp",*/
+        event.pre_furthest_ip AS "preFurthestIp",
+        event.recovery_type AS  "recoveryType",
+        event.rel_id AS "linkId",
+        event.data_source AS "dataSource",
+        event.biz_data_id as "taskId",
+        event.start_time "alarmStartTimeSort"
+      /*  link.show_dev_ip AS "devIp",
+        link.show_source_ip AS "sourceIp",
+        link.show_dest_ip AS "destIp",*/
+        FROM
+        engine_event_history_special event
+       /* LEFT JOIN engine_route link ON event.rel_id = link.id*/
+        <where>
+            event.status in (0,1)
+            AND event.type in(1,2,3)
+            and event.data_source = 5
+            <if test="query.specialId != null">
+                and event.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and event.type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND event.type = #{query.eventType}
+            </if>
+        </where>
+        )
+        <if test="query.orderStr != null and query.orderStr != ''">
+            ORDER BY ${query.orderStr}
+        </if>
+
+    </select>
+
+    <!-- 故障维度需要关联高告警表 -->
+    <select id="getSpecialAlarmEventList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        select
+        id,
+        "clickHouseEventId",
+        "startTs",
+        "durationOfTime",
+        "logTracertId",
+        "errorIp",
+        "preFurthestIp",
+        "recoveryType",
+        "lastActiveTs",
+        "status",
+        "createTs",
+        "eventType",
+        "eventCauseType",
+        "linkId",
+        "devIp",
+        "dataSource",
+        "sourceIp",
+        "destIp",
+        "taskId"
+        from(
+        (
+        SELECT
+        event.id AS id,
+        to_char ( to_timestamp ( ead.alarm_start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.duration_time AS "durationOfTime",
+        event.log_tracert_id AS "logTracertId",
+        case
+        WHEN
+        event.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        event.ip
+        end AS "errorIp",
+        event.pre_furthest_ip AS "preFurthestIp",
+        event.recovery_type AS  "recoveryType",
+        ead.recovery_time AS "lastActiveTs",
+        ead.recoveryed as "status",
+        ead.create_time as "createTs",
+        ead.alarm_type AS "eventType",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.id as "clickHouseEventId",
+        ead.alarm_start_time "alarmStartTimeSort",
+        link.id AS "linkId",
+        link.show_dev_ip AS "devIp",
+        link.data_source AS "dataSource",
+        link.show_source_ip AS "sourceIp",
+        link.show_dest_ip AS "destIp",
+        link.biz_data_id as "taskId"
+        FROM
+        engine_alarm_derive ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT join engine_event event on event.id = ead.event_id
+        <where>
+            ead.recoveryed in(0,1)
+            AND ead.alarm_type in(1,2,3)
+            and link.data_source = 5
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and ead.alarm_type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+
+            <if test="query.specialId != null">
+                and ead.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND ead.alarm_type = #{query.eventType}
+            </if>
+        </where>
+        )
+        union all(
+        SELECT
+        event.id AS id,
+        to_char ( to_timestamp ( ead.alarm_start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.duration_time AS "durationOfTime",
+        event.log_tracert_id AS "logTracertId",
+        case
+        WHEN
+        event.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        event.ip
+        end AS "errorIp",
+        event.pre_furthest_ip AS "preFurthestIp",
+        event.recovery_type AS  "recoveryType",
+        ead.recovery_time AS "lastActiveTs",
+        ead.recoveryed as "status",
+        ead.create_time as "createTs",
+        ead.alarm_type AS "eventType",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.id as "clickHouseEventId",
+        ead.alarm_start_time "alarmStartTimeSort",
+        link.id AS "linkId",
+        link.show_dev_ip AS "devIp",
+        link.data_source AS "dataSource",
+        link.show_source_ip AS "sourceIp",
+        link.show_dest_ip AS "destIp",
+        link.biz_data_id as "taskId"
+        FROM
+        engine_alarm_derive_history_special ead
+        LEFT JOIN engine_route link ON ead.rel_id = link.id
+        LEFT join engine_event_history_special event on event.id = ead.event_id
+        <where>
+            ead.recoveryed in(0,1)
+            AND ead.alarm_type in(1,2,3)
+            and link.data_source = 5
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and ead.alarm_type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+
+            <if test="query.specialId != null">
+                and ead.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND ead.alarm_type = #{query.eventType}
+            </if>
+        </where>
+        )
+        )
+        <if test="query.orderStr != null and query.orderStr != ''">
+            ORDER BY ${query.orderStr}
+        </if>
+
+    </select>
+
+    <!-- 故障维度需要关联高告警表 -->
+    <select id="getSpecialEngineAlarmList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        select
+        id,
+        "clickHouseEventId",
+        "startTs",
+        "durationOfTime",
+        "logTracertId",
+        "errorIp",
+        "preFurthestIp",
+        "recoveryType",
+        "lastActiveTs",
+        "status",
+        "createTs",
+        "eventType",
+        "eventCauseType",
+        "linkId",
+        "dataSource",
+       /* "devIp",
+        "sourceIp",
+        "destIp",*/
+        "startTsLong",
+        "taskId"
+        from
+        (
+        SELECT
+        event.id AS id,
+        to_char ( to_timestamp ( ead.alarm_start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.duration_time AS "durationOfTime",
+        event.log_tracert_id AS "logTracertId",
+        event.ip "errorIp",
+       /* case
+        WHEN
+        event.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        event.ip
+        end AS "errorIp",*/
+        event.pre_furthest_ip AS "preFurthestIp",
+        event.recovery_type AS  "recoveryType",
+        ead.alarm_start_time as "startTsLong",
+        ead.recovery_time AS "lastActiveTs",
+        ead.recoveryed as "status",
+        ead.create_time as "createTs",
+        ead.alarm_type AS "eventType",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.id as "clickHouseEventId",
+        ead.biz_data_id as "taskId",
+        ead.data_source AS "dataSource",
+        ead.rel_id AS "linkId",
+        ead.alarm_start_time "alarmStartTimeSort"
+        /*
+        link.show_dev_ip AS "devIp",
+        link.show_source_ip AS "sourceIp",
+        link.show_dest_ip AS "destIp",*/
+        FROM
+        engine_alarm_derive ead
+        /*LEFT JOIN engine_route link ON ead.rel_id = link.id*/
+        LEFT join engine_event event on event.id = ead.event_id
+        <where>
+            ead.recoveryed in(0,1)
+            AND ead.alarm_type in(1,2,3)
+            and ead.data_source = 5
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and ead.alarm_type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+
+            <if test="query.specialId != null">
+                and ead.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND ead.alarm_type = #{query.eventType}
+            </if>
+        </where>
+        )
+        <if test="query.orderStr != null and query.orderStr != ''">
+            ORDER BY ${query.orderStr}
+        </if>
+
+    </select>
+
+    <!-- 故障维度需要关联高告警表 -->
+    <select id="getSpecialEngineAlarmHistoryList" resultType="com.wdkj.plugs.model.vo.VSpecqualityEventInfo">
+        select
+        id,
+        "clickHouseEventId",
+        "startTs",
+        "durationOfTime",
+        "logTracertId",
+        "errorIp",
+        "preFurthestIp",
+        "recoveryType",
+        "lastActiveTs",
+        "status",
+        "createTs",
+        "eventType",
+        "eventCauseType",
+        "linkId",
+        "dataSource",
+        "startTsLong",
+/*        "devIp",
+        "sourceIp",
+        "destIp",*/
+        "taskId"
+        from(
+        SELECT
+        event.id AS id,
+        to_char ( to_timestamp ( ead.alarm_start_time ), 'YYYY-MM-DD HH24:MI:SS' ) AS "startTs",
+        event.duration_time AS "durationOfTime",
+        event.log_tracert_id AS "logTracertId",
+        event.ip AS "errorIp",
+       /* case
+        WHEN
+        event.ip = link.dest_ip
+        THEN
+        link.show_dest_ip
+        else
+        event.ip
+        end AS "errorIp",*/
+        event.pre_furthest_ip AS "preFurthestIp",
+        event.recovery_type AS  "recoveryType",
+        ead.recovery_time AS "lastActiveTs",
+        ead.alarm_start_time as "startTsLong",
+        ead.recoveryed as "status",
+        ead.create_time as "createTs",
+        ead.alarm_type AS "eventType",
+        ead.alarm_cause_type as "eventCauseType",
+        ead.id as "clickHouseEventId",
+        ead.rel_id AS "linkId",
+        ead.data_source AS "dataSource",
+        ead.biz_data_id AS "taskId",
+        ead.alarm_start_time "alarmStartTimeSort"
+ /*
+        link.show_dev_ip AS "devIp",
+        link.show_source_ip AS "sourceIp",
+        link.show_dest_ip AS "destIp"*/
+        FROM
+        engine_alarm_derive_history_special ead
+/*        LEFT JOIN engine_route link ON ead.rel_id = link.id*/
+        LEFT join engine_event_history_special event on event.id = ead.event_id
+        <where>
+            ead.recoveryed in(0,1)
+            AND ead.alarm_type in(1,2,3)
+            and ead.data_source = 5
+            <if test="query.eventTypes != null and query.eventTypes.size() > 0">
+                and ead.alarm_type in
+                <foreach collection="query.eventTypes" index="" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+
+            <if test="query.specialId != null">
+                and ead.biz_data_id = #{query.specialId}
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND to_timestamp(event.last_active_time) >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                <![CDATA[  AND to_timestamp(event.start_time) < (#{query.endTime}) ]]>
+            </if>
+            <if test="query.eventType != null">
+                AND ead.alarm_type = #{query.eventType}
+            </if>
+        </where>
+        )
+        <if test="query.orderStr != null and query.orderStr != ''">
+            ORDER BY ${query.orderStr}
+        </if>
+
+    </select>
+
+    <select id="getSysDialConfigDataList" resultType="com.wdkj.plugs.model.po.SysDialConfig">
+        select id , config_type as "configType"
+        from sys_dial_config
+        where 1=1
+        <if test="ids != null and ids.size() > 0">
+            and id in
+            <foreach collection="ids" index="" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+
+    </select>
+
+
+    <select id="findAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id bizDataId
+        from
+        engine_event ee
+        WHERE
+        ee.data_source in(5)
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findNewAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id "bizDataId"
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 5
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findHistoryAllEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id "bizDataId"
+        from
+        engine_event_history_special ee
+        WHERE
+        ee.data_source  = 5
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findEngineEventData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as eventId,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id "bizDataId"
+        from
+        engine_event ee
+        WHERE
+        ee.data_source = 5
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+
+    </select>
+
+    <select id="findHistoryEngineEventData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ee.id as eventId,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ee.biz_data_id "bizDataId"
+        from
+        engine_event_history_special ee
+        WHERE
+        ee.data_source  = 5
+        AND ee.type in(1,2,3)
+        AND ee."status" in(0,1)
+        <if test="startTime != null">
+            <![CDATA[ and ee.last_active_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            <![CDATA[ and ee.start_time < #{endTime} ]]>
+        </if>
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ee.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findEngineAlarmDeriveData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id "eventId",
+        ead.biz_data_id "bizDataId"
+        from
+        engine_alarm_derive ead
+        WHERE
+        ead.data_source = 5
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ead.event_id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findHistoryEngineAlarmDeriveData" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id eventId,
+        ead.biz_data_id bizDataId
+        from
+        engine_alarm_derive_history_special ead
+        WHERE
+        ead.data_source = 5
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds.size() > 0">
+            AND ead.event_id in
+            <foreach collection="eventIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="findAllAlarmEngineEventByIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        to_char(to_timestamp(ee.start_time),'YYYY-MM-DD HH24:MI:SS') as "startTs",
+        case
+        WHEN
+        ee.recovery_time != null
+        THEN
+        to_char(to_timestamp(ee.recovery_time),'YYYY-MM-DD HH24:MI:SS')
+        else
+        null
+        end AS "lastActiveTs",
+        ead.id as id,
+        ee.type as "eventType",
+        ee.rel_id as "linkId",
+        ee.duration_time "durationOfTime",
+        ead.biz_data_id bizDataId
+        from
+        engine_alarm_derive ead
+        left join engine_event ee on ee.id = ead.event_id
+        WHERE
+        ee.data_source in(5)
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[  AND  to_timestamp(ee.last_active_time) > (#{startTime}) ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND to_timestamp(ee.start_time) < (#{endTime}) ]]>
+        </if>
+
+        <if test="taskIds != null and taskIds.size() > 0">
+            AND ead.biz_data_id in
+            <foreach collection="taskIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="getRunTimeDataList" resultType="com.wdkj.plugs.model.po.RunTimeDataPo">
+         select
+               data_id dataId ,
+               pack_loss_duration packLossDuration,
+               broken_duration brokenDuration ,
+               delay_duration delayDuration ,
+               alarm_pack_loss_duration alarmPackLossDuration ,
+               alarm_broken_duration alarmBrokenDuration ,
+               alarm_delay_duration alarmDelayDuration ,
+               degradation_duration degradationDuration,
+               alarm_degradation_duration alarmDegradationDuration
+        from run_time_data r
+        where r.type = #{type}
+        <![CDATA[ and r.end_time > #{startTime} ]]>
+        <![CDATA[ and r.end_time <= #{endTime} ]]>
+        <if test="taskIds != null and taskIds.size() >0">
+            and r.data_id in
+            <foreach collection="taskIds" item="taskId" index="index" open="(" close=")" separator=",">
+                #{taskId}
+            </foreach>
+        </if>
+    </select>
+
+
+
+    <select id="selectSpecialIdByGroupIds" resultType="java.lang.Integer">
+        select DISTINCT task_id
+        from special_data_r_group
+        <where>
+
+            <if test="groupIds != null and groupIds.size() &gt; 0">
+                and group_id in
+                <foreach close=")" collection="groupIds" index="" item="item" open="(" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="selectGroupAll" resultType="com.wdkj.plugs.model.po.SpecialTaskGroupPo">
+        SELECT
+        prg.group_id "groupId",
+        g.NAME "groupName" ,
+        prg.task_id taskId
+        FROM
+        special_data_r_group prg
+        JOIN group_info g ON g.id = prg.group_id
+        where g.delete_flag = 0
+        <if test="groupIds != null and groupIds.size() > 0">
+            and prg.group_id in
+            <foreach collection="groupIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+    <select id="getSpecialLinkData" resultType="java.util.Map">
+        SELECT
+        link.id AS "id",
+        link.show_dev_ip AS "devIp",
+        link.show_source_ip "sourceIp",
+        link.show_dest_ip AS "showDestIp",
+        link.dest_ip AS "destIp"
+        FROM  engine_route link
+        WHERE link.data_source = 5
+        <if test="linkIds != null and linkIds.size() > 0">
+            and link.id in
+            <foreach collection="linkIds" item="item" index="" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+
+    <select id="findEngineAlarmDeriveDataByEventIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id "eventId",
+        ead.biz_data_id "bizDataId"
+        from
+        engine_alarm_derive ead
+        WHERE
+        ead.data_source = 5
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds != ''">
+            and ead.event_id = any (string_to_array(#{eventIds},','))
+        </if>
+    </select>
+
+    <select id="findHistoryEngineAlarmDeriveDataByEventIds" resultType="com.wdkj.plugs.model.vo.VNodeQualityEventInfo">
+        select
+        ead.id as id,
+        ead.event_id eventId,
+        ead.biz_data_id bizDataId
+        from
+        engine_alarm_derive_history_special ead
+        WHERE
+        ead.data_source = 5
+        AND ead.alarm_type in(1,2,3)
+        AND ead.recoveryed in(0,1)
+        <if test="eventIds != null and eventIds != ''">
+            and ead.event_id = any (string_to_array(#{eventIds},','))
+        </if>
+    </select>
+
+    <select id="findEventExtractDialQualityData" resultType="com.wdkj.plugs.model.po.ExtractDialQualityData">
+        select
+        edqd.task_id as "taskId",edqd.break_event_ids as "breakIdsStr",edqd.deg_event_ids as "degIdsStr", edqd.lose_event_ids as "loseIdsStr"
+        from
+        extract_special_quality_data edqd
+        where
+        1=1
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and edqd.create_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND edqd.create_time <= #{endTime} ]]>
+        </if>
+    </select>
+
+    <select id="findAlarmExtractDialQualityData" resultType="com.wdkj.plugs.model.po.ExtractDialQualityData">
+        select
+        edqd.task_id as "taskId",edqd.break_alarm_ids as "breakIdsStr",edqd.deg_alarm_ids as "degIdsStr", edqd.lose_alarm_ids as "loseIdsStr"
+        from
+        extract_special_quality_data edqd
+        where
+        1=1
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ and edqd.create_time > #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[  AND edqd.create_time <= #{endTime} ]]>
+        </if>
+    </select>
+
+</mapper>
